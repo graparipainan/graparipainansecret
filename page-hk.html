@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Master HK & Target — Best CS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Inter',sans-serif; background:#f1f5f9; color:#0f172a; padding:20px; }
+  h2 { font-size:19px; font-weight:800; margin-bottom:14px; }
+  .card { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; margin-bottom:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:14px; }
+  .fld label { display:block; font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:4px; }
+  .fld input, .fld select { width:100%; padding:9px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; font-weight:600; }
+  .res-box { background:#fff1f2; border:1px solid #fecdd3; border-radius:10px; padding:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+  .res-val { font-size:26px; font-weight:800; color:#e11d48; }
+  .btn { padding:10px 16px; border-radius:8px; border:none; font-size:13px; font-weight:700; cursor:pointer; background:#059669; color:#fff; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { padding:9px 11px; border-bottom:1px solid #e2e8f0; text-align:right; }
+  th:first-child, td:first-child { text-align:left; }
+  th { background:#f8fafc; font-size:11.5px; color:#475569; text-transform:uppercase; }
+</style>
+</head>
+<body>
+<h2><i class="fas fa-calendar-check" style="color:#e11d48"></i> Master Hari Kerja (HK) &amp; Target Productivity CSR</h2>
+<div class="card">
+  <div class="grid">
+    <div class="fld"><label>Tahun</label><select id="selTahun"></select></div>
+    <div class="fld"><label>Bulan</label><select id="selBulan"></select></div>
+    <div class="fld"><label>Realisasi Caplan CSR</label><input type="number" id="inpCaplan" value="3" oninput="calc()"></div>
+    <div class="fld"><label>Customer Visit GraPARI</label><input type="number" id="inpVisit" value="1000" oninput="calc()"></div>
+    <div class="fld"><label>Hari Kerja GraPARI</label><input type="number" id="inpHk" value="25" oninput="calc()"></div>
+    <div class="fld"><label>Threshold Sales Fix (%)</label><input type="number" id="inpFixThr" value="85" oninput="calc()"></div>
+  </div>
+  <div class="res-box">
+    <div>
+      <div style="font-size:12px;font-weight:700;color:#9f1239">Rumus: (Visit GraPARI ÷ Hari Kerja ÷ Caplan CSR) × 105%</div>
+      <div class="res-val" id="lblTargetProd">0.00</div>
+    </div>
+    <button class="btn" id="btnSave" onclick="saveHk()"><i class="fas fa-save"></i> Simpan Target Bulan Ini</button>
+  </div>
+</div>
+<div class="card" style="overflow-x:auto">
+  <h3 style="font-size:15px;margin-bottom:10px">Riwayat Target HK Tersimpan (Tab BEST_CS_HK)</h3>
+  <table>
+    <thead><tr><th>Periode</th><th>Caplan CSR</th><th>Visit GraPARI</th><th>Hari Kerja</th><th>Target Prod.</th><th>Sales Fix Thr.</th></tr></thead>
+    <tbody id="tbodyHk"><tr><td colspan="6" style="text-align:center;color:#64748b">Memuat...</td></tr></tbody>
+  </table>
+</div>
+<script src="shared.js"></script>
+<script>
+function init() {
+  const now = new Date(), ySel = document.getElementById("selTahun"), mSel = document.getElementById("selBulan");
+  for (let y = now.getFullYear() + 1; y >= 2025; y--) ySel.innerHTML += `<option value="${y}" ${y === now.getFullYear() ? "selected" : ""}>${y}</option>`;
+  for (let m = 1; m <= 12; m++) mSel.innerHTML += `<option value="${m}" ${m === (now.getMonth() + 1) ? "selected" : ""}>${BULAN_ID[m]}</option>`;
+  calc(); loadHk();
+}
+function calc() {
+  const cap = Number(document.getElementById("inpCaplan").value) || 0, vis = Number(document.getElementById("inpVisit").value) || 0, hk = Number(document.getElementById("inpHk").value) || 0;
+  document.getElementById("lblTargetProd").textContent = ((cap > 0 && hk > 0) ? (vis / hk / cap) * 1.05 : 0).toFixed(2) + " cust/hari";
+}
+async function loadHk() {
+  try {
+    const res = await apiGet({ action: "ambilSemua" });
+    if (!res.success) throw new Error(res.error);
+    const list = (res.hkList || []).sort((a, b) => (b.tahun * 100 + b.bulan) - (a.tahun * 100 + a.bulan));
+    document.getElementById("tbodyHk").innerHTML = !list.length
+      ? '<tr><td colspan="6" style="text-align:center;color:#64748b">Belum ada data HK tersimpan.</td></tr>'
+      : list.map(x => `<tr><td><b>${BULAN_ID[x.bulan]} ${x.tahun}</b></td><td>${x.caplanCsr}</td><td>${x.visitGrapari.toLocaleString("id-ID")}</td><td>${x.hkGrapari}</td><td><b style="color:#e11d48">${x.targetProd.toFixed(2)}</b></td><td>${Math.round((x.fixThreshold || 0.85) * 100)}%</td></tr>`).join("");
+  } catch (e) { showToast(e.message, "error"); }
+}
+async function saveHk() {
+  const btn = document.getElementById("btnSave"); btn.disabled = true;
+  try {
+    const res = await apiPost({
+      action: "simpanHk", tahun: Number(document.getElementById("selTahun").value), bulan: Number(document.getElementById("selBulan").value),
+      caplanCsr: Number(document.getElementById("inpCaplan").value), visitGrapari: Number(document.getElementById("inpVisit").value),
+      hkGrapari: Number(document.getElementById("inpHk").value), fixThreshold: (Number(document.getElementById("inpFixThr").value) || 85) / 100
+    });
+    if (!res.success) throw new Error(res.error);
+    showToast("Target HK tersimpan (" + res.targetProd.toFixed(2) + ")!"); loadHk();
+  } catch (e) { showToast(e.message, "error"); } finally { btn.disabled = false; }
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
