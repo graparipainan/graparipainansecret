@@ -1,31 +1,41 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Best of the Best CS — GraPARI Painan</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<title>Review Performance &amp; Best CS — GraPARI Painan</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <style>
-  :root { --red:#e11d48; --side:#111827; --border:#1f2937; --bg:#f1f5f9; }
+  :root { --red:#e11d48; --side:#0f172a; --border:#1e293b; --bg:#f1f5f9; }
   * { box-sizing:border-box; margin:0; padding:0; }
   body { font-family:'Inter',sans-serif; background:var(--bg); display:flex; height:100vh; overflow:hidden; }
-  .sidebar { width:250px; background:var(--side); color:#fff; display:flex; flex-direction:column; flex-shrink:0; border-right:1px solid var(--border); transition:transform .2s; z-index:40; }
-  .brand { padding:18px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; }
-  .brand-icon { width:38px; height:38px; border-radius:10px; background:linear-gradient(135deg,#e11d48,#f97316); display:flex; align-items:center; justify-content:center; font-size:18px; }
-  .brand h1 { font-size:14px; font-weight:800; line-height:1.2; }
-  .brand small { font-size:11px; color:#94a3b8; }
-  .nav { padding:12px 10px; flex:1; display:flex; flex-direction:column; gap:4px; overflow-y:auto; }
-  .nav-btn { width:100%; border:none; background:transparent; color:#cbd5e1; padding:11px 12px; border-radius:9px; display:flex; align-items:center; gap:10px; font-size:13px; font-weight:600; cursor:pointer; text-align:left; transition:.15s; }
+  .sidebar { width:262px; background:var(--side); color:#fff; display:flex; flex-direction:column; flex-shrink:0; border-right:1px solid var(--border); transition:transform .22s ease, width .22s ease; z-index:40; }
+  .sidebar.hide-desktop { width:0; overflow:hidden; border-right:none; }
+  .brand { padding:16px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; }
+  .brand-icon { width:38px; height:38px; border-radius:10px; background:linear-gradient(135deg,#e11d48,#f97316); display:flex; align-items:center; justify-content:center; font-size:17px; flex-shrink:0; }
+  .brand h1 { font-size:13.5px; font-weight:800; line-height:1.2; letter-spacing:-.01em; }
+  .brand small { font-size:11px; color:#94a3b8; display:block; margin-top:2px; }
+  .nav { padding:10px 10px 14px; flex:1; display:flex; flex-direction:column; gap:3px; overflow-y:auto; }
+  .nav::-webkit-scrollbar { width:5px; }
+  .nav::-webkit-scrollbar-thumb { background:#334155; border-radius:4px; }
+  .nav-sec { font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:.08em; padding:10px 10px 4px; margin-top:4px; }
+  .nav-sec:first-child { margin-top:0; padding-top:4px; }
+  .nav-btn { width:100%; border:none; background:transparent; color:#cbd5e1; padding:9.5px 11px; border-radius:9px; display:flex; align-items:center; gap:10px; font-size:12.5px; font-weight:600; cursor:pointer; text-align:left; transition:.15s; position:relative; }
   .nav-btn:hover { background:#1e293b; color:#fff; }
   .nav-btn.active { background:linear-gradient(90deg,#e11d48,#be123c); color:#fff; box-shadow:0 4px 12px rgba(225,29,72,.35); }
-  .nav-btn i { width:18px; text-align:center; }
-  .side-foot { padding:12px; border-top:1px solid var(--border); }
-  .api-btn { width:100%; background:#1e293b; color:#e2e8f0; border:1px solid #334155; padding:9px 10px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px; }
+  .nav-btn.pres-hero { background:linear-gradient(90deg,rgba(225,29,72,.2),rgba(249,115,22,.16)); border:1px solid rgba(225,29,72,.4); color:#fff; }
+  .nav-btn.pres-hero.active { background:linear-gradient(90deg,#e11d48,#ea580c); border-color:transparent; }
+  .nav-btn i { width:17px; text-align:center; font-size:13px; flex-shrink:0; }
+  .nav-badge { margin-left:auto; font-size:9.5px; font-weight:800; padding:2px 6px; border-radius:5px; background:rgba(255,255,255,.16); color:#fff; }
+  .side-foot { padding:10px 12px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:6px; }
+  .api-btn { width:100%; background:#1e293b; color:#e2e8f0; border:1px solid #334155; padding:8.5px 10px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px; }
   .api-btn:hover { background:#334155; }
-  .main { flex:1; display:flex; flex-direction:column; min-width:0; }
-  .topbar { display:none; height:52px; background:#fff; border-bottom:1px solid #e2e8f0; align-items:center; padding:0 14px; gap:12px; }
-  .burger { border:none; background:#f1f5f9; width:36px; height:36px; border-radius:8px; font-size:16px; cursor:pointer; }
+  .main { flex:1; display:flex; flex-direction:column; min-width:0; position:relative; }
+  .topbar { display:none; height:50px; background:#fff; border-bottom:1px solid #e2e8f0; align-items:center; padding:0 14px; gap:12px; }
+  .burger { border:none; background:#f1f5f9; width:36px; height:36px; border-radius:8px; font-size:16px; cursor:pointer; color:#0f172a; }
+  .float-expand { display:none; position:fixed; top:12px; left:12px; z-index:55; background:rgba(15,23,42,.85); color:#fff; border:1px solid rgba(255,255,255,.2); border-radius:8px; padding:7px 11px; font-size:12px; font-weight:700; cursor:pointer; backdrop-filter:blur(6px); }
+  .float-expand.show { display:flex; align-items:center; gap:6px; }
   iframe { flex:1; width:100%; border:none; background:var(--bg); }
   .backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:30; }
   .modal-bg { display:none; position:fixed; inset:0; background:rgba(15,23,42,.6); z-index:100; align-items:center; justify-content:center; padding:16px; }
@@ -39,42 +49,90 @@
   .btn-pri { background:#e11d48; color:#fff; }
   .btn-sec { background:#e2e8f0; color:#1e293b; }
   @media (max-width:860px) {
-    .sidebar { position:fixed; top:0; bottom:0; left:0; transform:translateX(-100%); }
+    .sidebar { position:fixed; top:0; bottom:0; left:0; transform:translateX(-100%); width:262px !important; }
     .sidebar.open { transform:translateX(0); }
     .backdrop.show { display:block; }
     .topbar { display:flex; }
+    .float-expand { display:none !important; }
   }
 </style>
 </head>
 <body>
 <div class="backdrop" id="backdrop" onclick="toggleMenu(false)"></div>
+<button class="float-expand" id="floatExpand" onclick="setSidebarCollapsed(false)" title="Tampilkan Menu Sidebar">
+  <i class="fas fa-bars"></i> Menu
+</button>
+
 <aside class="sidebar" id="sidebar">
   <div class="brand">
-    <div class="brand-icon"><i class="fas fa-trophy"></i></div>
-    <div><h1>Best of the Best CS</h1><small>GraPARI Painan</small></div>
+    <div class="brand-icon"><i class="fas fa-chart-pie"></i></div>
+    <div>
+      <h1>GraPARI Painan</h1>
+      <small>Review Performance &amp; Best CS</small>
+    </div>
   </div>
+
   <nav class="nav">
-    <button class="nav-btn" data-page="page-ranking.html" onclick="openPage('page-ranking.html','Ranking & Podium',this)"><i class="fas fa-medal"></i> Ranking &amp; Podium</button>
-    <button class="nav-btn" data-page="page-input.html" onclick="openPage('page-input.html','Input & Tarik KPI Bulanan',this)"><i class="fas fa-sliders-h"></i> Input KPI Bulanan</button>
-    <button class="nav-btn" data-page="page-hk.html" onclick="openPage('page-hk.html','Master HK & Target Prod.',this)"><i class="fas fa-calendar-check"></i> Master HK &amp; Target</button>
-    <button class="nav-btn" data-page="page-history.html" onclick="openPage('page-history.html','Rekap Tren Tahunan',this)"><i class="fas fa-chart-line"></i> Rekap Tren Tahunan</button>
-    <button class="nav-btn" data-page="page-interaksi.html" onclick="openPage('page-interaksi.html','Top 5 Interaksi',this)"><i class="fas fa-comments"></i> Top 5 Interaksi</button>
+    <div class="nav-sec">Presentasi Executive</div>
+    <button class="nav-btn pres-hero" data-page="page-presentasi.html" onclick="openPage('page-presentasi.html','Slideshow Presentasi',this)">
+      <i class="fas fa-display"></i> Slideshow Presentasi
+      <span class="nav-badge">PPTX</span>
+    </button>
+
+    <div class="nav-sec">Menu Performance (3 Bln)</div>
+    <button class="nav-btn" data-page="page-kpi-dashboard.html?tab=team" onclick="openPage('page-kpi-dashboard.html?tab=team','Team Profile',this)">
+      <i class="fas fa-users"></i> Team Profile
+    </button>
+    <button class="nav-btn" data-page="page-interaksi.html" onclick="openPage('page-interaksi.html','Interaction Performance',this)">
+      <i class="fas fa-comments"></i> Interaction Performance
+    </button>
+    <button class="nav-btn" data-page="page-kpi-dashboard.html?tab=kpi" onclick="openPage('page-kpi-dashboard.html?tab=kpi','KPI Performance',this)">
+      <i class="fas fa-gauge-high"></i> KPI Performance
+    </button>
+    <button class="nav-btn" data-page="page-kpi-dashboard.html?tab=service" onclick="openPage('page-kpi-dashboard.html?tab=service','Service Performance',this)">
+      <i class="fas fa-headset"></i> Service Performance
+    </button>
+    <button class="nav-btn" data-page="page-kpi-dashboard.html?tab=sales" onclick="openPage('page-kpi-dashboard.html?tab=sales','Sales Performance',this)">
+      <i class="fas fa-arrow-trend-up"></i> Sales Performance
+    </button>
+
+    <div class="nav-sec">Input KPI Presentasi</div>
+    <button class="nav-btn" data-page="page-input-kpi.html" onclick="openPage('page-input-kpi.html','Input KPI GraPARI (Bulanan)',this)">
+      <i class="fas fa-pen-to-square"></i> Input KPI GraPARI
+    </button>
+
+    <div class="nav-sec">Best of the Best CS</div>
+    <button class="nav-btn" data-page="page-ranking.html" onclick="openPage('page-ranking.html','Ranking & Podium Best CS',this)">
+      <i class="fas fa-medal"></i> Ranking &amp; Podium
+    </button>
+    <button class="nav-btn" data-page="page-input.html" onclick="openPage('page-input.html','Input Penilaian Best CS',this)">
+      <i class="fas fa-sliders-h"></i> Input Best CS
+    </button>
+    <button class="nav-btn" data-page="page-hk.html" onclick="openPage('page-hk.html','Master HK & Target Prod.',this)">
+      <i class="fas fa-calendar-check"></i> Master HK &amp; Target
+    </button>
+    <button class="nav-btn" data-page="page-history.html" onclick="openPage('page-history.html','Rekap Tren Tahunan',this)">
+      <i class="fas fa-chart-line"></i> Rekap Tren Tahunan
+    </button>
   </nav>
+
   <div class="side-foot">
     <button class="api-btn" onclick="openApiModal()"><i class="fas fa-plug"></i> Atur URL API Sheet</button>
   </div>
 </aside>
+
 <div class="main">
   <div class="topbar">
     <button class="burger" onclick="toggleMenu(true)"><i class="fas fa-bars"></i></button>
-    <strong id="mobTitle" style="font-size:14px;color:#0f172a">Ranking &amp; Podium</strong>
+    <strong id="mobTitle" style="font-size:14px;color:#0f172a">Slideshow Presentasi</strong>
   </div>
-  <iframe id="appFrame" src=""></iframe>
+  <iframe id="appFrame" src="" allow="fullscreen"></iframe>
 </div>
+
 <div class="modal-bg" id="apiModal">
   <div class="modal">
-    <h3><i class="fas fa-link" style="color:#e11d48"></i> URL Web App Apps Script (Best CS)</h3>
-    <p>Tempel URL <b>Web App (/exec)</b> dari project Apps Script <code>BestCS_API</code> baru Anda agar terhubung ke database Sheet GraPARI Painan.</p>
+    <h3><i class="fas fa-link" style="color:#e11d48"></i> URL Web App Apps Script (BestCS_API)</h3>
+    <p>Tempel URL <b>Web App (/exec)</b> dari project Apps Script <code>BestCS_API</code> Anda agar terhubung ke database Sheet GraPARI Painan.</p>
     <input type="url" id="inpApiUrl" placeholder="https://script.google.com/macros/s/AKfycb.../exec">
     <div class="modal-act">
       <button class="btn btn-sec" onclick="closeApiModal()">Tutup</button>
@@ -82,10 +140,18 @@
     </div>
   </div>
 </div>
+
 <script src="shared.js"></script>
 <script>
-const ACTIVE_PAGE_KEY = "bestcs_active_page_v1";
-function toggleMenu(open) { document.getElementById("sidebar").classList.toggle("open", open); document.getElementById("backdrop").classList.toggle("show", open); }
+const ACTIVE_PAGE_KEY = "bestcs_active_page_v2";
+function toggleMenu(open) {
+  document.getElementById("sidebar").classList.toggle("open", open);
+  document.getElementById("backdrop").classList.toggle("show", open);
+}
+function setSidebarCollapsed(collapsed) {
+  document.getElementById("sidebar").classList.toggle("hide-desktop", collapsed);
+  document.getElementById("floatExpand").classList.toggle("show", collapsed);
+}
 function openPage(file, title, btnEl) {
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
   if (btnEl) btnEl.classList.add("active");
@@ -93,20 +159,36 @@ function openPage(file, title, btnEl) {
   document.getElementById("appFrame").src = file;
   try { localStorage.setItem(ACTIVE_PAGE_KEY, file); } catch (e) {}
   toggleMenu(false);
+  if (file !== "page-presentasi.html") setSidebarCollapsed(false);
 }
-function openApiModal() { document.getElementById("inpApiUrl").value = isApiConfigured() ? getApiUrl() : ""; document.getElementById("apiModal").classList.add("show"); }
+window.addEventListener("message", (ev) => {
+  if (!ev || !ev.data) return;
+  if (ev.data.type === "TOGGLE_SIDEBAR") setSidebarCollapsed(!!ev.data.collapsed);
+  if (ev.data.type === "NAVIGATE_PAGE" && ev.data.page) {
+    const btn = document.querySelector(`.nav-btn[data-page="${ev.data.page}"]`);
+    if (btn) btn.click();
+  }
+});
+function openApiModal() {
+  document.getElementById("inpApiUrl").value = isApiConfigured() ? getApiUrl() : "";
+  document.getElementById("apiModal").classList.add("show");
+}
 function closeApiModal() { document.getElementById("apiModal").classList.remove("show"); }
 function saveApiUrl() {
   const val = document.getElementById("inpApiUrl").value.trim();
-  if (!/^https:\/\/script\.google\.com\/macros\/s\//.test(val)) { showToast("URL harus diawali https://script.google.com/macros/s/...", "error"); return; }
+  if (!/^https:\/\/script\.google\.com\/macros\/s\//.test(val)) {
+    showToast("URL harus diawali https://script.google.com/macros/s/...", "error");
+    return;
+  }
   localStorage.setItem("bestcs_api_url_override", val);
   closeApiModal();
   showToast("URL API tersimpan!");
-  const f = document.getElementById("appFrame"); f.src = f.src;
+  const f = document.getElementById("appFrame");
+  f.src = f.src;
 }
 document.addEventListener("DOMContentLoaded", () => {
-  let saved = "page-ranking.html";
-  try { saved = localStorage.getItem(ACTIVE_PAGE_KEY) || "page-ranking.html"; } catch (e) {}
+  let saved = "page-presentasi.html";
+  try { saved = localStorage.getItem(ACTIVE_PAGE_KEY) || "page-presentasi.html"; } catch (e) {}
   const btn = document.querySelector(`.nav-btn[data-page="${saved}"]`) || document.querySelector(".nav-btn");
   if (btn) btn.click();
   if (!isApiConfigured()) openApiModal();
