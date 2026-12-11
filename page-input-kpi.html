@@ -228,7 +228,7 @@
   </div>
 
   <div class="card">
-    <div class="card-title"><i class="fas fa-heading" style="color:#dc2626"></i> Slide 1 — Judul Depan (Cover Presentasi)</div>
+    <div class="card-title"><i class="fas fa-heading" style="color:#dc2626"></i> Slide 1 — Judul Depan &amp; Background Presentasi</div>
     <div class="note-pair">
       <div class="field">
         <label>Judul Utama Cover (Enter = baris baru, baris ke-2 warna aksen)</label>
@@ -242,6 +242,33 @@
         <div class="field">
           <label>Subjudul / Periode Custom (kosongkan = otomatis bulan &amp; tahun)</label>
           <input type="text" id="txtCoverSubtitle" placeholder="Contoh: PERIODE NOVEMBER 2026 • REVIEW SPV">
+        </div>
+      </div>
+    </div>
+    <div class="note-pair" style="margin-top:12px;padding-top:12px;border-top:1px dashed #e2e8f0;">
+      <div class="field">
+        <label><i class="fas fa-image" style="color:#dc2626"></i> Foto Background Cover (Slide 1 — misal Foto GraPARI)</label>
+        <input type="file" id="fileCoverBg" accept="image/*" style="display:none" onchange="handleFormBgUpload('cover', this)">
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" class="btn btn-dark" style="padding:7px 12px;font-size:12px;" onclick="document.getElementById('fileCoverBg').click()"><i class="fas fa-upload"></i> Upload Foto Cover</button>
+          <button type="button" class="btn btn-soft" style="padding:7px 10px;font-size:12px;color:#dc2626;" onclick="clearFormBg('cover')"><i class="fas fa-trash"></i> Hapus</button>
+          <span id="lblCoverBgStatus" style="font-size:11.5px;color:#64748b;font-weight:700;">Tema default</span>
+        </div>
+      </div>
+      <div class="field">
+        <label><i class="fas fa-palette" style="color:#dc2626"></i> Background Slide Isi 2–14 (Belakang Grafik)</label>
+        <input type="file" id="fileSlideBg" accept="image/*" style="display:none" onchange="handleFormBgUpload('slide', this)">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <select id="selSlideBgPreset" style="width:auto;min-width:190px;">
+            <option value="crimson">Executive Merah-Slate</option>
+            <option value="slate">Silver Slate Elegan</option>
+            <option value="ocean">Biru Executive</option>
+            <option value="warm">Hangat Coral-Orange</option>
+            <option value="dark">Dark Boardroom</option>
+          </select>
+          <button type="button" class="btn btn-dark" style="padding:7px 12px;font-size:12px;" onclick="document.getElementById('fileSlideBg').click()"><i class="fas fa-upload"></i> Upload Foto Grafik</button>
+          <button type="button" class="btn btn-soft" style="padding:7px 10px;font-size:12px;color:#dc2626;" onclick="clearFormBg('slide')"><i class="fas fa-trash"></i> Hapus</button>
+          <span id="lblSlideBgStatus" style="font-size:11.5px;color:#64748b;font-weight:700;">Gradien tema</span>
         </div>
       </div>
     </div>
@@ -629,11 +656,49 @@ function autoAnalyzeAllNotes() {
   showToast("Highlight & Action Plan semua slide berhasil dianalisa otomatis dari data grafik! Silakan edit jika perlu lalu klik Simpan.");
 }
 
+async function handleFormBgUpload(kind, inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+  try {
+    showToast("Mengompres foto background...");
+    const dataUrl = await compressBgImageFile(file, 960, 17500);
+    currentDeck.notes = currentDeck.notes || {};
+    if (kind === "cover") {
+      currentDeck.notes.coverBg = dataUrl;
+      saveStoredSlideTheme({ coverBg: dataUrl });
+    } else {
+      currentDeck.notes.slideBg = dataUrl;
+      saveStoredSlideTheme({ slideBg: dataUrl });
+    }
+    renderNotesForm();
+    showToast("Foto background siap! Klik 'Simpan KPI Bulan Ini' untuk menyimpan ke Sheet.");
+  } catch (err) {
+    showToast("Gagal upload: " + err.message, "error");
+  }
+}
+
+function clearFormBg(kind) {
+  currentDeck.notes = currentDeck.notes || {};
+  if (kind === "cover") {
+    currentDeck.notes.coverBg = "";
+    saveStoredSlideTheme({ coverBg: "" });
+  } else {
+    currentDeck.notes.slideBg = "";
+    saveStoredSlideTheme({ slideBg: "" });
+  }
+  renderNotesForm();
+  showToast("Foto background dihapus.");
+}
+
 function renderNotesForm() {
   const n = currentDeck.notes;
+  const ls = getStoredSlideTheme();
   if (document.getElementById("txtCoverBadge")) document.getElementById("txtCoverBadge").value = n.coverBadge || "TELKOMSEL • GRAPARI PAINAN";
   if (document.getElementById("txtCoverTitle")) document.getElementById("txtCoverTitle").value = n.coverTitle || "REVIEW\nPERFORMANCE\nGRAPARI PAINAN";
   if (document.getElementById("txtCoverSubtitle")) document.getElementById("txtCoverSubtitle").value = n.coverSubtitle || "";
+  if (document.getElementById("selSlideBgPreset")) document.getElementById("selSlideBgPreset").value = n.slideBgPreset || ls.slideBgPreset || "crimson";
+  if (document.getElementById("lblCoverBgStatus")) document.getElementById("lblCoverBgStatus").textContent = (n.coverBg || ls.coverBg) ? "✓ Foto cover terpasang" : "Tema default";
+  if (document.getElementById("lblSlideBgStatus")) document.getElementById("lblSlideBgStatus").textContent = (n.slideBg || ls.slideBg) ? "✓ Foto slide terpasang" : "Gradien tema";
   document.getElementById("txtTnpsMob").value = (n.tnpsMobileNotes || []).join("\n");
   document.getElementById("txtTnpsFix").value = (n.tnpsFixNotes || []).join("\n");
   document.getElementById("txtTnpsAction").value = n.tnpsAction || "";
@@ -655,10 +720,17 @@ function renderNotesForm() {
 
 function collectNotesFromForm() {
   const splitLines = id => document.getElementById(id).value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const prev = currentDeck.notes || {};
+  const preset = document.getElementById("selSlideBgPreset") ? document.getElementById("selSlideBgPreset").value : (prev.slideBgPreset || "crimson");
+  saveStoredSlideTheme({ slideBgPreset: preset });
   currentDeck.notes = {
     coverBadge: (document.getElementById("txtCoverBadge") ? document.getElementById("txtCoverBadge").value.trim() : ""),
     coverTitle: (document.getElementById("txtCoverTitle") ? document.getElementById("txtCoverTitle").value.trim() : ""),
     coverSubtitle: (document.getElementById("txtCoverSubtitle") ? document.getElementById("txtCoverSubtitle").value.trim() : ""),
+    coverBg: prev.coverBg || "",
+    slideBg: prev.slideBg || "",
+    slideBgPreset: preset,
+    bgOverlay: prev.bgOverlay != null ? prev.bgOverlay : 78,
     tnpsMobileNotes: splitLines("txtTnpsMob"),
     tnpsFixNotes: splitLines("txtTnpsFix"),
     tnpsAction: document.getElementById("txtTnpsAction").value.trim(),
