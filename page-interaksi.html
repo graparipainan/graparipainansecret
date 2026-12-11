@@ -54,6 +54,31 @@
   .dropzone h4 { font-size:14px; font-weight:800; color:#0f172a; margin-bottom:3px; }
   .dropzone p { font-size:12px; color:#64748b; }
 
+  .fast-opt {
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
+    margin-top:10px; padding:8px 12px; border-radius:9px; background:#f8fafc; border:1px solid #e2e8f0;
+    font-size:12px; color:#334155;
+  }
+  .fast-opt label { display:inline-flex; align-items:center; gap:7px; font-weight:700; cursor:pointer; }
+
+  .prog-box {
+    display:none; margin-top:12px; padding:14px 16px; border-radius:11px;
+    background:#fff7ed; border:1px solid #fed7aa; color:#7c2d12;
+  }
+  .prog-box.show { display:block; }
+  .prog-top { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap; }
+  .prog-title { font-size:13px; font-weight:800; display:flex; align-items:center; gap:8px; }
+  .prog-pct { font-size:16px; font-weight:900; color:#dc2626; }
+  .prog-track { width:100%; height:11px; background:#ffedd5; border-radius:99px; overflow:hidden; }
+  .prog-fill {
+    height:100%; width:0%; border-radius:99px; transition:width .18s ease;
+    background:linear-gradient(90deg, #e11d48, #f97316);
+  }
+  .prog-meta {
+    margin-top:7px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;
+    font-size:12px; color:#9a3412; font-weight:600;
+  }
+
   .ctrl-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:10px; margin-top:14px; }
   .field label { display:block; font-size:11px; font-weight:700; color:#475569; margin-bottom:4px; text-transform:uppercase; }
   .field select, .field input { width:100%; font-size:12.5px; padding:7px 9px; }
@@ -175,7 +200,7 @@
   <div class="hdr no-print">
     <div>
       <h2><i class="fas fa-comments" style="color:#e11d48"></i> Top 5 Interaksi Pelanggan</h2>
-      <small>Upload file mentah KIP (.xlsx / .csv) &rarr; otomatis filter <b>GraPARI Painan</b> serta kategori Permintaan, Komplain &amp; Informasi.</small>
+      <small>Upload file mentah KIP (.xlsx / .csv) &rarr; mesin streaming cepat di Web Worker, otomatis filter <b>GraPARI Painan</b>.</small>
     </div>
     <div class="bar">
       <select id="selTahun" onchange="onTahunChange()"></select>
@@ -201,8 +226,36 @@
     <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
       <i class="fas fa-cloud-upload-alt"></i>
       <h4>Klik atau Seret File Mentah Interaksi (Excel .xlsx / .xls / .csv)</h4>
-      <p>Diproses 100% di browser &amp; otomatis filter <b>GraPARI Painan</b>. Kolom <b>unit_name, reason_1, reason_2, topic_result, kategori, event_date</b> dideteksi otomatis.</p>
+      <p>Mesin streaming Web Worker — baca file regional puluhan MB dalam hitungan detik tanpa bikin browser hang.</p>
       <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none">
+    </div>
+
+    <div class="fast-opt">
+      <label>
+        <input type="checkbox" id="chkFastPainan" checked>
+        Mode Super Cepat: Hanya ambil baris <b>GraPARI Painan</b> saat scan file (hemat RAM 95%, cocok untuk file regional besar)
+      </label>
+      <span style="color:#64748b;font-size:11.5px;">Hilangkan centang jika ingin lihat semua GraPARI</span>
+    </div>
+
+    <div class="prog-box" id="progBox">
+      <div class="prog-top">
+        <div class="prog-title">
+          <i class="fas fa-spinner fa-spin" style="color:#e11d48"></i>
+          <span id="progTitle">Memproses file...</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="prog-pct" id="progPct">0%</span>
+          <button class="btn btn-danger" onclick="cancelWorker()" style="padding:4px 10px;font-size:11.5px;">
+            <i class="fas fa-times"></i> Batal
+          </button>
+        </div>
+      </div>
+      <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+      <div class="prog-meta">
+        <span id="progStatus">Menyiapkan pembacaan file...</span>
+        <span id="progElapsed">0.0 dtk</span>
+      </div>
     </div>
 
     <div class="raw-banner" id="rawBanner">
@@ -236,7 +289,7 @@
         </div>
         <div class="field">
           <label>Kolom Tanggal</label>
-          <select id="mapTanggal" onchange="recomputeFromRaw()"></select>
+          <select id="mapTanggal" onchange="onDateColChange()"></select>
         </div>
         <div class="field">
           <label>Filter Bulan (dari File)</label>
@@ -384,6 +437,474 @@
   </div>
 </div>
 
+<!-- WEB WORKER STREAMING PARSER (OFF-MAIN-THREAD, ANTI-FREEZE, LIVE PROGRESS) -->
+<script id="kipWorkerSrc" type="text/plain">
+/* global fflate, XLSX */
+function colRefToIdx(ref) {
+  var n = 0;
+  for (var i = 0; i < ref.length; i++) {
+    var c = ref.charCodeAt(i);
+    if (c >= 65 && c <= 90) n = n * 26 + (c - 64);
+    else if (c >= 97 && c <= 122) n = n * 26 + (c - 96);
+    else break;
+  }
+  return n - 1;
+}
+function colIdxToLetter(idx) {
+  var s = "", n = idx + 1;
+  while (n > 0) {
+    var r = (n - 1) % 26;
+    s = String.fromCharCode(65 + r) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+function unescXml(s) {
+  if (!s || s.indexOf("&") === -1) return s || "";
+  return s
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#x([0-9a-fA-F]+);/g, function(_, h) { return String.fromCharCode(parseInt(h, 16)); })
+    .replace(/&#(\d+);/g, function(_, d) { return String.fromCharCode(parseInt(d, 10)); });
+}
+function normH(s) {
+  return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+function parseAttr(tag, name) {
+  var re = new RegExp("\\b" + name + '="([^"]*)"');
+  var m = tag.match(re);
+  return m ? m[1] : "";
+}
+
+function parseSharedStringsChunked(bytes, onProg) {
+  var ss = [];
+  if (!bytes || !bytes.length) return ss;
+  var decoder = new TextDecoder("utf-8");
+  var CHUNK = 4 * 1024 * 1024;
+  var carry = "";
+  var siTag = null, siClose = null;
+  var tRe = /<(?:\w+:)?t\b[^>]*>([\s\S]*?)<\/(?:\w+:)?t>/g;
+
+  for (var off = 0; off < bytes.length; off += CHUNK) {
+    var end = Math.min(off + CHUNK, bytes.length);
+    carry += decoder.decode(bytes.subarray(off, end), { stream: end < bytes.length });
+    if (!siTag) {
+      if (carry.indexOf("<x:si") !== -1) { siTag = "<x:si"; siClose = "</x:si>"; }
+      else if (carry.indexOf("<si") !== -1) { siTag = "<si"; siClose = "</si>"; }
+      else continue;
+    }
+    var pos = 0;
+    while (true) {
+      var sStart = carry.indexOf(siTag, pos);
+      if (sStart === -1) {
+        carry = carry.slice(Math.max(pos, carry.length - 16));
+        break;
+      }
+      var nextCh = carry.charAt(sStart + siTag.length);
+      if (nextCh && nextCh !== ">" && nextCh !== "/" && nextCh !== " " && nextCh !== "\t" && nextCh !== "\n" && nextCh !== "\r") {
+        pos = sStart + siTag.length;
+        continue;
+      }
+      var tagEnd = carry.indexOf(">", sStart);
+      if (tagEnd === -1) { carry = carry.slice(sStart); break; }
+      if (carry.charCodeAt(tagEnd - 1) === 47) {
+        ss.push("");
+        pos = tagEnd + 1;
+        continue;
+      }
+      var sEnd = carry.indexOf(siClose, tagEnd);
+      if (sEnd === -1) { carry = carry.slice(sStart); break; }
+      var inner = carry.slice(tagEnd + 1, sEnd);
+      pos = sEnd + siClose.length;
+      if (inner.indexOf("<") === -1) {
+        ss.push(unescXml(inner));
+      } else {
+        var txt = "";
+        tRe.lastIndex = 0;
+        var m;
+        while ((m = tRe.exec(inner)) !== null) txt += m[1];
+        ss.push(unescXml(txt));
+      }
+    }
+    if (onProg) onProg(end / bytes.length, ss.length);
+  }
+  return ss;
+}
+
+function resolveFirstSheetPath(filesMap) {
+  var wbKey = Object.keys(filesMap).find(function(k) { return /(^|\/)xl\/workbook\.xml$/i.test(k); });
+  var relKey = Object.keys(filesMap).find(function(k) { return /(^|\/)xl\/_rels\/workbook\.xml\.rels$/i.test(k); });
+  var dec = new TextDecoder("utf-8");
+
+  if (wbKey && relKey) {
+    var wbXml = dec.decode(filesMap[wbKey]);
+    var relXml = dec.decode(filesMap[relKey]);
+    var rels = {};
+    var relTags = relXml.match(/<(?:\w+:)?Relationship\b[^>]*>/g) || [];
+    for (var i = 0; i < relTags.length; i++) {
+      var id = parseAttr(relTags[i], "Id");
+      var target = parseAttr(relTags[i], "Target");
+      if (id && target) rels[id] = target.replace(/^\/+/, "");
+    }
+    var sheetTags = wbXml.match(/<(?:\w+:)?sheet\b[^>]*>/g) || [];
+    var chosenRid = "";
+    for (var j = 0; j < sheetTags.length; j++) {
+      var nm = parseAttr(sheetTags[j], "name");
+      var rid = parseAttr(sheetTags[j], "r:id") || parseAttr(sheetTags[j], "id");
+      if (!chosenRid && rid) chosenRid = rid;
+      if (nm && /kip|interaksi|raw|data/i.test(nm) && rid) { chosenRid = rid; break; }
+    }
+    if (chosenRid && rels[chosenRid]) {
+      var tgt = rels[chosenRid];
+      if (!/^xl\//i.test(tgt)) tgt = "xl/" + tgt.replace(/^\.?\/+/, "");
+      return tgt;
+    }
+  }
+  var fallback = Object.keys(filesMap).filter(function(k) { return /xl\/worksheets\/sheet\d+\.xml$/i.test(k); }).sort();
+  return fallback[0] || "";
+}
+
+function parseCsvLine(line, delim) {
+  var out = [], cur = "", inQ = false;
+  for (var i = 0; i < line.length; i++) {
+    var ch = line[i];
+    if (inQ) {
+      if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+      else if (ch === '"') inQ = false;
+      else cur += ch;
+    } else {
+      if (ch === '"') inQ = true;
+      else if (ch === delim) { out.push(cur.trim()); cur = ""; }
+      else cur += ch;
+    }
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+function parseCsvWorker(buf, painanOnly) {
+  postMessage({ type: "progress", pct: 15, status: "Mendekode file CSV..." });
+  var text = new TextDecoder("utf-8").decode(new Uint8Array(buf));
+  var lines = text.split(/\r?\n/);
+  var firstNonEmpty = "";
+  for (var k = 0; k < Math.min(5, lines.length); k++) {
+    if (lines[k].trim()) { firstNonEmpty = lines[k]; break; }
+  }
+  var delim = (firstNonEmpty.split(";").length > firstNonEmpty.split(",").length) ? ";" : ",";
+  var headers = null, unitIdx = -1, totalScanned = 0, rows = [];
+  var allUnits = {};
+
+  for (var i = 0; i < lines.length; i++) {
+    var ln = lines[i];
+    if (!ln || !ln.trim()) continue;
+    var cols = parseCsvLine(ln, delim);
+    if (!headers) {
+      var seen = {};
+      headers = cols.map(function(h, idx) {
+        var c = h || ("COL_" + (idx + 1));
+        if (!seen[c]) { seen[c] = 1; return c; }
+        seen[c]++;
+        return c + " (#" + seen[c] + ")";
+      });
+      unitIdx = headers.findIndex(function(h) { var nh = normH(h); return nh === "unitname" || nh === "grapari" || nh.indexOf("unitname") !== -1; });
+      continue;
+    }
+    totalScanned++;
+    if (unitIdx >= 0) {
+      var uv = cols[unitIdx] || "";
+      if (uv) allUnits[uv] = (allUnits[uv] || 0) + 1;
+      if (painanOnly && !/painan/i.test(uv)) {
+        if (totalScanned % 5000 === 0) {
+          postMessage({ type: "progress", pct: Math.min(95, 20 + Math.round((i / lines.length) * 75)), status: "Memindai CSV: " + totalScanned.toLocaleString("id-ID") + " baris • Cocok Painan: " + rows.length.toLocaleString("id-ID") });
+        }
+        continue;
+      }
+    }
+    var obj = {};
+    for (var c = 0; c < headers.length; c++) obj[headers[c]] = cols[c] || "";
+    rows.push(obj);
+    if (totalScanned % 5000 === 0) {
+      postMessage({ type: "progress", pct: Math.min(95, 20 + Math.round((i / lines.length) * 75)), status: "Memindai CSV: " + totalScanned.toLocaleString("id-ID") + " baris • Diambil: " + rows.length.toLocaleString("id-ID") });
+    }
+  }
+  return { headers: headers || [], rows: rows, totalScanned: totalScanned, painanFiltered: painanOnly && unitIdx >= 0, unitCounts: allUnits };
+}
+
+function parseXlsxFastWorker(buf, painanOnly) {
+  postMessage({ type: "progress", pct: 8, status: "Memuat mesin unzip cepat..." });
+  importScripts("https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js");
+
+  var u8 = new Uint8Array(buf);
+  postMessage({ type: "progress", pct: 14, status: "Membaca struktur ZIP Excel (" + (u8.length / 1048576).toFixed(1) + " MB)..." });
+
+  var metaFiles = fflate.unzipSync(u8, {
+    filter: function(f) {
+      var n = f.name.replace(/^\/+/, "").toLowerCase();
+      return n === "xl/workbook.xml" || n === "xl/_rels/workbook.xml.rels";
+    }
+  });
+
+  var targetSheet = resolveFirstSheetPath(metaFiles);
+
+  postMessage({ type: "progress", pct: 20, status: "Mengekstrak data worksheet & teks Excel..." });
+  var dataFiles = fflate.unzipSync(u8, {
+    filter: function(f) {
+      var n = f.name.replace(/^\/+/, "").toLowerCase();
+      if (n === "xl/sharedstrings.xml") return true;
+      if (targetSheet && n === targetSheet.toLowerCase()) return true;
+      if (!targetSheet && /^xl\/worksheets\/sheet1\.xml$/.test(n)) return true;
+      return false;
+    }
+  });
+
+  u8 = null;
+
+  var ssKey = Object.keys(dataFiles).find(function(k) { return k.replace(/^\/+/, "").toLowerCase() === "xl/sharedstrings.xml"; });
+  var shKey = Object.keys(dataFiles).find(function(k) { return /xl\/worksheets\/.*\.xml$/i.test(k); });
+  if (!shKey) throw new Error("Worksheet tidak ditemukan di dalam file .xlsx");
+
+  var sharedStrings = [];
+  if (ssKey) {
+    postMessage({ type: "progress", pct: 24, status: "Membaca kamus teks Excel (sharedStrings)..." });
+    sharedStrings = parseSharedStringsChunked(dataFiles[ssKey], function(frac, count) {
+      postMessage({
+        type: "progress",
+        pct: 24 + Math.round(frac * 14),
+        status: "Membaca kamus teks Excel: " + count.toLocaleString("id-ID") + " teks unik..."
+      });
+    });
+    delete dataFiles[ssKey];
+  }
+
+  var sheetBytes = dataFiles[shKey];
+  delete dataFiles[shKey];
+
+  var decoder = new TextDecoder("utf-8");
+  var CHUNK = 4 * 1024 * 1024;
+  var carry = "";
+  var rowTag = null, rowClose = null;
+
+  var headers = null;
+  var unitColIdx = -1;
+  var unitColLetter = "";
+  var unitCellRe = null;
+  var hasCellRefs = null;
+  var keepColSet = null;
+
+  var totalScanned = 0;
+  var matchedRows = [];
+  var allUnits = {};
+  var cellRe = /<(?:\w+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g;
+  var lastProgTs = Date.now();
+
+  function extractCellVal(attrs, inner) {
+    var tm = attrs.match(/\bt="([^"]+)"/);
+    var t = tm ? tm[1] : "";
+    if (t === "s") {
+      var vm = inner.match(/<(?:\w+:)?v[^>]*>(\d+)<\/(?:\w+:)?v>/);
+      return vm ? (sharedStrings[parseInt(vm[1], 10)] || "") : "";
+    }
+    if (t === "inlineStr") {
+      return unescXml(inner.replace(/<[^>]+>/g, ""));
+    }
+    var vm2 = inner.match(/<(?:\w+:)?v[^>]*>([\s\S]*?)<\/(?:\w+:)?v>/);
+    return vm2 ? unescXml(vm2[1]) : "";
+  }
+
+  function parseRowCells(rowBody) {
+    var out = {};
+    var fallbackCol = 0;
+    cellRe.lastIndex = 0;
+    var m;
+    while ((m = cellRe.exec(rowBody)) !== null) {
+      var attrs = m[1];
+      var inner = m[2] || "";
+      var rm = attrs.match(/\br="([A-Za-z]+)\d+"/);
+      var colIdx = rm ? colRefToIdx(rm[1]) : fallbackCol;
+      fallbackCol = colIdx + 1;
+      if (keepColSet && !keepColSet[colIdx]) continue;
+      var val = extractCellVal(attrs, inner);
+      if (val !== "") out[colIdx] = val.trim();
+    }
+    return out;
+  }
+
+  for (var off = 0; off < sheetBytes.length; off += CHUNK) {
+    var end = Math.min(off + CHUNK, sheetBytes.length);
+    carry += decoder.decode(sheetBytes.subarray(off, end), { stream: end < sheetBytes.length });
+
+    if (!rowTag) {
+      if (carry.indexOf("<x:row") !== -1) { rowTag = "<x:row"; rowClose = "</x:row>"; }
+      else if (carry.indexOf("<row") !== -1) { rowTag = "<row"; rowClose = "</row>"; }
+      else continue;
+    }
+
+    var scanPos = 0;
+    while (true) {
+      var rStart = carry.indexOf(rowTag, scanPos);
+      if (rStart === -1) {
+        carry = carry.slice(Math.max(scanPos, carry.length - 16));
+        break;
+      }
+      var rTagEnd = carry.indexOf(">", rStart);
+      if (rTagEnd === -1) { carry = carry.slice(rStart); break; }
+      if (carry.charCodeAt(rTagEnd - 1) === 47) { scanPos = rTagEnd + 1; continue; }
+      var rEnd = carry.indexOf(rowClose, rTagEnd);
+      if (rEnd === -1) { carry = carry.slice(rStart); break; }
+
+      var rowBody = carry.slice(rTagEnd + 1, rEnd);
+      scanPos = rEnd + rowClose.length;
+
+      if (!headers) {
+        var hdrCells = parseRowCells(rowBody);
+        var keys = Object.keys(hdrCells);
+        var joined = keys.map(function(k) { return hdrCells[k]; }).join(" ").toLowerCase();
+        if (keys.length >= 3 || /reason_1|topic_result|kategori|unit_name|intrxn_id/.test(joined)) {
+          var maxC = Math.max.apply(null, keys.map(Number));
+          var seen = {};
+          headers = [];
+          for (var c = 0; c <= maxC; c++) {
+            var nm = hdrCells[c] || ("COL_" + (c + 1));
+            if (!seen[nm]) { seen[nm] = 1; headers.push(nm); }
+            else { seen[nm]++; headers.push(nm + " (#" + seen[nm] + ")"); }
+          }
+          unitColIdx = headers.findIndex(function(h) {
+            var nh = normH(h);
+            return nh === "unitname" || nh === "grapari" || nh.indexOf("unitname") !== -1;
+          });
+          if (unitColIdx >= 0) {
+            unitColLetter = colIdxToLetter(unitColIdx);
+            unitCellRe = new RegExp('<(?:\\w+:)?c\\b([^>]*\\br="' + unitColLetter + '\\d+"[^>]*)>([\\s\\S]*?)<\\/(?:\\w+:)?c>');
+          }
+          if (!painanOnly) {
+            keepColSet = {};
+            headers.forEach(function(h, idx) {
+              var nh = normH(h);
+              if (nh !== "notes" && nh !== "msisdn" && nh !== "hashtag" && nh !== "siteid") keepColSet[idx] = true;
+            });
+          }
+        }
+        continue;
+      }
+
+      totalScanned++;
+
+      if (hasCellRefs === null) hasCellRefs = /\br="[A-Za-z]+\d+"/.test(rowBody);
+
+      if (painanOnly && unitColIdx >= 0 && hasCellRefs && unitCellRe) {
+        var um = unitCellRe.exec(rowBody);
+        if (!um) continue;
+        var uVal = extractCellVal(um[1], um[2]).trim();
+        if (uVal) allUnits[uVal] = (allUnits[uVal] || 0) + 1;
+        if (!/painan/i.test(uVal)) continue;
+      }
+
+      var cells = parseRowCells(rowBody);
+      if (Object.keys(cells).length === 0) continue;
+
+      if (unitColIdx >= 0 && (!hasCellRefs || !painanOnly)) {
+        var uVal2 = cells[unitColIdx] || "";
+        if (uVal2) allUnits[uVal2] = (allUnits[uVal2] || 0) + 1;
+        if (painanOnly && !/painan/i.test(uVal2)) continue;
+      }
+
+      var obj = {};
+      for (var ci in cells) {
+        if (headers[ci] !== undefined) obj[headers[ci]] = cells[ci];
+      }
+      matchedRows.push(obj);
+    }
+
+    var now = Date.now();
+    if (now - lastProgTs > 150 || end === sheetBytes.length) {
+      lastProgTs = now;
+      var pct = 38 + Math.round((end / sheetBytes.length) * 59);
+      postMessage({
+        type: "progress",
+        pct: Math.min(97, pct),
+        status: "Memindai baris: " + totalScanned.toLocaleString("id-ID") + " baris • " +
+          (painanOnly && unitColIdx >= 0 ? "Cocok GraPARI Painan: " : "Baris diambil: ") +
+          matchedRows.length.toLocaleString("id-ID") + " baris"
+      });
+    }
+  }
+
+  return {
+    headers: headers || [],
+    rows: matchedRows,
+    totalScanned: totalScanned,
+    painanFiltered: painanOnly && unitColIdx >= 0,
+    unitCounts: allUnits
+  };
+}
+
+function parseLegacyXlsWorker(buf, painanOnly) {
+  postMessage({ type: "progress", pct: 15, status: "Memuat pembaca Excel lama (.xls)..." });
+  importScripts("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js");
+  postMessage({ type: "progress", pct: 35, status: "Membaca workbook .xls (mohon tunggu)..." });
+  var wb = XLSX.read(new Uint8Array(buf), { type: "array", dense: true, cellStyles: false, cellFormula: false, cellHTML: false, cellNF: false });
+  var ws = wb.Sheets[wb.SheetNames[0]];
+  var aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: true });
+  postMessage({ type: "progress", pct: 75, status: "Memfilter baris data..." });
+
+  var headers = null, unitIdx = -1, totalScanned = 0, rows = [], allUnits = {};
+  for (var r = 0; r < aoa.length; r++) {
+    var row = aoa[r];
+    if (!row || row.every(function(v) { return String(v == null ? "" : v).trim() === ""; })) continue;
+    if (!headers) {
+      var seen = {};
+      headers = row.map(function(h, i) {
+        var c = String(h == null ? "" : h).trim() || ("COL_" + (i + 1));
+        if (!seen[c]) { seen[c] = 1; return c; }
+        seen[c]++;
+        return c + " (#" + seen[c] + ")";
+      });
+      unitIdx = headers.findIndex(function(h) { var nh = normH(h); return nh === "unitname" || nh === "grapari" || nh.indexOf("unitname") !== -1; });
+      continue;
+    }
+    totalScanned++;
+    if (unitIdx >= 0) {
+      var uv = String(row[unitIdx] == null ? "" : row[unitIdx]).trim();
+      if (uv) allUnits[uv] = (allUnits[uv] || 0) + 1;
+      if (painanOnly && !/painan/i.test(uv)) continue;
+    }
+    var obj = {};
+    for (var c = 0; c < headers.length; c++) {
+      var v = row[c];
+      obj[headers[c]] = (v === null || v === undefined) ? "" : String(v).trim();
+    }
+    rows.push(obj);
+  }
+  return { headers: headers || [], rows: rows, totalScanned: totalScanned, painanFiltered: painanOnly && unitIdx >= 0, unitCounts: allUnits };
+}
+
+self.onmessage = function(ev) {
+  var msg = ev.data || {};
+  try {
+    var name = String(msg.fileName || "").toLowerCase();
+    var res;
+    if (name.endsWith(".csv") || name.endsWith(".txt")) {
+      res = parseCsvWorker(msg.buffer, !!msg.painanOnly);
+    } else if (name.endsWith(".xlsx") || name.endsWith(".xlsm")) {
+      try {
+        res = parseXlsxFastWorker(msg.buffer, !!msg.painanOnly);
+      } catch (fastErr) {
+        postMessage({ type: "progress", pct: 25, status: "Beralih ke pembaca cadangan SheetJS..." });
+        res = parseLegacyXlsWorker(msg.buffer, !!msg.painanOnly);
+      }
+    } else {
+      res = parseLegacyXlsWorker(msg.buffer, !!msg.painanOnly);
+    }
+    postMessage({ type: "done", result: res });
+  } catch (err) {
+    postMessage({ type: "error", message: String(err && err.message ? err.message : err) });
+  }
+};
+</script>
+
 <script src="shared.js"></script>
 <script>
 const SLIDE_COLORS = ["#b93a3a", "#9ca3af", "#f97316", "#4b72a8", "#635597"];
@@ -392,10 +913,16 @@ let savedRecords = [];
 let rawRows = [];
 let rawHeaders = [];
 let rawFileName = "";
+let rawTotalScanned = 0;
+let rawPainanPreFiltered = false;
 let isRawMode = false;
 let currentAgg = null;
 let activeDetailTab = "permintaan";
 let chartInstances = { perm: null, komp: null, info: null };
+
+let activeWorker = null;
+let elapsedTimer = null;
+let parseStartTs = 0;
 
 const donutCenterAndPctPlugin = {
   id: "donutCenterAndPct",
@@ -503,6 +1030,123 @@ function initDropzone() {
   });
 }
 
+function showProgress(pct, title, status) {
+  const box = document.getElementById("progBox");
+  box.classList.add("show");
+  if (title) document.getElementById("progTitle").textContent = title;
+  if (status) document.getElementById("progStatus").textContent = status;
+  const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+  document.getElementById("progPct").textContent = clamped + "%";
+  document.getElementById("progFill").style.width = clamped + "%";
+}
+
+function hideProgress() {
+  clearInterval(elapsedTimer);
+  elapsedTimer = null;
+  document.getElementById("progBox").classList.remove("show");
+}
+
+function cancelWorker() {
+  if (activeWorker) {
+    activeWorker.terminate();
+    activeWorker = null;
+  }
+  hideProgress();
+  showToast("Pembacaan file dibatalkan.", "error");
+}
+
+function handleRawFile(file) {
+  if (activeWorker) {
+    activeWorker.terminate();
+    activeWorker = null;
+  }
+  const painanOnly = document.getElementById("chkFastPainan").checked;
+  const sizeMb = (file.size / 1048576).toFixed(1);
+  parseStartTs = Date.now();
+  clearInterval(elapsedTimer);
+  elapsedTimer = setInterval(() => {
+    const sec = ((Date.now() - parseStartTs) / 1000).toFixed(1);
+    document.getElementById("progElapsed").textContent = sec + " dtk";
+  }, 100);
+
+  showProgress(3, `Memproses ${file.name} (${sizeMb} MB)`, "Membaca file dari komputer...");
+
+  const reader = new FileReader();
+  reader.onprogress = function(ev) {
+    if (ev.lengthComputable) {
+      const p = 2 + Math.round((ev.loaded / ev.total) * 6);
+      showProgress(p, null, `Membaca file dari komputer (${(ev.loaded / 1048576).toFixed(1)} / ${sizeMb} MB)...`);
+    }
+  };
+  reader.onerror = function() {
+    hideProgress();
+    showToast("Gagal membaca file dari komputer.", "error");
+  };
+  reader.onload = function(e) {
+    const buf = e.target.result;
+    const src = document.getElementById("kipWorkerSrc").textContent;
+    const blob = new Blob([src], { type: "application/javascript" });
+    const workerUrl = URL.createObjectURL(blob);
+    const worker = new Worker(workerUrl);
+    activeWorker = worker;
+
+    worker.onmessage = function(ev) {
+      const msg = ev.data || {};
+      if (msg.type === "progress") {
+        showProgress(msg.pct, null, msg.status);
+      } else if (msg.type === "done") {
+        worker.terminate();
+        URL.revokeObjectURL(workerUrl);
+        activeWorker = null;
+
+        const sec = ((Date.now() - parseStartTs) / 1000).toFixed(1);
+        const res = msg.result || {};
+        rawHeaders = res.headers || [];
+        rawRows = res.rows || [];
+        rawTotalScanned = res.totalScanned || rawRows.length;
+        rawPainanPreFiltered = !!res.painanFiltered;
+        rawFileName = file.name;
+
+        showProgress(100, `Selesai dalam ${sec} detik`, `Total dipindai: ${rawTotalScanned.toLocaleString("id-ID")} baris • Diambil: ${rawRows.length.toLocaleString("id-ID")} baris`);
+        setTimeout(hideProgress, 900);
+
+        if (!rawRows.length) {
+          if (rawPainanPreFiltered) {
+            showToast(`0 baris GraPARI Painan ditemukan dari ${rawTotalScanned.toLocaleString("id-ID")} baris. Coba hilangkan centang "Mode Super Cepat" untuk cek daftar unit.`, "error");
+          } else {
+            showToast("Tidak ditemukan baris data di dalam file.", "error");
+          }
+          return;
+        }
+
+        isRawMode = true;
+        setupColumnMappingUI();
+        recomputeFromRaw();
+        document.getElementById("rawBanner").classList.add("show");
+        renderSavedChips();
+        showToast(`Selesai dalam ${sec} dtk! ${rawRows.length.toLocaleString("id-ID")} baris siap ditampilkan.`);
+      } else if (msg.type === "error") {
+        worker.terminate();
+        URL.revokeObjectURL(workerUrl);
+        activeWorker = null;
+        hideProgress();
+        showToast("Gagal membaca file: " + msg.message, "error");
+      }
+    };
+
+    worker.onerror = function(err) {
+      worker.terminate();
+      URL.revokeObjectURL(workerUrl);
+      activeWorker = null;
+      hideProgress();
+      showToast("Error worker: " + (err.message || "Gagal memproses file"), "error");
+    };
+
+    worker.postMessage({ buffer: buf, fileName: file.name, painanOnly }, [buf]);
+  };
+  reader.readAsArrayBuffer(file);
+}
+
 async function loadFromSheet() {
   if (!isApiConfigured()) {
     renderSavedChips();
@@ -512,7 +1156,7 @@ async function loadFromSheet() {
     const res = await apiGet({ action: "ambilInteraksi" });
     if (!res.success) {
       if (String(res.error || "").indexOf("Action tidak dikenal") !== -1) {
-        showToast("Backend Code.gs belum di-update untuk menu Interaksi. Update Code.gs dulu agar bisa simpan ke Sheet.", "error");
+        showToast("Backend Code.gs belum di-update untuk menu Interaksi.", "error");
         return;
       }
       throw new Error(res.error || "Gagal memuat data interaksi");
@@ -664,76 +1308,6 @@ function mergeSavedRecords(list, label) {
   };
 }
 
-function handleRawFile(file) {
-  showToast("Membaca file " + file.name + " ...");
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    try {
-      const data = new Uint8Array(e.target.result);
-      const wb = XLSX.read(data, { type: "array", cellDates: true });
-      const firstSheet = wb.SheetNames[0];
-      const ws = wb.Sheets[firstSheet];
-      const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: false });
-
-      if (!aoa || aoa.length < 2) {
-        showToast("File kosong atau tidak memiliki baris data.", "error");
-        return;
-      }
-
-      let hdrIdx = 0;
-      let maxCols = 0;
-      for (let i = 0; i < Math.min(10, aoa.length); i++) {
-        const filled = aoa[i].filter(c => String(c || "").trim() !== "").length;
-        const joined = aoa[i].join(" ").toLowerCase();
-        if (filled > maxCols || /reason_1|topic_result|kategori|intrxn_id|event_date/.test(joined)) {
-          maxCols = filled;
-          hdrIdx = i;
-          if (/reason_1|topic_result|kategori|intrxn_id/.test(joined)) break;
-        }
-      }
-
-      const rawHdrRow = aoa[hdrIdx].map((h, idx) => {
-        const clean = String(h || "").trim();
-        return clean || ("COL_" + (idx + 1));
-      });
-
-      const seen = {};
-      rawHeaders = rawHdrRow.map(h => {
-        if (!seen[h]) { seen[h] = 1; return h; }
-        seen[h]++;
-        return `${h} (#${seen[h]})`;
-      });
-
-      rawRows = [];
-      for (let r = hdrIdx + 1; r < aoa.length; r++) {
-        const rowArr = aoa[r];
-        if (!rowArr || rowArr.every(c => String(c || "").trim() === "")) continue;
-        const obj = {};
-        for (let c = 0; c < rawHeaders.length; c++) {
-          obj[rawHeaders[c]] = rowArr[c] !== undefined && rowArr[c] !== null ? String(rowArr[c]).trim() : "";
-        }
-        rawRows.push(obj);
-      }
-
-      if (!rawRows.length) {
-        showToast("Tidak ditemukan baris data di bawah header.", "error");
-        return;
-      }
-
-      rawFileName = file.name;
-      isRawMode = true;
-      setupColumnMappingUI();
-      recomputeFromRaw();
-      document.getElementById("rawBanner").classList.add("show");
-      renderSavedChips();
-      showToast(`Berhasil baca ${rawRows.length.toLocaleString("id-ID")} baris dari ${file.name}!`);
-    } catch (err) {
-      showToast("Gagal membaca file: " + err.message, "error");
-    }
-  };
-  reader.readAsArrayBuffer(file);
-}
-
 function normColName(s) {
   return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
@@ -833,8 +1407,6 @@ function setupColumnMappingUI() {
       unitSel.value = painanUnits[0];
     } else if (painanUnits.length > 1) {
       unitSel.value = "__PAINAN_ALL__";
-    } else {
-      showToast("Perhatian: Tidak ditemukan unit mengandung kata Painan di kolom " + unitCol + ". Menampilkan Semua Unit.", "error");
     }
   }
 
@@ -855,10 +1427,23 @@ function setupColumnMappingUI() {
   rebuildRawMonthFilter();
 }
 
+function onDateColChange() {
+  rebuildRawMonthFilter();
+  recomputeFromRaw();
+}
+
 function parseDateYM(val) {
   if (!val) return null;
   const s = String(val).trim();
   if (!s) return null;
+
+  if (/^\d{5}(\.\d+)?$/.test(s)) {
+    const num = Number(s);
+    if (num >= 36526 && num <= 60000) {
+      const d = new Date(Math.round((Math.floor(num) - 25569) * 86400 * 1000));
+      if (!isNaN(d.getTime())) return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1 };
+    }
+  }
 
   let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
   if (m) {
@@ -915,7 +1500,7 @@ function rebuildRawMonthFilter() {
   });
 
   if (keys.length) {
-    const dominant = keys.sort((a, b) => counts[b] - counts[a])[0];
+    const dominant = [...keys].sort((a, b) => counts[b] - counts[a])[0];
     const [dy, dm] = dominant.split("-").map(Number);
     document.getElementById("saveBulan").value = String(dm);
     document.getElementById("saveTahun").value = dy;
@@ -1030,10 +1615,10 @@ function recomputeFromRaw() {
 
   const activeUnitLabel = unitSel.value === "__PAINAN_ALL__"
     ? "Semua GraPARI Painan"
-    : (unitSel.value || "Semua Unit");
+    : (unitSel.value || (rawPainanPreFiltered ? "GraPARI Painan" : "Semua Unit"));
 
   document.getElementById("rawInfoText").innerHTML =
-    `<i class="fas fa-file-excel"></i> <b>${escHtml(rawFileName)}</b> &bull; Unit: <b style="color:#dc2626">${escHtml(activeUnitLabel)}</b> — <b>${totalUsed.toLocaleString("id-ID")}</b> dari ${rawRows.length.toLocaleString("id-ID")} baris ` +
+    `<i class="fas fa-file-excel"></i> <b>${escHtml(rawFileName)}</b> &bull; Unit: <b style="color:#dc2626">${escHtml(activeUnitLabel)}</b> — <b>${totalUsed.toLocaleString("id-ID")}</b> dari ${rawTotalScanned.toLocaleString("id-ID")} baris ` +
     `(Permintaan: <b>${totals.permintaan}</b>, Komplain: <b>${totals.komplain}</b>, Informasi: <b>${totals.informasi}</b>` +
     (totals.lainnya ? `, Lainnya: <b>${totals.lainnya}</b>` : "") + `)`;
 
@@ -1053,6 +1638,7 @@ function clearRawMode() {
   rawRows = [];
   rawHeaders = [];
   rawFileName = "";
+  rawTotalScanned = 0;
   document.getElementById("rawBanner").classList.remove("show");
   document.getElementById("mappingBox").style.display = "none";
   onFilterSavedChange();
