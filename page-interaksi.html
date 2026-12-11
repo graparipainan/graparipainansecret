@@ -175,7 +175,7 @@
   <div class="hdr no-print">
     <div>
       <h2><i class="fas fa-comments" style="color:#e11d48"></i> Top 5 Interaksi Pelanggan</h2>
-      <small>Upload file mentah KIP (.xlsx / .csv) &rarr; otomatis filter Permintaan, Komplain &amp; Informasi. Database Sheet hanya simpan ringkasan bulanan (super ringan).</small>
+      <small>Upload file mentah KIP (.xlsx / .csv) &rarr; otomatis filter <b>GraPARI Painan</b> serta kategori Permintaan, Komplain &amp; Informasi.</small>
     </div>
     <div class="bar">
       <select id="selTahun" onchange="onTahunChange()"></select>
@@ -201,7 +201,7 @@
     <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
       <i class="fas fa-cloud-upload-alt"></i>
       <h4>Klik atau Seret File Mentah Interaksi (Excel .xlsx / .xls / .csv)</h4>
-      <p>Diproses 100% di browser (cepat meski puluhan ribu baris). Kolom seperti <b>reason_1, reason_2, topic_result, kategori, event_date</b> dideteksi otomatis.</p>
+      <p>Diproses 100% di browser &amp; otomatis filter <b>GraPARI Painan</b>. Kolom <b>unit_name, reason_1, reason_2, topic_result, kategori, event_date</b> dideteksi otomatis.</p>
       <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none">
     </div>
 
@@ -816,12 +816,26 @@ function setupColumnMappingUI() {
   unitSel.dataset.col = unitCol || "";
   if (unitCol) {
     const units = [...new Set(rawRows.map(r => r[unitCol]).filter(Boolean))].sort();
+    const painanUnits = units.filter(u => /painan/i.test(u));
+    if (painanUnits.length > 1) {
+      const oAllP = document.createElement("option");
+      oAllP.value = "__PAINAN_ALL__";
+      oAllP.textContent = `Semua GraPARI Painan (${painanUnits.length} unit)`;
+      unitSel.appendChild(oAllP);
+    }
     units.forEach(u => {
       const o = document.createElement("option");
       o.value = u;
       o.textContent = u;
       unitSel.appendChild(o);
     });
+    if (painanUnits.length === 1) {
+      unitSel.value = painanUnits[0];
+    } else if (painanUnits.length > 1) {
+      unitSel.value = "__PAINAN_ALL__";
+    } else {
+      showToast("Perhatian: Tidak ditemukan unit mengandung kata Painan di kolom " + unitCol + ". Menampilkan Semua Unit.", "error");
+    }
   }
 
   const svcCol = findHeaderByNames(rawHeaders, ["service", "brand", "custtype"]);
@@ -954,7 +968,14 @@ function recomputeFromRaw() {
   for (let i = 0; i < rawRows.length; i++) {
     const r = rawRows[i];
 
-    if (unitSel.value && unitSel.dataset.col && r[unitSel.dataset.col] !== unitSel.value) continue;
+    if (unitSel.value && unitSel.dataset.col) {
+      const uVal = String(r[unitSel.dataset.col] || "").trim();
+      if (unitSel.value === "__PAINAN_ALL__") {
+        if (!/painan/i.test(uVal)) continue;
+      } else if (uVal !== unitSel.value) {
+        continue;
+      }
+    }
     if (svcSel.value && svcSel.dataset.col && r[svcSel.dataset.col] !== svcSel.value) continue;
     if (monthFilter && dateCol) {
       const ym = parseDateYM(r[dateCol]);
@@ -1007,8 +1028,12 @@ function recomputeFromRaw() {
     lainnya: toSorted(maps.lainnya)
   };
 
+  const activeUnitLabel = unitSel.value === "__PAINAN_ALL__"
+    ? "Semua GraPARI Painan"
+    : (unitSel.value || "Semua Unit");
+
   document.getElementById("rawInfoText").innerHTML =
-    `<i class="fas fa-file-excel"></i> <b>${escHtml(rawFileName)}</b> — <b>${totalUsed.toLocaleString("id-ID")}</b> baris diproses ` +
+    `<i class="fas fa-file-excel"></i> <b>${escHtml(rawFileName)}</b> &bull; Unit: <b style="color:#dc2626">${escHtml(activeUnitLabel)}</b> — <b>${totalUsed.toLocaleString("id-ID")}</b> dari ${rawRows.length.toLocaleString("id-ID")} baris ` +
     `(Permintaan: <b>${totals.permintaan}</b>, Komplain: <b>${totals.komplain}</b>, Informasi: <b>${totals.informasi}</b>` +
     (totals.lainnya ? `, Lainnya: <b>${totals.lainnya}</b>` : "") + `)`;
 
