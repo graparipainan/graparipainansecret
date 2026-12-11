@@ -221,11 +221,14 @@
   .ppt-rail-btn:hover { background:rgba(255,255,255,.09) !important; color:#ffffff !important; }
   .ppt-rail-btn.active { background:linear-gradient(90deg,#e50914,#b91c1c) !important; box-shadow:0 6px 16px rgba(229,9,20,.38); color:#fff !important; }
   .ppt-rail-foot { color:#94a3b8 !important; border-top-color:rgba(255,255,255,.12) !important; }
-  .ppt-body { background:radial-gradient(circle at 96% 4%, rgba(229,9,20,.055) 0%, rgba(244,246,251,1) 42%) !important; }
+  .ppt-body { background:radial-gradient(circle at 96% 4%, rgba(229,9,20,.085) 0%, rgba(241,245,249,1) 46%, rgba(226,232,240,1) 100%); background-size:cover; background-position:center; }
+  .ppt-body.dark-theme .ppt-hd { border-bottom-color:rgba(255,255,255,.18) !important; }
+  .ppt-body.dark-theme .ppt-hd h1 { background:none !important; -webkit-text-fill-color:#ffffff !important; color:#ffffff !important; }
+  .ppt-body.dark-theme .ppt-hd .sub-tag { background:rgba(229,9,20,.25); border-color:rgba(248,113,113,.45); color:#fecaca; }
   .ppt-hd { border-bottom:2px solid #e2e8f0 !important; padding-bottom:8px !important; margin-bottom:11px !important; }
   .ppt-hd h1 { font-size:21px !important; letter-spacing:-.02em !important; background:linear-gradient(90deg,#0f172a,#334155); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
-  .s-panel, .s3-box, .s3-icard { border:1px solid #e2e8f0 !important; box-shadow:0 6px 20px rgba(15,23,42,.055) !important; border-radius:14px !important; }
-  .s4-g { border-radius:12px !important; border-top:3px solid #e2e8f0 !important; box-shadow:0 4px 12px rgba(15,23,42,.05) !important; transition:.15s; }
+  .s-panel, .s3-box, .s3-icard { border:1px solid rgba(226,232,240,.92) !important; background:rgba(255,255,255,.92) !important; backdrop-filter:blur(6px); box-shadow:0 6px 20px rgba(15,23,42,.08) !important; border-radius:14px !important; }
+  .s4-g { border-radius:12px !important; background:rgba(255,255,255,.93) !important; border-top:3px solid #e2e8f0 !important; box-shadow:0 4px 12px rgba(15,23,42,.07) !important; transition:.15s; }
   .s4-g.ach-ok { border-top-color:#16a34a !important; }
   .s4-g.ach-low { border-top-color:#f59e0b !important; background:#fffbeb !important; }
 
@@ -237,17 +240,19 @@
   .co-lbl.ap { background:#f97316; color:#fff; }
 
   /* EXECUTIVE CINEMATIC COVER & CLOSING */
-  .cover-hero { background:linear-gradient(135deg,#090d16 0%,#1a0b12 52%,#7f1d1d 100%) !important; color:#fff !important; }
+  .cover-hero { background:linear-gradient(135deg,#090d16 0%,#1a0b12 52%,#7f1d1d 100%); background-size:cover; background-position:center; color:#fff !important; }
+  .cover-hero.has-bg .cover-swoosh, .cover-hero.has-bg .cover-swoosh2 { opacity:0.22; }
   .cover-swoosh { background:radial-gradient(circle, rgba(229,9,20,.45), transparent 68%) !important; }
   .cover-swoosh2 { background:radial-gradient(circle, rgba(249,115,22,.28), transparent 68%) !important; }
-  .cover-badge { background:rgba(229,9,20,.22) !important; border:1px solid rgba(248,113,113,.45) !important; color:#fecaca !important; }
-  .cover-title { color:#ffffff !important; text-shadow:0 8px 32px rgba(0,0,0,.45); }
+  .cover-badge { background:rgba(229,9,20,.28) !important; border:1px solid rgba(248,113,113,.55) !important; color:#fecaca !important; backdrop-filter:blur(6px); }
+  .cover-title { color:#ffffff !important; text-shadow:0 8px 32px rgba(0,0,0,.6); }
   .cover-title span { color:#fb7185 !important; }
-  .cover-period { color:#e2e8f0 !important; }
-  .cover-kpis { display:flex; gap:12px; margin-top:24px; position:relative; z-index:2; flex-wrap:wrap; }
-  .cover-kpi { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15); backdrop-filter:blur(8px); border-radius:12px; padding:10px 16px; min-width:155px; }
-  .cover-kpi small { display:block; font-size:9.5px; font-weight:800; color:#fda4af; letter-spacing:.5px; text-transform:uppercase; }
-  .cover-kpi b { display:block; font-size:20px; font-weight:900; color:#fff; margin-top:2px; }
+  .cover-period { color:#e2e8f0 !important; text-shadow:0 3px 14px rgba(0,0,0,.55); }
+  .bg-up-row { display:flex; gap:6px; align-items:center; margin-top:4px; }
+  .bg-up-btn { flex:1; background:#0f172a; color:#fff; border:none; border-radius:8px; padding:7px 10px; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  .bg-up-btn:hover { background:#e50914; }
+  .bg-clr-btn { background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; border-radius:8px; padding:7px 10px; font-size:11.5px; font-weight:800; cursor:pointer; }
+  .bg-prev { width:100%; height:64px; border-radius:8px; border:1px solid #cbd5e1; margin-top:5px; background-size:cover; background-position:center; display:flex; align-items:center; justify-content:center; font-size:11px; color:#64748b; font-weight:700; overflow:hidden; }
   .s2-card { border-top:4px solid #e50914 !important; box-shadow:0 8px 22px rgba(15,23,42,.07) !important; }
   .s2-card.top { border-top:4px solid #0f172a !important; background:linear-gradient(180deg,#fff,#f8fafc) !important; }
 </style>
@@ -264,7 +269,7 @@
     <div class="slide-counter" id="slideCounter">1 / 14</div>
     <button class="dbtn" onclick="nextSlide()" title="Slide Berikutnya (→ / Spasi)"><i class="fas fa-chevron-right"></i></button>
     <button class="dbtn" onclick="toggleGrid(true)" title="Daftar 14 Slide (G)"><i class="fas fa-grip"></i> Daftar Slide</button>
-    <button class="dbtn ai-btn" onclick="openNoteEditor()" title="Analisa Otomatis & Edit Catatan Live Side-by-Side (E)"><i class="fas fa-wand-magic-sparkles"></i> Analisa &amp; Edit Catatan</button>
+    <button class="dbtn ai-btn" onclick="openNoteEditor()" title="Edit Judul Depan, Upload Background &amp; Analisa Catatan Slide (E)"><i class="fas fa-wand-magic-sparkles"></i> Edit Judul, Tema &amp; Catatan</button>
   </div>
   <div class="dock-grp">
     <select id="selAnim" title="Efek Transisi Slide">
@@ -298,7 +303,7 @@
       <div>
         <label>Slide yang Diedit (Live Preview di Kiri)</label>
         <select id="neSlide" onchange="onNoteSlideSelect()">
-          <option value="1">Slide 1 — Judul Depan / Cover Presentasi</option>
+          <option value="1">Slide 1 — Judul Depan &amp; Background Slide</option>
           <option value="4">Slide 4 — KPI Performance (18 Parameter)</option>
           <option value="5">Slide 5 — Service: Waiting / FCR / SLA</option>
           <option value="6">Slide 6 — Service: TNPS &amp; Respon Pelanggan</option>
@@ -511,20 +516,58 @@ function renderSlide() {
   else if (currentSlide === 12) renderSlide12(stage, ctx);
   else if (currentSlide === 13) renderSlide13(stage, ctx);
   else if (currentSlide === 14) renderSlide14(stage, ctx);
+  applySlideTheme(stage, ctx);
+}
+
+function resolveSlideTheme(ctx) {
+  const n = (ctx && ctx.curDeck && ctx.curDeck.notes) || {};
+  const ls = getStoredSlideTheme();
+  return {
+    coverBg: (n.coverBg !== undefined && n.coverBg !== "") ? n.coverBg : (ls.coverBg || ""),
+    slideBg: (n.slideBg !== undefined && n.slideBg !== "") ? n.slideBg : (ls.slideBg || ""),
+    slideBgPreset: n.slideBgPreset || ls.slideBgPreset || "crimson",
+    bgOverlay: (n.bgOverlay !== undefined && n.bgOverlay !== "") ? Number(n.bgOverlay) : (ls.bgOverlay != null ? Number(ls.bgOverlay) : 78)
+  };
+}
+
+function applySlideTheme(stage, ctx) {
+  const th = resolveSlideTheme(ctx);
+  const coverEl = stage.querySelector(".cover-hero");
+  if (coverEl) {
+    if (th.coverBg) {
+      coverEl.classList.add("has-bg");
+      coverEl.style.backgroundImage = `linear-gradient(110deg, rgba(6,9,17,0.85) 0%, rgba(16,10,16,0.68) 52%, rgba(127,29,29,0.40) 100%), url("${th.coverBg}")`;
+      coverEl.style.backgroundSize = "cover";
+      coverEl.style.backgroundPosition = "center";
+    } else {
+      coverEl.classList.remove("has-bg");
+      coverEl.style.backgroundImage = "";
+    }
+  }
+  const bodyEl = stage.querySelector(".ppt-body");
+  if (bodyEl) {
+    bodyEl.classList.remove("dark-theme");
+    if (th.slideBg) {
+      const ov = Math.max(0.35, Math.min(0.95, (Number(th.bgOverlay) || 78) / 100));
+      const ov2 = Math.max(0.28, ov - 0.1);
+      bodyEl.style.backgroundImage = `linear-gradient(135deg, rgba(248,250,252,${ov.toFixed(2)}) 0%, rgba(241,245,249,${ov2.toFixed(2)}) 100%), url("${th.slideBg}")`;
+      bodyEl.style.backgroundSize = "cover";
+      bodyEl.style.backgroundPosition = "center";
+    } else {
+      const presets = {
+        crimson: "radial-gradient(circle at 96% 4%, rgba(229,9,20,.12) 0%, rgba(254,242,242,.7) 26%, rgba(241,245,249,1) 62%, rgba(226,232,240,1) 100%)",
+        slate:   "linear-gradient(135deg, #e2e8f0 0%, #f8fafc 48%, #cbd5e1 100%)",
+        ocean:   "radial-gradient(circle at 94% 6%, rgba(37,99,235,.12) 0%, rgba(239,246,255,.85) 35%, rgba(226,232,240,1) 100%)",
+        warm:    "radial-gradient(circle at 95% 5%, rgba(249,115,22,.14) 0%, rgba(255,247,237,.85) 36%, rgba(241,245,249,1) 100%)",
+        dark:    "linear-gradient(135deg, #0b1120 0%, #172033 58%, #2a1018 100%)"
+      };
+      bodyEl.style.backgroundImage = presets[th.slideBgPreset] || presets.crimson;
+      if (th.slideBgPreset === "dark") bodyEl.classList.add("dark-theme");
+    }
+  }
 }
 
 function renderSlide1(stage, ctx) {
-  const s3d = resolveSlide3Data(ctx);
-  const visCur = s3d.visitVals[2] || 0;
-  let okCnt = 0, totCnt = 0;
-  KPI_DECK_ITEMS.forEach(it => {
-    const kv = ctx.curDeck.kpi && ctx.curDeck.kpi[it.key];
-    if (kv && kv.actual !== "" && kv.actual != null && !isNaN(Number(kv.actual))) {
-      totCnt++;
-      if (Number(kv.actual) >= Number(kv.target || it.defaultTarget)) okCnt++;
-    }
-  });
-  const best1 = ctx.curBestCs && ctx.curBestCs[0];
   const n = ctx.curDeck.notes || {};
   const badgeTxt = (n.coverBadge && n.coverBadge.trim()) ? n.coverBadge.trim() : "TELKOMSEL • GRAPARI PAINAN";
   const rawTitle = (n.coverTitle && n.coverTitle.trim()) ? n.coverTitle.trim() : "REVIEW\nPERFORMANCE\nGRAPARI PAINAN";
@@ -541,17 +584,6 @@ function renderSlide1(stage, ctx) {
       <div class="cover-period">
         <i class="fas fa-calendar-days" style="color:#fb7185"></i>
         <span>${escHtmlSafe(periodTxt)}</span>
-        <span style="font-size:13px;font-weight:800;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fecaca;padding:4px 12px;border-radius:999px;">Tren 3 Bulan: ${ctx.months[0].label} – ${ctx.months[2].label}</span>
-      </div>
-      <div class="cover-kpis">
-        <div class="cover-kpi"><small>Visit ${ctx.months[2].label}</small><b>${visCur ? Number(visCur).toLocaleString("id-ID") : "-"}</b></div>
-        <div class="cover-kpi"><small>KPI Achieved</small><b>${totCnt ? okCnt + " / " + totCnt + " KPI" : "-"}</b></div>
-        ${ctx.rekapMtd ? `<div class="cover-kpi"><small>MTD Halo • FMC (${escHtmlSafe(ctx.rekapMtd.lastDate)})</small><b>${ctx.rekapMtd.halo} • ${ctx.rekapMtd.fmc} Unit</b></div>` : ""}
-        ${best1 ? `<div class="cover-kpi"><small>Best CS #1</small><b style="font-size:15px;">${escHtmlSafe(best1.namaCs)}</b></div>` : ""}
-      </div>
-      <div class="cover-cta">
-        <button class="cover-start-btn" onclick="nextSlide()"><i class="fas fa-play"></i> Mulai Presentasi</button>
-        <button class="cover-start-btn" style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);" onclick="openNoteEditor(1)"><i class="fas fa-pen"></i> Edit Judul Depan</button>
       </div>
     </div>
   </div>`;
@@ -1206,15 +1238,26 @@ async function exportToPptx() {
 
     setProg(10, "Slide 1/14: Cover...");
     let s1 = pptx.addSlide();
-    addPptxChrome(s1, "cover", "", "", ctx);
+    const thPptx = resolveSlideTheme(ctx);
     const covBadge = (n.coverBadge && n.coverBadge.trim()) ? n.coverBadge.trim() : "TELKOMSEL • GRAPARI PAINAN";
     const covTitle = (n.coverTitle && n.coverTitle.trim()) ? n.coverTitle.trim() : "REVIEW\nPERFORMANCE\nGRAPARI PAINAN";
     const covSub   = (n.coverSubtitle && n.coverSubtitle.trim()) ? n.coverSubtitle.trim() : `PERIODE ${ctx.months[2].label} ${ctx.tahun}`;
-    s1.addShape("rect", { x:9.5, y:0, w:3.85, h:7.5, fill:{ color:"E50914" } });
-    s1.addShape("roundRect", { x:2.1, y:1.55, w:3.9, h:0.42, fill:{ color:"E50914" }, rectRadius:0.2 });
-    s1.addText(covBadge, { x:2.1, y:1.55, w:3.9, h:0.42, align:"center", valign:"middle", bold:true, fontSize:11, color:"FFFFFF", fontFace:"Arial" });
-    s1.addText(covTitle, { x:2.1, y:2.15, w:7.1, h:2.8, bold:true, fontSize:42, color:"0F172A", fontFace:"Arial", lineSpacingMultiple:1.05 });
-    s1.addText(`${covSub}  |  Tren 3 Bulan: ${ctx.months[0].label} – ${ctx.months[2].label}`, { x:2.1, y:5.15, w:7.1, h:0.5, bold:true, fontSize:15, color:"BE3B36", fontFace:"Arial" });
+    if (thPptx.coverBg && /^data:image\//.test(thPptx.coverBg)) {
+      s1.addImage({ data: thPptx.coverBg, x:1.75, y:0, w:11.58, h:7.5 });
+      s1.addShape("rect", { x:1.75, y:0, w:11.58, h:7.5, fill:{ color:"090D16", transparency:32 } });
+      addPptxChrome(s1, "cover", "", "", ctx);
+      s1.addShape("roundRect", { x:2.1, y:1.55, w:3.9, h:0.42, fill:{ color:"E50914" }, rectRadius:0.2 });
+      s1.addText(covBadge, { x:2.1, y:1.55, w:3.9, h:0.42, align:"center", valign:"middle", bold:true, fontSize:11, color:"FFFFFF", fontFace:"Arial" });
+      s1.addText(covTitle, { x:2.1, y:2.15, w:8.5, h:2.9, bold:true, fontSize:42, color:"FFFFFF", fontFace:"Arial", lineSpacingMultiple:1.05 });
+      s1.addText(covSub, { x:2.1, y:5.25, w:8.5, h:0.5, bold:true, fontSize:16, color:"FECACA", fontFace:"Arial" });
+    } else {
+      addPptxChrome(s1, "cover", "", "", ctx);
+      s1.addShape("rect", { x:9.5, y:0, w:3.85, h:7.5, fill:{ color:"E50914" } });
+      s1.addShape("roundRect", { x:2.1, y:1.55, w:3.9, h:0.42, fill:{ color:"E50914" }, rectRadius:0.2 });
+      s1.addText(covBadge, { x:2.1, y:1.55, w:3.9, h:0.42, align:"center", valign:"middle", bold:true, fontSize:11, color:"FFFFFF", fontFace:"Arial" });
+      s1.addText(covTitle, { x:2.1, y:2.15, w:7.1, h:2.8, bold:true, fontSize:42, color:"0F172A", fontFace:"Arial", lineSpacingMultiple:1.05 });
+      s1.addText(covSub, { x:2.1, y:5.15, w:7.1, h:0.5, bold:true, fontSize:15, color:"BE3B36", fontFace:"Arial" });
+    }
 
     setProg(18, "Slide 2/14: Team Profile...");
     let s2 = pptx.addSlide();
@@ -1530,10 +1573,41 @@ function renderNoteEditorFields() {
   const n = ctx.curDeck.notes || {};
   const box = document.getElementById("neFields");
   if (sNum === 1) {
+    const th = resolveSlideTheme(ctx);
     box.innerHTML = `
       <div><label>Label Badge Atas (Cover)</label><input type="text" id="ne_f1" value="${escHtmlSafe(n.coverBadge || "TELKOMSEL • GRAPARI PAINAN")}" oninput="liveApplyNote()"></div>
-      <div><label>Judul Utama Cover (Enter = baris baru, baris ke-2 warna aksen)</label><textarea id="ne_f2" rows="4" oninput="liveApplyNote()">${escHtmlSafe(n.coverTitle || "REVIEW\nPERFORMANCE\nGRAPARI PAINAN")}</textarea></div>
-      <div><label>Subjudul / Keterangan Periode (kosongkan = otomatis bulan &amp; tahun)</label><input type="text" id="ne_f3" placeholder="PERIODE ${ctx.months[2].label} ${ctx.tahun}" value="${escHtmlSafe(n.coverSubtitle || "")}" oninput="liveApplyNote()"></div>`;
+      <div><label>Judul Utama Cover (Enter = baris baru, baris ke-2 warna aksen)</label><textarea id="ne_f2" rows="3" oninput="liveApplyNote()">${escHtmlSafe(n.coverTitle || "REVIEW\nPERFORMANCE\nGRAPARI PAINAN")}</textarea></div>
+      <div><label>Subjudul / Periode (kosongkan = otomatis bulan &amp; tahun)</label><input type="text" id="ne_f3" placeholder="PERIODE ${ctx.months[2].label} ${ctx.tahun}" value="${escHtmlSafe(n.coverSubtitle || "")}" oninput="liveApplyNote()"></div>
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:4px 0;">
+      <div>
+        <label><i class="fas fa-image" style="color:#e50914"></i> Foto Background Cover (Foto GraPARI / Lainnya)</label>
+        <input type="file" id="ne_covFile" accept="image/*" style="display:none" onchange="handleBgUpload('cover', this)">
+        <div class="bg-up-row">
+          <button type="button" class="bg-up-btn" onclick="document.getElementById('ne_covFile').click()"><i class="fas fa-upload"></i> Upload Foto Cover</button>
+          <button type="button" class="bg-clr-btn" onclick="clearBgImage('cover')"><i class="fas fa-trash"></i></button>
+        </div>
+        <div class="bg-prev" style="${th.coverBg ? `background-image:url('${th.coverBg}')` : ""}">${th.coverBg ? "" : "Belum ada foto cover (pakai tema default)"}</div>
+      </div>
+      <div>
+        <label><i class="fas fa-palette" style="color:#e50914"></i> Background Slide Isi 2–14 (Belakang Grafik)</label>
+        <select id="ne_preset" onchange="onBgPresetChange()">
+          <option value="crimson" ${th.slideBgPreset==="crimson"?"selected":""}>Tema Executive Merah-Slate (Default)</option>
+          <option value="slate"   ${th.slideBgPreset==="slate"?"selected":""}>Tema Silver Slate Elegan</option>
+          <option value="ocean"   ${th.slideBgPreset==="ocean"?"selected":""}>Tema Biru Executive</option>
+          <option value="warm"    ${th.slideBgPreset==="warm"?"selected":""}>Tema Hangat Coral-Orange</option>
+          <option value="dark"    ${th.slideBgPreset==="dark"?"selected":""}>Tema Dark Boardroom</option>
+        </select>
+        <input type="file" id="ne_slFile" accept="image/*" style="display:none" onchange="handleBgUpload('slide', this)">
+        <div class="bg-up-row">
+          <button type="button" class="bg-up-btn" onclick="document.getElementById('ne_slFile').click()"><i class="fas fa-upload"></i> Upload Foto Belakang Grafik</button>
+          <button type="button" class="bg-clr-btn" onclick="clearBgImage('slide')"><i class="fas fa-trash"></i></button>
+        </div>
+        <div class="bg-prev" style="${th.slideBg ? `background-image:url('${th.slideBg}')` : ""}">${th.slideBg ? "" : "Pakai gradien tema di atas (atau upload foto GraPARI)"}</div>
+        <div style="margin-top:6px;">
+          <label style="display:flex;justify-content:space-between;"><span>Kecerahan Lapisan Putih (agar grafik tajam)</span><b id="ne_ovLbl">${th.bgOverlay}%</b></label>
+          <input type="range" id="ne_ov" min="40" max="94" value="${th.bgOverlay}" oninput="onBgPresetChange()" style="padding:0;border:none;">
+        </div>
+      </div>`;
   } else if (sNum === 4) {
     box.innerHTML = `
       <div><label>Highlight KPI Performance (Slide 4)</label><textarea id="ne_f1" rows="4" oninput="liveApplyNote()">${escHtmlSafe(n.kpiHighlight || "")}</textarea></div>
@@ -1594,6 +1668,57 @@ function liveApplyNote() {
   else if (sNum === 11) { deck.notes.healthyHighlightMob = v1; deck.notes.healthyHighlightFix = v2; deck.notes.healthyAction = v3; }
   clearTimeout(liveTimer);
   liveTimer = setTimeout(() => renderSlide(), 140);
+}
+
+async function handleBgUpload(kind, inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+  try {
+    showToast("Mengompres foto background agar ringan disimpan ke Sheet...");
+    const dataUrl = await compressBgImageFile(file, 960, 17500);
+    const ctx = getPeriodCtx();
+    const rec = getOrCreateDeckEntry(ctx);
+    if (kind === "cover") {
+      rec.deck.notes.coverBg = dataUrl;
+      saveStoredSlideTheme({ coverBg: dataUrl });
+    } else {
+      rec.deck.notes.slideBg = dataUrl;
+      saveStoredSlideTheme({ slideBg: dataUrl });
+    }
+    renderNoteEditorFields();
+    renderSlide();
+    showToast("Foto background terpasang! Klik 'Simpan ke Sheet' agar permanen di semua perangkat.");
+  } catch (err) {
+    showToast("Gagal upload foto: " + err.message, "error");
+  }
+}
+
+function clearBgImage(kind) {
+  const ctx = getPeriodCtx();
+  const rec = getOrCreateDeckEntry(ctx);
+  if (kind === "cover") {
+    rec.deck.notes.coverBg = "";
+    saveStoredSlideTheme({ coverBg: "" });
+  } else {
+    rec.deck.notes.slideBg = "";
+    saveStoredSlideTheme({ slideBg: "" });
+  }
+  renderNoteEditorFields();
+  renderSlide();
+  showToast("Foto background dihapus (kembali ke tema default).");
+}
+
+function onBgPresetChange() {
+  const ctx = getPeriodCtx();
+  const rec = getOrCreateDeckEntry(ctx);
+  const pr = (document.getElementById("ne_preset") || {}).value || "crimson";
+  const ov = Number((document.getElementById("ne_ov") || {}).value || 78);
+  const lbl = document.getElementById("ne_ovLbl");
+  if (lbl) lbl.textContent = ov + "%";
+  rec.deck.notes.slideBgPreset = pr;
+  rec.deck.notes.bgOverlay = ov;
+  saveStoredSlideTheme({ slideBgPreset: pr, bgOverlay: ov });
+  applySlideTheme(document.getElementById("slideStage"), getPeriodCtx());
 }
 
 function runAutoAnalyzeCurrentSlide() {
