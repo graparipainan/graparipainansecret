@@ -287,15 +287,21 @@
   </div>
 
   <div class="card">
-    <div class="card-title"><i class="fas fa-star" style="color:#dc2626"></i> Slide 6 — TNPS Respon Note Pelanggan &amp; Action Plan</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+      <div class="card-title" style="margin-bottom:0;"><i class="fas fa-star" style="color:#dc2626"></i> Slide 6 — TNPS Respon Note Pelanggan &amp; Action Plan</div>
+      <button type="button" class="btn btn-green" style="padding:6px 12px;font-size:12px;" id="btnPullTnps" onclick="pullTnpsNotesFromSheet()"><i class="fas fa-cloud-arrow-down"></i> Tarik Top 3 Catatan dari Sheet TNPS</button>
+    </div>
+    <div id="tnpsLiveSummaryBar" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#334155;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;">
+      <span><i class="fas fa-database" style="color:#dc2626"></i> Memuat data Promoter / Passive / Detractor dari Sheet <b>DATA_TNPS</b> &amp; <b>DATA_TNPS_FIX</b>...</span>
+    </div>
     <div class="note-pair">
       <div class="field">
-        <label>TNPS Mobile — Respon Note Pelanggan (1 baris = 1 catatan)</label>
-        <textarea id="txtTnpsMob" rows="4" placeholder="Pelayanan Pelanggan~Petugas Layanan~kakak cs nya sangat ramah..."></textarea>
+        <label>TNPS Mobile — Pilihan Respon (max 3 tampil di Slide 6, 1 baris = 1 catatan)</label>
+        <textarea id="txtTnpsMob" rows="4" placeholder="Otomatis terisi 3 catatan pilihan terbaik dari Sheet DATA_TNPS..."></textarea>
       </div>
       <div class="field">
-        <label>TNPS Fix — Respon Note Pelanggan (1 baris = 1 catatan)</label>
-        <textarea id="txtTnpsFix" rows="4" placeholder="Catatan respon pelanggan IndiHome..."></textarea>
+        <label>TNPS Fix — Pilihan Respon (max 2–3 tampil di Slide 6, 1 baris = 1 catatan)</label>
+        <textarea id="txtTnpsFix" rows="4" placeholder="Otomatis terisi catatan pilihan dari Sheet DATA_TNPS_FIX..."></textarea>
       </div>
     </div>
     <div class="field" style="margin-top:10px;">
@@ -386,12 +392,13 @@
   </div>
 </div>
 
-<script src="shared.js"></script>
+<script src="shared.js?v=7"></script>
 <script>
 let allDeckRecords = [];
 let allHkList = [];
 let allBestCsRecords = [];
 let rekapLatestMtd = null;
+let tnpsLiveData = { mobile: [], fix: [] };
 let teamList = JSON.parse(JSON.stringify(DEFAULT_TEAM_PROFILE));
 let currentDeck = makeDefaultDeckMonth();
 
@@ -428,16 +435,18 @@ function goSlideshow() {
 
 async function loadAllData(silent) {
   try {
-    const [res, resSemua, resRekap] = await Promise.all([
+    const [res, resSemua, resRekap, resTnps] = await Promise.all([
       apiGet({ action: "ambilKpiDeck" }),
       apiGet({ action: "ambilSemua" }).catch(() => ({ success: false })),
-      apiGet({ action: "ambilRekapHarian" }).catch(() => ({ success: false }))
+      apiGet({ action: "ambilRekapHarian" }).catch(() => ({ success: false })),
+      fetchTnpsAllData().catch(() => ({ mobile: [], fix: [] }))
     ]);
     if (resSemua && resSemua.success) {
       allHkList = resSemua.hkList || [];
       allBestCsRecords = resSemua.records || [];
     }
     if (resRekap && resRekap.success) rekapLatestMtd = resRekap.latest || null;
+    if (resTnps) tnpsLiveData = resTnps;
     if (!res.success) throw new Error(res.error || "Gagal muat data");
     allDeckRecords = res.records || [];
     if (res.team && res.team.length) teamList = res.team;
@@ -716,14 +725,54 @@ function addCsSalesRow(type) {
 }
 
 
+function renderTnpsSummaryBar() {
+  const bar = document.getElementById("tnpsLiveSummaryBar");
+  if (!bar) return;
+  const y = Number(document.getElementById("selTahun").value);
+  const m = Number(document.getElementById("selBulan").value);
+  const mob = summarizeTnpsForPeriod(tnpsLiveData.mobile, y, m, 3);
+  const fix = summarizeTnpsForPeriod(tnpsLiveData.fix, y, m, 3);
+  const fmtB = (lbl, st) => st.total > 0
+    ? `<span><b>${lbl}:</b> ${st.total} respon (<span style="color:#15803d;font-weight:800;">Promoter ${st.promoter} / ${st.pctProm}%</span> • <span style="color:#b45309;font-weight:800;">Passive ${st.passive}</span> • <span style="color:#b91c1c;font-weight:800;">Detractor ${st.detractor}</span>)</span>`
+    : `<span style="color:#64748b;"><b>${lbl}:</b> 0 respon pada ${BULAN_ID[m]} ${y}</span>`;
+  bar.innerHTML = `<div style="display:flex;flex-direction:column;gap:3px;">${fmtB("Mobile (DATA_TNPS)", mob)}${fmtB("Fix (DATA_TNPS_FIX)", fix)}</div>
+    <span style="font-size:11px;color:#64748b;font-weight:700;">Prioritas: Detractor → Passive → Top Promoter (max 3)</span>`;
+}
+
+async function pullTnpsNotesFromSheet() {
+  const btn = document.getElementById("btnPullTnps");
+  if (btn) { btn.disabled = true; btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Menarik...`; }
+  try {
+    const fresh = await fetchTnpsAllData();
+    if (fresh) tnpsLiveData = fresh;
+    const y = Number(document.getElementById("selTahun").value);
+    const m = Number(document.getElementById("selBulan").value);
+    const mob = summarizeTnpsForPeriod(tnpsLiveData.mobile, y, m, 3);
+    const fix = summarizeTnpsForPeriod(tnpsLiveData.fix, y, m, 3);
+    currentDeck.notes = currentDeck.notes || {};
+    if (mob.highlights.length) currentDeck.notes.tnpsMobileNotes = mob.highlights;
+    if (fix.highlights.length) currentDeck.notes.tnpsFixNotes = fix.highlights;
+    renderNotesForm();
+    showToast(`Berhasil tarik pilihan TNPS ${BULAN_ID[m]} ${y}! Mobile: ${mob.total} respon (${mob.highlights.length} dipilih) • Fix: ${fix.total} respon.`);
+  } catch (err) {
+    showToast("Gagal tarik TNPS: " + err.message, "error");
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = `<i class="fas fa-cloud-arrow-down"></i> Tarik Top 3 Catatan dari Sheet TNPS`; }
+  }
+}
+
 function autoAnalyzeAllNotes() {
   const y = Number(document.getElementById("selTahun").value);
   const m = Number(document.getElementById("selBulan").value);
   const months = getLast3Months(y, m);
   const generated = generateAutoSlideNotes({ tahun: y, bulan: m, months, curDeck: currentDeck, rekapMtd: rekapLatestMtd }, allDeckRecords);
   currentDeck.notes = Object.assign({}, currentDeck.notes || {}, generated);
+  const mob = summarizeTnpsForPeriod(tnpsLiveData.mobile, y, m, 3);
+  const fix = summarizeTnpsForPeriod(tnpsLiveData.fix, y, m, 3);
+  if (mob.highlights.length) currentDeck.notes.tnpsMobileNotes = mob.highlights;
+  if (fix.highlights.length) currentDeck.notes.tnpsFixNotes = fix.highlights;
   renderNotesForm();
-  showToast("Highlight & Action Plan semua slide berhasil dianalisa otomatis dari data grafik! Silakan edit jika perlu lalu klik Simpan.");
+  showToast("Highlight, Action Plan & Catatan Pilihan TNPS berhasil dianalisa otomatis! Edit jika perlu lalu klik Simpan.");
 }
 
 async function handleFormBgUpload(kind, inputEl) {
@@ -773,8 +822,15 @@ function renderNotesForm() {
   if (document.getElementById("selSlideBgPreset")) document.getElementById("selSlideBgPreset").value = n.slideBgPreset || ls.slideBgPreset || "crimson";
   if (document.getElementById("lblCoverBgStatus")) document.getElementById("lblCoverBgStatus").textContent = (n.coverBg || ls.coverBg) ? "✓ Foto cover terpasang" : "Tema default";
   if (document.getElementById("lblSlideBgStatus")) document.getElementById("lblSlideBgStatus").textContent = (n.slideBg || ls.slideBg) ? "✓ Foto slide terpasang" : "Gradien tema";
-  document.getElementById("txtTnpsMob").value = (n.tnpsMobileNotes || []).join("\n");
-  document.getElementById("txtTnpsFix").value = (n.tnpsFixNotes || []).join("\n");
+  renderTnpsSummaryBar();
+  const yNow = Number(document.getElementById("selTahun").value);
+  const mNow = Number(document.getElementById("selBulan").value);
+  const mobStat = summarizeTnpsForPeriod(tnpsLiveData.mobile, yNow, mNow, 3);
+  const fixStat = summarizeTnpsForPeriod(tnpsLiveData.fix, yNow, mNow, 3);
+  const mobShown = (isDefaultTnpsPlaceholder(n.tnpsMobileNotes, "mobile") && mobStat.highlights.length) ? mobStat.highlights : (n.tnpsMobileNotes || []);
+  const fixShown = (isDefaultTnpsPlaceholder(n.tnpsFixNotes, "fix") && fixStat.highlights.length) ? fixStat.highlights : (n.tnpsFixNotes || []);
+  document.getElementById("txtTnpsMob").value = mobShown.join("\n");
+  document.getElementById("txtTnpsFix").value = fixShown.join("\n");
   document.getElementById("txtTnpsAction").value = n.tnpsAction || "";
   document.getElementById("txtKpiHighlight").value = n.kpiHighlight || "";
   document.getElementById("txtKpiAction").value = n.kpiAction || "";
