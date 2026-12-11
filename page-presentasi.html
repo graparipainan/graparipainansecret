@@ -547,12 +547,6 @@ function renderSlide3(stage, ctx) {
     </div>
   </div>`;
 
-  const visitVals = ctx.months.map(mm => {
-    const dd = getDeckFor(mm.periodeKey);
-    if (dd && dd.visitTotal !== "" && dd.visitTotal != null && Number(dd.visitTotal) > 0) return Number(dd.visitTotal);
-    const rh = (rekapHarianData.months || []).find(r => r.periodeKey === mm.periodeKey);
-    return rh ? Number(rh.visit || 0) : 0;
-  });
   slideCharts.push(buildPptxVisitBarChart(document.getElementById("s3_visit"), ctx.labels, visitVals, 12));
 
   cats.forEach((c, idx) => {
