@@ -287,6 +287,7 @@ const RAIL_ITEMS = [
 let deckRecords = [];
 let interaksiRecords = [];
 let bestCsRecords = [];
+let hkRecords = [];
 let rekapHarianData = { months: [], latest: null };
 let teamProfile = JSON.parse(JSON.stringify(DEFAULT_TEAM_PROFILE));
 let currentSlide = 1;
@@ -469,11 +470,27 @@ function renderSlide2(stage, ctx) {
   </div>`;
 }
 
-function renderSlide3(stage, ctx) {
+function resolveSlide3Data(ctx) {
   const d = ctx.curDeck;
-  const avg = Number(d.prodAvgTarget || 14.93);
-  const hkTot = Number(d.prodTotalHk || 25);
-  const prodRows = (d.prodRows && d.prodRows.length) ? d.prodRows : makeDefaultDeckMonth().prodRows;
+  const hkRec = hkRecords.find(h => h.periodeKey === ctx.key) || null;
+  const rawAvg = Number(d.prodAvgTarget || 0);
+  const avg = (hkRec && Number(hkRec.targetProd) > 0 && (!rawAvg || Math.abs(rawAvg - 14.93) < 0.001))
+    ? Number(hkRec.targetProd) : (rawAvg || 14.93);
+  const rawHk = Number(d.prodTotalHk || 0);
+  const hkTot = (hkRec && Number(hkRec.hkGrapari) > 0 && (!rawHk || rawHk === 25))
+    ? Number(hkRec.hkGrapari) : (rawHk || 25);
+  let prodRows = (d.prodRows && d.prodRows.length) ? d.prodRows : makeDefaultDeckMonth().prodRows;
+  const hasServing = prodRows.some(r => Number(r.serving || 0) > 0);
+  if (!hasServing && ctx.curBestCs && ctx.curBestCs.length) {
+    prodRows = ctx.curBestCs.map(r => ({
+      nama: r.namaCs,
+      hk: Number((r.input && r.input.hkCs) || hkTot || 25),
+      serving: Number((r.input && r.input.custServed) || 0)
+    }));
+  }
+
+function renderSlide3(stage, ctx) {
+  const { avg, hkTot, prodRows, visitVals } = resolveSlide3Data(ctx);
   let sumServ = 0;
   const prodTr = prodRows.map(r => {
     const hk = Number(r.hk || 0), sv = Number(r.serving || 0);
@@ -1110,13 +1127,9 @@ async function exportToPptx() {
     setProg(26, "Slide 3/14: Interaction Performance...");
     let s3 = pptx.addSlide();
     addPptxChrome(s3, "interaction", "INTERACTION PERFORMANCE — VISIT & PRODUKTIVITY", `${ctx.months[0].label} – ${ctx.months[2].label} ${ctx.tahun}`, ctx);
-    const visitVals = ctx.months.map(mm => { const dd = getDeckFor(mm.periodeKey); return dd && dd.visitTotal ? Number(dd.visitTotal) : 0; });
+    const { avg, hkTot, prodRows, visitVals } = resolveSlide3Data(ctx);
     const visitPng = renderOffscreenChartPng(620, 310, c => buildPptxVisitBarChart(c, ctx.labels, visitVals, 18));
     s3.addImage({ data: visitPng, x:1.9, y:0.88, w:4.45, h:2.25 });
-
-    const avg = Number(d.prodAvgTarget || 14.93);
-    const hkTot = Number(d.prodTotalHk || 25);
-    const prodRows = (d.prodRows && d.prodRows.length) ? d.prodRows : makeDefaultDeckMonth().prodRows;
     let sumServ = 0;
     const pTbl = [
       [{text:"NAMA",options:{bold:true,fill:"FACC15",align:"center"}}, {text:"AVG",options:{bold:true,fill:"FACC15",align:"center"}}, {text:"HK",options:{bold:true,fill:"FACC15",align:"center"}}, {text:"SERVING",options:{bold:true,fill:"FACC15",align:"center"}}, {text:"PROD",options:{bold:true,fill:"FACC15",align:"center"}}, {text:"STATUS",options:{bold:true,fill:"FACC15",align:"center"}}]
@@ -1455,7 +1468,7 @@ async function bootAll() {
       if (resDeck.team && resDeck.team.length) teamProfile = resDeck.team;
     }
     if (resInter && resInter.success) interaksiRecords = resInter.data || [];
-    if (resBest && resBest.success) bestCsRecords = resBest.records || [];
+    if (resBest && resBest.success) { bestCsRecords = resBest.records || []; hkRecords = resBest.hkList || []; }
     if (resRekap && resRekap.success) rekapHarianData = resRekap;
 
     const allKeys = [
