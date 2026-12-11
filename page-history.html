@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rekap Tren Tahunan — Best CS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Inter',sans-serif; background:#f1f5f9; color:#0f172a; padding:20px; }
+  .hdr { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; }
+  .hdr h2 { font-size:19px; font-weight:800; }
+  .card { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; overflow-x:auto; }
+  select { padding:8px 11px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; font-weight:700; }
+  .btn { padding:9px 14px; border-radius:8px; border:none; font-size:13px; font-weight:700; cursor:pointer; background:#059669; color:#fff; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th, td { padding:9px 8px; border-bottom:1px solid #e2e8f0; text-align:right; white-space:nowrap; }
+  th:first-child, td:first-child { text-align:left; position:sticky; left:0; background:#fff; font-weight:700; }
+  th { background:#f8fafc !important; font-size:11px; color:#475569; text-transform:uppercase; }
+  .top-cell { background:#fef3c7; color:#92400e; font-weight:800; }
+</style>
+</head>
+<body>
+<div class="hdr">
+  <h2><i class="fas fa-chart-line" style="color:#e11d48"></i> Matriks Tren Skor Bulanan (Jan–Des)</h2>
+  <div style="display:flex;gap:8px;align-items:center">
+    <select id="selTahun" onchange="render()"></select>
+    <button class="btn" onclick="exportMatriks()"><i class="fas fa-file-excel"></i> Export Excel</button>
+  </div>
+</div>
+<div class="card">
+  <table>
+    <thead>
+      <tr>
+        <th>Nama CS</th>
+        <th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>Mei</th><th>Jun</th>
+        <th>Jul</th><th>Agu</th><th>Sep</th><th>Okt</th><th>Nov</th><th>Des</th>
+        <th>Rata-Rata</th>
+      </tr>
+    </thead>
+    <tbody id="tbodyHist"><tr><td colspan="14" style="text-align:center;color:#64748b">Memuat...</td></tr></tbody>
+  </table>
+</div>
+<script src="shared.js"></script>
+<script>
+let RECORDS = [], MATRIX = [];
+async function init() {
+  const now = new Date(), ySel = document.getElementById("selTahun");
+  for (let y = now.getFullYear() + 1; y >= 2025; y--) ySel.innerHTML += `<option value="${y}" ${y === now.getFullYear() ? "selected" : ""}>${y}</option>`;
+  try {
+    const res = await apiGet({ action: "ambilSemua" });
+    if (res.success) RECORDS = res.records || [];
+    render();
+  } catch (e) { showToast(e.message, "error"); }
+}
+function render() {
+  const tahun = Number(document.getElementById("selTahun").value);
+  const rows = RECORDS.filter(r => r.tahun === tahun);
+  if (!rows.length) {
+    MATRIX = [];
+    document.getElementById("tbodyHist").innerHTML = `<tr><td colspan="14" style="text-align:center;color:#64748b;padding:28px">Belum ada data tersimpan di tahun ${tahun}.</td></tr>`;
+    return;
+  }
+  const byCs = {};
+  rows.forEach(r => { if (!byCs[r.namaCs]) byCs[r.namaCs] = { namaCs: r.namaCs, months: {} }; byCs[r.namaCs].months[r.bulan] = r.total; });
+  const maxByMonth = {};
+  for (let m = 1; m <= 12; m++) {
+    const vals = Object.values(byCs).map(c => c.months[m]).filter(v => v !== undefined);
+    if (vals.length) maxByMonth[m] = Math.max(...vals);
+  }
+  MATRIX = Object.values(byCs).map(c => {
+    const vals = Object.values(c.months);
+    return { namaCs: c.namaCs, months: c.months, avg: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0 };
+  }).sort((a, b) => b.avg - a.avg);
+  document.getElementById("tbodyHist").innerHTML = MATRIX.map((c, idx) => {
+    let tds = `<td>${idx === 0 ? "🏆 " : ""}${c.namaCs}</td>`;
+    for (let m = 1; m <= 12; m++) {
+      const v = c.months[m];
+      tds += v === undefined ? `<td style="color:#cbd5e1">-</td>` : `<td class="${v === maxByMonth[m] ? "top-cell" : ""}">${fmtPct(v)}</td>`;
+    }
+    tds += `<td style="font-weight:800;color:#e11d48">${fmtPct(c.avg)}</td>`;
+    return `<tr>${tds}</tr>`;
+  }).join("");
+}
+function exportMatriks() {
+  if (!MATRIX.length) { showToast("Tidak ada data untuk diexport", "error"); return; }
+  const out = MATRIX.map((c, i) => {
+    const o = { Rank: i + 1, "Nama CS": c.namaCs };
+    for (let m = 1; m <= 12; m++) o[BULAN_ID[m]] = c.months[m] !== undefined ? +(c.months[m] * 100).toFixed(2) : "";
+    o["Rata-Rata (%)"] = +(c.avg * 100).toFixed(2);
+    return o;
+  });
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(out), "Tren_Best_CS");
+  XLSX.writeFile(wb, `Tren_Best_CS_${document.getElementById("selTahun").value}.xlsx`);
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
