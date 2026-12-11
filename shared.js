@@ -251,6 +251,10 @@ function makeDefaultDeckMonth() {
       coverBadge: "TELKOMSEL • GRAPARI PAINAN",
       coverTitle: "REVIEW\nPERFORMANCE\nGRAPARI PAINAN",
       coverSubtitle: "",
+      coverBg: "",
+      slideBg: "",
+      slideBgPreset: "crimson",
+      bgOverlay: 78,
       kpiHighlight: "SECARA OVERALL SEMUA KPI TERCAPAI DIATAS TARGET YANG SUDAH DITENTUKAN",
       kpiAction: "AKAN SELALU MONITORING UNTUK SEMUA PENCAPAIAN AGAR SELALU TERCAPAI",
       serviceHighlight: "UNTUK IN WAITING TIME, FCR MOBILE DAN IN SLA MOBILE TERJADI KENAIKAN PERSENTASE",
@@ -300,6 +304,50 @@ function escHtmlSafe(s) {
   return String(s == null ? "" : s)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;")
     .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function getStoredSlideTheme() {
+  try { return JSON.parse(localStorage.getItem("gp_slide_theme_v1") || "{}") || {}; } catch (e) { return {}; }
+}
+function saveStoredSlideTheme(patch) {
+  try {
+    const cur = getStoredSlideTheme();
+    localStorage.setItem("gp_slide_theme_v1", JSON.stringify(Object.assign({}, cur, patch || {})));
+  } catch (e) {}
+}
+
+function compressBgImageFile(file, maxW, maxChars) {
+  return new Promise((resolve, reject) => {
+    if (!file) return reject(new Error("File tidak ditemukan"));
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Gagal membaca file gambar"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Format gambar tidak valid"));
+      img.onload = () => {
+        const limitW = maxW || 960;
+        const limitChars = maxChars || 22000;
+        let w = img.width, h = img.height;
+        if (w > limitW) { h = Math.round(h * (limitW / w)); w = limitW; }
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        let q = 0.72;
+        let out = "";
+        for (let attempt = 0; attempt < 8; attempt++) {
+          canvas.width = Math.max(320, Math.round(w));
+          canvas.height = Math.max(180, Math.round(h));
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          out = canvas.toDataURL("image/jpeg", q);
+          if (out.length <= limitChars) break;
+          if (q > 0.34) { q -= 0.12; }
+          else { w *= 0.8; h *= 0.8; q = 0.48; }
+        }
+        resolve(out);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 function fmtNumClean(v, dec) {
