@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Input KPI Bulanan — Best CS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Inter',sans-serif; background:#f1f5f9; color:#0f172a; padding:20px; }
+  .hdr { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; }
+  .hdr h2 { font-size:19px; font-weight:800; }
+  .bar { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:14px; display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-bottom:14px; }
+  .fld { display:flex; flex-direction:column; gap:4px; }
+  .fld label { font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; }
+  .fld select, .fld input { padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; font-weight:600; }
+  .btn { padding:9px 13px; border-radius:8px; border:none; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+  .btn-blue { background:#2563eb; color:#fff; }
+  .btn-grn { background:#059669; color:#fff; }
+  .btn-dark { background:#0f172a; color:#fff; }
+  .btn-red { background:#dc2626; color:#fff; }
+  .ctx { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+  .ctx-chip { background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:7px 11px; font-size:12px; font-weight:600; color:#334155; }
+  .cs-card { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; margin-bottom:14px; }
+  .cs-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding-bottom:10px; margin-bottom:12px; border-bottom:1px solid #e2e8f0; }
+  .cs-title { font-size:15px; font-weight:800; display:flex; align-items:center; gap:8px; }
+  .cs-total { font-size:18px; font-weight:800; color:#e11d48; }
+  .grid4 { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; }
+  .pilar { background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; }
+  .pilar h4 { font-size:12px; font-weight:800; text-transform:uppercase; color:#1e293b; margin-bottom:8px; display:flex; justify-content:space-between; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px; }
+  .row4 { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin-bottom:6px; }
+  .mini label { display:block; font-size:10.5px; font-weight:700; color:#64748b; margin-bottom:2px; }
+  .mini input { width:100%; padding:6px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:12.5px; font-weight:600; background:#fff; }
+  .sub-score { font-size:11.5px; color:#0f172a; font-weight:700; margin-top:4px; padding-top:5px; border-top:1px dashed #cbd5e1; }
+  .kons-box { margin-top:6px; background:#fef2f2; border:1px solid #fecaca; padding:7px 9px; border-radius:7px; display:flex; align-items:center; justify-content:space-between; font-size:12px; font-weight:700; color:#991b1b; }
+</style>
+</head>
+<body>
+<div class="hdr">
+  <h2><i class="fas fa-sliders-h" style="color:#e11d48"></i> Input &amp; Kalkulasi KPI Bulanan</h2>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn btn-dark" onclick="addCsRow()"><i class="fas fa-user-plus"></i> Tambah CS</button>
+    <button class="btn btn-grn" id="btnSave" onclick="saveMonth()"><i class="fas fa-save"></i> Simpan ke Database</button>
+  </div>
+</div>
+<div class="bar">
+  <div class="fld"><label>Tahun</label><select id="selTahun" onchange="loadPeriodState()"></select></div>
+  <div class="fld"><label>Bulan</label><select id="selBulan" onchange="loadPeriodState()"></select></div>
+  <div class="fld"><label>Target Productivity CSR</label><input type="number" step="0.01" id="inpTargetProd" value="12.70" style="width:140px" oninput="recalcAll()"></div>
+  <div class="fld"><label>Threshold Sales Fix (%)</label><input type="number" step="1" id="inpFixThr" value="85" style="width:120px" oninput="applyFixThrAll()"></div>
+  <button class="btn btn-blue" id="btnPull" onclick="pullFromKpiSheets()"><i class="fas fa-cloud-download-alt"></i> Tarik Otomatis dari Sheet KPI</button>
+</div>
+<div id="grapariCtx" class="ctx"></div>
+<div id="csContainer"></div>
+<script src="shared.js"></script>
+<script>
+let DB_RECORDS = [], DB_HK = [], CURRENT_CS = [];
+function initSelects() {
+  const now = new Date(), ySel = document.getElementById("selTahun"), mSel = document.getElementById("selBulan");
+  for (let y = now.getFullYear() + 1; y >= 2025; y--) ySel.innerHTML += `<option value="${y}" ${y === now.getFullYear() ? "selected" : ""}>${y}</option>`;
+  for (let m = 1; m <= 12; m++) mSel.innerHTML += `<option value="${m}" ${m === (now.getMonth() + 1) ? "selected" : ""}>${BULAN_ID[m]}</option>`;
+}
+async function initLoad() {
+  try {
+    const res = await apiGet({ action: "ambilSemua" });
+    if (res.success) { DB_RECORDS = res.records || []; DB_HK = res.hkList || []; }
+  } catch (e) { showToast(e.message, "error"); }
+  loadPeriodState();
+}
+function loadPeriodState() {
+  const tahun = Number(document.getElementById("selTahun").value), bulan = Number(document.getElementById("selBulan").value);
+  const hkRow = DB_HK.find(x => x.tahun === tahun && x.bulan === bulan);
+  if (hkRow && hkRow.targetProd > 0) {
+    document.getElementById("inpTargetProd").value = hkRow.targetProd.toFixed(2);
+    document.getElementById("inpFixThr").value = Math.round((hkRow.fixThreshold || 0.85) * 100);
+  }
+  const saved = DB_RECORDS.filter(r => r.tahun === tahun && r.bulan === bulan);
+  const fixThr = Number(document.getElementById("inpFixThr").value) || 85;
+  CURRENT_CS = saved.length > 0
+    ? saved.map(r => Object.assign(makeDefaultCsInput(r.namaCs, fixThr), r.input || {}, { namaCs: r.namaCs }))
+    : DEFAULT_CS_LIST.map(nm => makeDefaultCsInput(nm, fixThr));
+  renderForms();
+}
+function applyFixThrAll() {
+  const thr = Number(document.getElementById("inpFixThr").value) || 85;
+  CURRENT_CS.forEach(c => { c.salesFixThr = thr; });
+  renderForms();
+}
+async function pullFromKpiSheets() {
+  const tahun = Number(document.getElementById("selTahun").value), bulan = Number(document.getElementById("selBulan").value);
+  const btn = document.getElementById("btnPull");
+  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menarik dari 14 Tab KPI...';
+  try {
+    const res = await apiGet({ action: "tarikKpiSheet", tahun, bulan });
+    if (!res.success) throw new Error(res.error || "Gagal menarik data");
+    const fixThr = Number(document.getElementById("inpFixThr").value) || 85;
+    const pulled = res.csRows || [];
+    if (!pulled.length) showToast(`Belum ada data per-CS di tab KPI untuk ${BULAN_ID[bulan]} ${tahun}`, "warn");
+    else {
+      const prevMap = {}; CURRENT_CS.forEach(c => { prevMap[c.namaCs] = c; });
+      CURRENT_CS = pulled.map(p => {
+        const old = prevMap[p.namaCs], merged = Object.assign(makeDefaultCsInput(p.namaCs, fixThr), p);
+        merged.salesFixThr = fixThr;
+        if (old) {
+          merged.roleplayAch = old.roleplayAch; merged.tryoutW1 = old.tryoutW1; merged.tryoutW2 = old.tryoutW2;
+          merged.tryoutW3 = old.tryoutW3; merged.tryoutW4 = old.tryoutW4; merged.konseling = old.konseling;
+          if (!merged.hkCs && old.hkCs) merged.hkCs = old.hkCs;
+          if (!merged.custServed && old.custServed) merged.custServed = old.custServed;
+        }
+        return merged;
+      });
+      renderForms();
+      showToast(`Berhasil menarik ${pulled.length} CS dari Sheet KPI (${BULAN_ID[bulan]} ${tahun})!`);
+    }
+    const g = res.grapariInfo || {}, chips = [];
+    if (g.visitTotal) chips.push(`Visit GraPARI: ${g.visitTotal.toLocaleString("id-ID")}`);
+    if (g.inWaitingPct !== null) chips.push(`In Waiting: ${fmtPct(g.inWaitingPct)}`);
+    if (g.slaPct !== null) chips.push(`SLA Tiket: ${fmtPct(g.slaPct)}`);
+    if (g.tnpsMobPct !== null) chips.push(`tNPS Mobile: ${fmtPct(g.tnpsMobPct)}`);
+    if (g.tnpsFixPct !== null) chips.push(`tNPS Fixed: ${fmtPct(g.tnpsFixPct)}`);
+    if (g.shiftingPct !== null) chips.push(`Shifting: ${fmtPct(g.shiftingPct)}`);
+    document.getElementById("grapariCtx").innerHTML = chips.map(c => `<div class="ctx-chip">${c}</div>`).join("");
+  } catch (e) { showToast(e.message, "error"); }
+  finally { btn.disabled = false; btn.innerHTML = '<i class="fas fa-cloud-download-alt"></i> Tarik Otomatis dari Sheet KPI'; }
+}
+function addCsRow() {
+  const nm = prompt("Masukkan Nama CS:");
+  if (!nm || !nm.trim()) return;
+  CURRENT_CS.push(makeDefaultCsInput(nm.trim().toUpperCase(), Number(document.getElementById("inpFixThr").value) || 85));
+  renderForms();
+}
+function removeCsRow(idx) { CURRENT_CS.splice(idx, 1); renderForms(); }
+function upd(idx, key, val) { CURRENT_CS[idx][key] = val; recalcAll(); }
+function renderForms() {
+  const targetProd = Number(document.getElementById("inpTargetProd").value) || 0;
+  document.getElementById("csContainer").innerHTML = CURRENT_CS.map((c, i) => {
+    const sc = calculateCsScore(c, targetProd);
+    return `
+      <div class="cs-card" id="card-${i}">
+        <div class="cs-head">
+          <div class="cs-title">
+            <i class="fas fa-user-circle" style="color:#2563eb;font-size:20px"></i>
+            <span>${c.namaCs}</span>
+            <button class="btn btn-red" style="padding:4px 8px;font-size:11px" onclick="removeCsRow(${i})"><i class="fas fa-trash"></i></button>
+          </div>
+          <div class="cs-total" id="tot-${i}">TOTAL: ${fmtPct(sc.total)}</div>
+        </div>
+        <div class="grid4">
+          <div class="pilar">
+            <h4><span>1. Compliance (20%)</span><span id="p-comp-${i}">${fmtPct(sc.compliance)}</span></h4>
+            <div class="row2">
+              <div class="mini"><label>Roleplay Target</label><input type="number" value="${c.roleplayTarget}" oninput="upd(${i},'roleplayTarget',this.value)"></div>
+              <div class="mini"><label>Roleplay Ach</label><input type="number" value="${c.roleplayAch}" oninput="upd(${i},'roleplayAch',this.value)"></div>
+            </div>
+            <div class="mini" style="margin-bottom:6px"><label>Tryout Target</label><input type="number" value="${c.tryoutTarget}" oninput="upd(${i},'tryoutTarget',this.value)"></div>
+            <div class="row4">
+              <div class="mini"><label>W1</label><input type="text" value="${c.tryoutW1}" placeholder="na" oninput="upd(${i},'tryoutW1',this.value)"></div>
+              <div class="mini"><label>W2</label><input type="text" value="${c.tryoutW2}" placeholder="na" oninput="upd(${i},'tryoutW2',this.value)"></div>
+              <div class="mini"><label>W3</label><input type="text" value="${c.tryoutW3}" placeholder="na" oninput="upd(${i},'tryoutW3',this.value)"></div>
+              <div class="mini"><label>W4</label><input type="text" value="${c.tryoutW4}" placeholder="na" oninput="upd(${i},'tryoutW4',this.value)"></div>
+            </div>
+            <div class="sub-score" id="d-comp-${i}">Avg Tryout: ${sc.detail.toAvg.toFixed(1)}</div>
+          </div>
+          <div class="pilar">
+            <h4><span>2. Service (35%)</span><span id="p-serv-${i}">${fmtPct(sc.service)}</span></h4>
+            <div class="row2">
+              <div class="mini"><label>HK CS</label><input type="number" value="${c.hkCs}" oninput="upd(${i},'hkCs',this.value)"></div>
+              <div class="mini"><label>Cust Served</label><input type="number" value="${c.custServed}" oninput="upd(${i},'custServed',this.value)"></div>
+            </div>
+            <div class="row2">
+              <div class="mini"><label>Tiket Mobile</label><input type="number" value="${c.tiketMobile}" oninput="upd(${i},'tiketMobile',this.value)"></div>
+              <div class="mini"><label>Interaksi KIP</label><input type="number" value="${c.interaksiKip}" oninput="upd(${i},'interaksiKip',this.value)"></div>
+            </div>
+            <div class="kons-box">
+              <span>Konseling (Potong 10% Service)</span>
+              <input type="checkbox" ${Number(c.konseling) === 1 ? "checked" : ""} onchange="upd(${i},'konseling',this.checked?1:0)">
+            </div>
+            <div class="sub-score" id="d-serv-${i}">Prod: ${sc.detail.prodAch.toFixed(2)} | FCR: ${fmtPct(sc.detail.fcrAch)}</div>
+          </div>
+          <div class="pilar">
+            <h4><span>3. Sales (25%)</span><span id="p-sale-${i}">${fmtPct(sc.sales)}</span></h4>
+            <div class="row2">
+              <div class="mini"><label>Mob Target</label><input type="number" value="${c.salesMobTarget}" oninput="upd(${i},'salesMobTarget',this.value)"></div>
+              <div class="mini"><label>Mob Ach</label><input type="number" value="${c.salesMobAch}" oninput="upd(${i},'salesMobAch',this.value)"></div>
+            </div>
+            <div class="row2">
+              <div class="mini"><label>Fix Target (${c.salesFixThr}%)</label><input type="number" value="${c.salesFixTarget}" oninput="upd(${i},'salesFixTarget',this.value)"></div>
+              <div class="mini"><label>IndiHome</label><input type="number" value="${c.salesFixIh}" oninput="upd(${i},'salesFixIh',this.value)"></div>
+            </div>
+            <div class="row2">
+              <div class="mini"><label>Orbit</label><input type="number" value="${c.salesFixOrbit}" oninput="upd(${i},'salesFixOrbit',this.value)"></div>
+              <div class="mini"><label>Revenue (Rp)</label><input type="number" value="${c.revAch}" oninput="upd(${i},'revAch',this.value)"></div>
+            </div>
+            <div class="sub-score" id="d-sale-${i}">Mob: ${fmtPct(sc.detail.smPct,1)} | Fix: ${fmtPct(sc.detail.sfPct,1)} | Rev: ${fmtPct(sc.detail.revPct,1)}</div>
+          </div>
+          <div class="pilar">
+            <h4><span>4. Healthy (20%)</span><span id="p-hlth-${i}">${fmtPct(sc.healthy)}</span></h4>
+            <div class="row2">
+              <div class="mini"><label>Churn Mob Ret</label><input type="number" value="${c.churnMobRet}" oninput="upd(${i},'churnMobRet',this.value)"></div>
+              <div class="mini"><label>Berhenti KH</label><input type="number" value="${c.churnMobBerhenti}" oninput="upd(${i},'churnMobBerhenti',this.value)"></div>
+            </div>
+            <div class="row2">
+              <div class="mini"><label>Churn Fix Ret</label><input type="number" value="${c.churnFixRet}" oninput="upd(${i},'churnFixRet',this.value)"></div>
+              <div class="mini"><label>Berhenti IH</label><input type="number" value="${c.churnFixBerhenti}" oninput="upd(${i},'churnFixBerhenti',this.value)"></div>
+            </div>
+            <div class="row2">
+              <div class="mini"><label>Healthy Mob M-4</label><input type="number" value="${c.healthyMobM4}" oninput="upd(${i},'healthyMobM4',this.value)"></div>
+              <div class="mini"><label>Healthy Mob Ch</label><input type="number" value="${c.healthyMobChurn}" oninput="upd(${i},'healthyMobChurn',this.value)"></div>
+            </div>
+            <div class="row2">
+              <div class="mini"><label>Healthy Fix M-4</label><input type="number" value="${c.healthyFixM4}" oninput="upd(${i},'healthyFixM4',this.value)"></div>
+              <div class="mini"><label>Healthy Fix Ch</label><input type="number" value="${c.healthyFixChurn}" oninput="upd(${i},'healthyFixChurn',this.value)"></div>
+            </div>
+            <div class="sub-score" id="d-hlth-${i}">CM:${fmtPct(sc.detail.cmBobot)} CF:${fmtPct(sc.detail.cfBobot)} HM:${fmtPct(sc.detail.hmBobot)} HF:${fmtPct(sc.detail.hfBobot)}</div>
+          </div>
+        </div>
+      </div>`;
+  }).join("");
+}
+function recalcAll() {
+  const targetProd = Number(document.getElementById("inpTargetProd").value) || 0;
+  CURRENT_CS.forEach((c, i) => {
+    const sc = calculateCsScore(c, targetProd);
+    document.getElementById(`tot-${i}`).textContent = "TOTAL: " + fmtPct(sc.total);
+    document.getElementById(`p-comp-${i}`).textContent = fmtPct(sc.compliance);
+    document.getElementById(`p-serv-${i}`).textContent = fmtPct(sc.service);
+    document.getElementById(`p-sale-${i}`).textContent = fmtPct(sc.sales);
+    document.getElementById(`p-hlth-${i}`).textContent = fmtPct(sc.healthy);
+    document.getElementById(`d-comp-${i}`).textContent = "Avg Tryout: " + sc.detail.toAvg.toFixed(1);
+    document.getElementById(`d-serv-${i}`).textContent = `Prod: ${sc.detail.prodAch.toFixed(2)} | FCR: ${fmtPct(sc.detail.fcrAch)}`;
+    document.getElementById(`d-sale-${i}`).textContent = `Mob: ${fmtPct(sc.detail.smPct,1)} | Fix: ${fmtPct(sc.detail.sfPct,1)} | Rev: ${fmtPct(sc.detail.revPct,1)}`;
+    document.getElementById(`d-hlth-${i}`).textContent = `CM:${fmtPct(sc.detail.cmBobot)} CF:${fmtPct(sc.detail.cfBobot)} HM:${fmtPct(sc.detail.hmBobot)} HF:${fmtPct(sc.detail.hfBobot)}`;
+  });
+}
+async function saveMonth() {
+  if (!CURRENT_CS.length) { showToast("Belum ada baris CS", "error"); return; }
+  const tahun = Number(document.getElementById("selTahun").value), bulan = Number(document.getElementById("selBulan").value);
+  const targetProd = Number(document.getElementById("inpTargetProd").value) || 0;
+  const computed = CURRENT_CS.map(c => {
+    const sc = calculateCsScore(c, targetProd);
+    return { namaCs: c.namaCs, compliance: sc.compliance, service: sc.service, sales: sc.sales, healthy: sc.healthy, total: sc.total, konseling: sc.konseling, input: Object.assign({}, c, { targetProdUsed: targetProd }) };
+  });
+  const sortedTotals = computed.map(x => x.total).sort((a, b) => b - a);
+  computed.forEach(x => { x.ranking = sortedTotals.indexOf(x.total) + 1; });
+  const btn = document.getElementById("btnSave");
+  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
+  try {
+    const res = await apiPost({ action: "simpanBulan", tahun, bulan, rows: computed });
+    if (!res.success) throw new Error(res.error || "Gagal simpan");
+    showToast(`Tersimpan ${res.saved} CS untuk ${BULAN_ID[bulan]} ${tahun} ke tab BEST_CS_DATA!`);
+    await initLoad();
+  } catch (e) { showToast(e.message, "error"); }
+  finally { btn.disabled = false; btn.innerHTML = '<i class="fas fa-save"></i> Simpan ke Database'; }
+}
+document.addEventListener("DOMContentLoaded", () => { initSelects(); initLoad(); });
+</script>
+</body>
+</html>
