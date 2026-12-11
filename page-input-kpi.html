@@ -549,7 +549,13 @@ async function pullFromOldSheet() {
     if (!res.success) throw new Error(res.error || "Gagal tarik KPI");
     const g = res.grapariInfo || {};
     const cs = res.csRows || [];
-    if (g.visitTotal) currentDeck.visitTotal = Math.round(Number(g.visitTotal));
+    const rh = res.rekapHarian || null;
+    const avail = res.availableMonths || [];
+    let filledCount = 0;
+
+    if (g.visitTotal) { currentDeck.visitTotal = Math.round(Number(g.visitTotal)); filledCount++; }
+    else if (rh && rh.visit) { currentDeck.visitTotal = Math.round(Number(rh.visit)); filledCount++; }
+
     const mapKpi = {
       inWaitingTime: normPctVal(g.inWaitingPct),
       fcrMobile: normPctVal(g.fcrPct),
@@ -565,13 +571,18 @@ async function pullFromOldSheet() {
       healthyAcqFix: normPctVal(g.healthyFixPct)
     };
     Object.keys(mapKpi).forEach(k => {
-      if (mapKpi[k] !== "") currentDeck.kpi[k].actual = mapKpi[k];
+      if (mapKpi[k] !== "") { currentDeck.kpi[k].actual = mapKpi[k]; filledCount++; }
     });
     if (g.acqMobTarget) currentDeck.salesHalo.unitTarget = Math.round(g.acqMobTarget);
-    if (g.acqMobTotal !== undefined) currentDeck.salesHalo.unitActual = Math.round(g.acqMobTotal);
+    if (g.acqMobTotal > 0) { currentDeck.salesHalo.unitActual = Math.round(g.acqMobTotal); filledCount++; }
+    else if (rh && rh.halo > 0) { currentDeck.salesHalo.unitActual = Math.round(rh.halo); filledCount++; }
+
     if (g.acqFmcTarget) currentDeck.salesFmc.unitTarget = Math.round(g.acqFmcTarget);
-    if (g.acqFmcTotal !== undefined) currentDeck.salesFmc.unitActual = Math.round(g.acqFmcTotal);
+    if (g.acqFmcTotal > 0) { currentDeck.salesFmc.unitActual = Math.round(g.acqFmcTotal); filledCount++; }
+    else if (rh && rh.fmc > 0) { currentDeck.salesFmc.unitActual = Math.round(rh.fmc); filledCount++; }
+
     if (cs.length) {
+      filledCount++;
       currentDeck.prodRows = cs.map(c => ({ nama: c.namaCs, hk: c.hkCs || 25, serving: c.custServed || 0 }));
       const csrOnly = cs.filter(c => !/SEPRYANDA|YON/i.test(c.namaCs));
       if (csrOnly.length) {
@@ -581,7 +592,16 @@ async function pullFromOldSheet() {
       }
     }
     renderAllForms();
-    showToast("Berhasil tarik data KPI " + BULAN_ID[m] + " " + y + "! Silakan cek lalu klik Simpan.");
+    if (cs.length === 0 && !g.inWaitingPct && !g.slaPct) {
+      const hintAvail = avail.length ? " Bulan tersedia di tab KPI: " + avail.slice(-3).join(", ") + "." : "";
+      if (rh && rh.activeDays > 0) {
+        showToast("Tab KPI bulanan " + BULAN_ID[m] + " " + y + " belum diisi. Realisasi berjalan dari REKAP HARIAN (s/d " + rh.lastDate + ": Visit " + rh.visit + ", Halo " + rh.halo + ", IH " + rh.indihome + ", Orbit " + rh.orbit + ") sudah ditarik!" + hintAvail, "warn");
+      } else {
+        showToast("Data " + BULAN_ID[m] + " " + y + " belum ada di Sheet KPI." + hintAvail, "warn");
+      }
+    } else {
+      showToast("Berhasil tarik data KPI " + BULAN_ID[m] + " " + y + " (" + filledCount + " metrik)! Cek lalu klik Simpan.");
+    }
   } catch (err) {
     showToast("Gagal tarik KPI: " + err.message, "error");
   } finally {
