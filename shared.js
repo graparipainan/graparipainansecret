@@ -330,6 +330,7 @@ function renderGaugeSvg(actualVal, targetVal, size, ringColor) {
   </svg>`;
 }
 
+// Custom Chart.js plugin untuk menulis data label di atas garis / di dalam bar (persis PPTX)
 const PPTX_DATALABEL_PLUGIN = {
   id: "pptxDataLabels",
   afterDatasetsDraw(chart) {
@@ -344,7 +345,17 @@ const PPTX_DATALABEL_PLUGIN = {
       meta.data.forEach((pt, i) => {
         const val = ds.data[i];
         if (val === null || val === undefined || isNaN(Number(val))) return;
-        const txt = cfg.formatter ? cfg.formatter(val, ds, i) : String(val);
+        let txt = "";
+        if (cfg.mode === "visit") {
+          txt = Number(val) > 0 ? Math.round(Number(val)).toLocaleString("id-ID") : "";
+        } else if (cfg.mode === "unit") {
+          txt = fmtNumClean(val, 0);
+        } else if (cfg.mode === "pct") {
+          txt = fmtNumClean(val, 1) + "%";
+        } else {
+          txt = String(val);
+        }
+        if (!txt) return;
         ctx.textAlign = "center";
         if (chart.config.type === "bar") {
           ctx.fillStyle = ds._labelColor || "#ffffff";
@@ -389,20 +400,32 @@ function buildPptxVisitBarChart(canvas, labels, values, fontSize) {
       }]
     },
     options: {
-      responsive: true, maintainAspectRatio: false,
+      responsive: true,
+      maintainAspectRatio: false,
       animation: { duration: 450 },
       layout: { padding: { top: 8, right: 8, left: 4, bottom: 0 } },
       plugins: {
         legend: { display: false },
         tooltip: { callbacks: { label: c => "Visit: " + Number(c.raw || 0).toLocaleString("id-ID") } },
-        pptxDataLabels: {
-          enabled: true, fontSize: fontSize || 13,
-          formatter: v => Number(v) > 0 ? Math.round(Number(v)).toLocaleString("id-ID") : ""
-        }
+        pptxDataLabels: { enabled: true, fontSize: fontSize || 13, mode: "visit" }
       },
       scales: {
-        x: { grid: { display: false }, border: { display: false }, ticks: { color: "#111111", font: { family: "Inter", weight: "800", size: fontSize ? fontSize - 1 : 11 } } },
-        y: { min: minV, suggestedMax: suggestedMax, border: { display: false }, grid: { color: "#e5e7eb" }, ticks: { color: "#111111", font: { family: "Inter", weight: "800", size: fontSize ? fontSize - 2 : 10 }, callback: v => Number(v).toLocaleString("id-ID") } }
+        x: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: { color: "#111111", font: { family: "Inter", weight: "800", size: fontSize ? fontSize - 1 : 11 } }
+        },
+        y: {
+          min: minV,
+          suggestedMax: suggestedMax,
+          border: { display: false },
+          grid: { color: "#e5e7eb" },
+          ticks: {
+            color: "#111111",
+            font: { family: "Inter", weight: "800", size: fontSize ? fontSize - 2 : 10 },
+            callback: v => Number(v).toLocaleString("id-ID")
+          }
+        }
       }
     },
     plugins: [PPTX_DATALABEL_PLUGIN]
@@ -418,7 +441,8 @@ function buildPptxDualLineChart(canvas, labels, actualArr, targetArr, opts) {
   let yMin = o.yMin != null ? o.yMin : 0;
   let yMax = o.yMax != null ? o.yMax : 105;
   if (allNums.length && o.yMin == null) {
-    const mn = Math.min(...allNums), mx = Math.max(...allNums);
+    const mn = Math.min(...allNums);
+    const mx = Math.max(...allNums);
     if (o.isUnit) {
       yMin = Math.max(0, Math.floor((mn * 0.6) / 5) * 5);
       yMax = Math.ceil((mx * 1.25) / 5) * 5 || 20;
@@ -435,22 +459,71 @@ function buildPptxDualLineChart(canvas, labels, actualArr, targetArr, opts) {
     data: {
       labels: labels,
       datasets: [
-        { label: o.targetLabel || "Target", data: targets, borderColor: targetColor, backgroundColor: targetColor, borderWidth: o.borderWidth || 3.5, pointRadius: o.pointRadius || 5, pointHoverRadius: 7, tension: 0, spanGaps: true, _hideLabels: o.showTargetLabels ? false : true, _labelPos: "bottom", _labelColor: targetColor },
-        { label: o.actualLabel || "Realisasi", data: actuals, borderColor: actualColor, backgroundColor: actualColor, borderWidth: o.borderWidth || 3.5, pointRadius: o.pointRadius || 5.5, pointHoverRadius: 7.5, tension: 0, spanGaps: true, _labelPos: "top", _labelColor: actualColor }
+        {
+          label: o.targetLabel || "Target",
+          data: targets,
+          borderColor: targetColor,
+          backgroundColor: targetColor,
+          borderWidth: o.borderWidth || 3.5,
+          pointRadius: o.pointRadius || 5,
+          pointHoverRadius: 7,
+          tension: 0,
+          spanGaps: true,
+          _hideLabels: o.showTargetLabels ? false : true,
+          _labelPos: "bottom",
+          _labelColor: targetColor
+        },
+        {
+          label: o.actualLabel || "Realisasi",
+          data: actuals,
+          borderColor: actualColor,
+          backgroundColor: actualColor,
+          borderWidth: o.borderWidth || 3.5,
+          pointRadius: o.pointRadius || 5.5,
+          pointHoverRadius: 7.5,
+          tension: 0,
+          spanGaps: true,
+          _labelPos: "top",
+          _labelColor: actualColor
+        }
       ]
     },
     options: {
-      responsive: true, maintainAspectRatio: false,
+      responsive: true,
+      maintainAspectRatio: false,
       animation: { duration: 400 },
       layout: { padding: { top: 20, right: 16, left: 6, bottom: 0 } },
       plugins: {
-        legend: { display: o.showLegend === true, position: "bottom", labels: { boxWidth: 12, font: { family: "Inter", weight: "700", size: 10 }, color: "#334155" } },
-        tooltip: { callbacks: { label: c => c.dataset.label + ": " + (c.raw == null ? "-" : fmtNumClean(c.raw, o.isUnit ? 0 : 2) + suffix) } },
-        pptxDataLabels: { enabled: true, fontSize: o.fontSize || 11, formatter: v => fmtNumClean(v, o.isUnit ? 0 : 1) + suffix }
+        legend: {
+          display: o.showLegend === true,
+          position: "bottom",
+          labels: { boxWidth: 12, font: { family: "Inter", weight: "700", size: 10 }, color: "#334155" }
+        },
+        tooltip: {
+          callbacks: {
+            label: c => c.dataset.label + ": " + (c.raw == null ? "-" : fmtNumClean(c.raw, o.isUnit ? 0 : 2) + suffix)
+          }
+        },
+        pptxDataLabels: { enabled: true, fontSize: o.fontSize || 11, mode: o.isUnit ? "unit" : "pct" }
       },
       scales: {
-        x: { grid: { display: false }, border: { display: false }, ticks: { color: "#111111", font: { family: "Inter", weight: "800", size: o.tickSize || 10.5 } } },
-        y: { min: yMin, max: yMax, border: { display: false }, grid: { color: "#d1d5db" }, ticks: { color: "#111111", maxTicksLimit: 6, font: { family: "Inter", weight: "800", size: o.tickSize ? o.tickSize - 0.5 : 10 }, callback: v => Number(v).toFixed(o.isUnit ? 0 : 1) } }
+        x: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: { color: "#111111", font: { family: "Inter", weight: "800", size: o.tickSize || 10.5 } }
+        },
+        y: {
+          min: yMin,
+          max: yMax,
+          border: { display: false },
+          grid: { color: "#d1d5db" },
+          ticks: {
+            color: "#111111",
+            maxTicksLimit: 6,
+            font: { family: "Inter", weight: "800", size: o.tickSize ? o.tickSize - 0.5 : 10 },
+            callback: v => Number(v).toFixed(o.isUnit ? 0 : 1)
+          }
+        }
       }
     },
     plugins: [PPTX_DATALABEL_PLUGIN]
