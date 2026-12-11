@@ -172,8 +172,86 @@
   .note-bd textarea, .note-bd input, .note-bd select { width:100%; border:1px solid #cbd5e1; border-radius:9px; padding:9px 11px; font-family:inherit; font-size:13px; color:#0f172a; }
   .note-bd textarea:focus, .note-bd input:focus { outline:none; border-color:#e50914; box-shadow:0 0 0 3px rgba(229,9,20,.12); }
   .note-ft { padding:12px 20px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:8px; }
+
+  /* ==================== EXECUTIVE BOARDROOM VISUAL UPGRADE ==================== */
+  body { background:#060911; display:flex; flex-direction:column; }
+  .dock { background:linear-gradient(90deg,#090d16,#111827); border-bottom:1px solid rgba(255,255,255,.08); flex-shrink:0; }
+  .dbtn.ai-btn { background:linear-gradient(135deg,#7c3aed,#e50914); border-color:transparent; color:#fff; }
+  .dbtn.ai-btn:hover { filter:brightness(1.1); }
+
+  .main-shell { flex:1; display:flex; min-height:0; height:calc(100vh - 54px); position:relative; overflow:hidden; }
+  body.fs-mode .main-shell { height:100vh; }
+  .stage-col { flex:1; display:flex; flex-direction:column; min-width:0; min-height:0; position:relative; }
+  .stage-wrap { flex:1; height:auto !important; min-height:0; }
+
+  /* BOTTOM 14-SLIDE FILMSTRIP */
+  .filmstrip { height:60px; background:rgba(9,13,22,.96); border-top:1px solid rgba(255,255,255,.09); display:flex; align-items:center; gap:6px; padding:6px 14px; overflow-x:auto; flex-shrink:0; z-index:25; }
+  .filmstrip::-webkit-scrollbar { height:5px; }
+  .filmstrip::-webkit-scrollbar-thumb { background:#334155; border-radius:99px; }
+  body.fs-mode .filmstrip { display:none !important; }
+  .fs-thumb { flex-shrink:0; background:#111827; border:1.5px solid #1f2937; border-radius:8px; padding:5px 10px; color:#cbd5e1; cursor:pointer; display:flex; align-items:center; gap:7px; transition:.15s; min-width:128px; max-width:175px; text-align:left; font-family:inherit; }
+  .fs-thumb:hover { border-color:#f97316; background:#1e293b; color:#fff; transform:translateY(-1px); }
+  .fs-thumb.active { background:linear-gradient(135deg,rgba(229,9,20,.28),rgba(249,115,22,.16)); border-color:#e50914; color:#fff; box-shadow:0 0 0 1px rgba(229,9,20,.4); }
+  .fs-tnum { width:22px; height:22px; border-radius:6px; background:rgba(255,255,255,.08); font-size:10.5px; font-weight:900; display:flex; align-items:center; justify-content:center; flex-shrink:0; color:#f8fafc; }
+  .fs-thumb.active .fs-tnum { background:#e50914; color:#fff; }
+  .fs-ttxt { font-size:10.5px; font-weight:700; line-height:1.2; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+
+  /* LIVE SIDE-BY-SIDE EDITOR DRAWER */
+  .note-drawer { width:0; opacity:0; overflow:hidden; background:#ffffff; color:#0f172a; border-left:1px solid #cbd5e1; display:flex; flex-direction:column; transition:width .24s cubic-bezier(.2,.8,.2,1), opacity .18s; flex-shrink:0; z-index:45; box-shadow:-12px 0 36px rgba(0,0,0,.35); }
+  .note-drawer.open { width:390px; opacity:1; }
+  .nd-hd { padding:14px 16px; background:linear-gradient(135deg,#0f172a,#1e293b); color:#fff; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+  .nd-bd { flex:1; overflow-y:auto; padding:14px 16px; display:flex; flex-direction:column; gap:11px; }
+  .nd-bd label { display:block; font-size:11.5px; font-weight:800; color:#334155; margin-bottom:4px; }
+  .nd-bd textarea, .nd-bd input, .nd-bd select { width:100%; border:1.5px solid #cbd5e1; border-radius:9px; padding:8px 10px; font-family:inherit; font-size:12.5px; color:#0f172a; line-height:1.4; }
+  .nd-bd textarea:focus, .nd-bd input:focus { outline:none; border-color:#e50914; box-shadow:0 0 0 3px rgba(229,9,20,.12); }
+  .nd-ft { padding:12px 16px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; gap:8px; justify-content:space-between; align-items:center; flex-shrink:0; }
+  .nd-ai-row { display:flex; gap:6px; }
+  .nd-ai-btn { flex:1; border:none; border-radius:9px; padding:8px 10px; font-family:inherit; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px; }
+  .nd-ai-btn.one { background:linear-gradient(135deg,#7c3aed,#dc2626); color:#fff; }
+  .nd-ai-btn.all { background:#f1f5f9; color:#0f172a; border:1px solid #cbd5e1; }
+  .nd-ai-btn:hover { filter:brightness(1.06); }
+
+  /* EXECUTIVE SLIDE POLISH */
+  .slide-stage { box-shadow:0 32px 90px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.08); }
+  .ppt-rail { background:linear-gradient(180deg,#090d16 0%,#131c2e 65%,#1e1018 100%) !important; border-right:2px solid rgba(229,9,20,.45); }
+  .ppt-rail-brand { border-bottom-color:rgba(255,255,255,.12) !important; }
+  .ppt-rail-menu-lbl { color:#94a3b8 !important; }
+  .ppt-rail-logo { background:linear-gradient(135deg,#e50914,#f97316) !important; box-shadow:0 6px 18px rgba(229,9,20,.45); }
+  .ppt-rail-btn { border-radius:8px !important; transition:.15s; color:#cbd5e1 !important; }
+  .ppt-rail-btn:hover { background:rgba(255,255,255,.09) !important; color:#ffffff !important; }
+  .ppt-rail-btn.active { background:linear-gradient(90deg,#e50914,#b91c1c) !important; box-shadow:0 6px 16px rgba(229,9,20,.38); color:#fff !important; }
+  .ppt-rail-foot { color:#94a3b8 !important; border-top-color:rgba(255,255,255,.12) !important; }
+  .ppt-body { background:radial-gradient(circle at 96% 4%, rgba(229,9,20,.055) 0%, rgba(244,246,251,1) 42%) !important; }
+  .ppt-hd { border-bottom:2px solid #e2e8f0 !important; padding-bottom:8px !important; margin-bottom:11px !important; }
+  .ppt-hd h1 { font-size:21px !important; letter-spacing:-.02em !important; background:linear-gradient(90deg,#0f172a,#334155); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .s-panel, .s3-box, .s3-icard { border:1px solid #e2e8f0 !important; box-shadow:0 6px 20px rgba(15,23,42,.055) !important; border-radius:14px !important; }
+  .s4-g { border-radius:12px !important; border-top:3px solid #e2e8f0 !important; box-shadow:0 4px 12px rgba(15,23,42,.05) !important; transition:.15s; }
+  .s4-g.ach-ok { border-top-color:#16a34a !important; }
+  .s4-g.ach-low { border-top-color:#f59e0b !important; background:#fffbeb !important; }
+
+  /* EXECUTIVE CALLOUT CARDS */
+  .s-callout { background:linear-gradient(135deg,#fff5f5,#fef2f2) !important; border:1px solid #fecaca !important; border-left:5px solid #e50914 !important; border-radius:10px !important; padding:9px 13px !important; font-size:11.2px !important; box-shadow:0 3px 10px rgba(229,9,20,.06); }
+  .s-callout.dark { background:linear-gradient(135deg,#0f172a,#1e293b) !important; border:1px solid #334155 !important; border-left:5px solid #f97316 !important; color:#f8fafc !important; box-shadow:0 4px 14px rgba(15,23,42,.18); }
+  .co-lbl { display:inline-block; font-size:9px; font-weight:900; letter-spacing:.6px; padding:1.5px 6px; border-radius:4px; margin-right:6px; vertical-align:middle; text-transform:uppercase; }
+  .co-lbl.hl { background:#e50914; color:#fff; }
+  .co-lbl.ap { background:#f97316; color:#fff; }
+
+  /* EXECUTIVE CINEMATIC COVER & CLOSING */
+  .cover-hero { background:linear-gradient(135deg,#090d16 0%,#1a0b12 52%,#7f1d1d 100%) !important; color:#fff !important; }
+  .cover-swoosh { background:radial-gradient(circle, rgba(229,9,20,.45), transparent 68%) !important; }
+  .cover-swoosh2 { background:radial-gradient(circle, rgba(249,115,22,.28), transparent 68%) !important; }
+  .cover-badge { background:rgba(229,9,20,.22) !important; border:1px solid rgba(248,113,113,.45) !important; color:#fecaca !important; }
+  .cover-title { color:#ffffff !important; text-shadow:0 8px 32px rgba(0,0,0,.45); }
+  .cover-title span { color:#fb7185 !important; }
+  .cover-period { color:#e2e8f0 !important; }
+  .cover-kpis { display:flex; gap:12px; margin-top:24px; position:relative; z-index:2; flex-wrap:wrap; }
+  .cover-kpi { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15); backdrop-filter:blur(8px); border-radius:12px; padding:10px 16px; min-width:155px; }
+  .cover-kpi small { display:block; font-size:9.5px; font-weight:800; color:#fda4af; letter-spacing:.5px; text-transform:uppercase; }
+  .cover-kpi b { display:block; font-size:20px; font-weight:900; color:#fff; margin-top:2px; }
+  .s2-card { border-top:4px solid #e50914 !important; box-shadow:0 8px 22px rgba(15,23,42,.07) !important; }
+  .s2-card.top { border-top:4px solid #0f172a !important; background:linear-gradient(180deg,#fff,#f8fafc) !important; }
 </style>
-</head>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
 <div class="fs-hover-zone" onmouseenter="peekDock(true)"></div>
 <div class="laser-dot" id="laserDot"></div>
@@ -186,7 +264,7 @@
     <div class="slide-counter" id="slideCounter">1 / 14</div>
     <button class="dbtn" onclick="nextSlide()" title="Slide Berikutnya (→ / Spasi)"><i class="fas fa-chevron-right"></i></button>
     <button class="dbtn" onclick="toggleGrid(true)" title="Daftar 14 Slide (G)"><i class="fas fa-grip"></i> Daftar Slide</button>
-    <button class="dbtn" onclick="openNoteEditor()" title="Edit Highlight & Action Plan Slide Ini"><i class="fas fa-pen-to-square"></i> Edit Catatan</button>
+    <button class="dbtn ai-btn" onclick="openNoteEditor()" title="Analisa Otomatis & Edit Catatan Live Side-by-Side (E)"><i class="fas fa-wand-magic-sparkles"></i> Analisa &amp; Edit Catatan</button>
   </div>
   <div class="dock-grp">
     <select id="selAnim" title="Efek Transisi Slide">
@@ -202,7 +280,7 @@
   </div>
 </header>
 
-<main class="stage-wrap" id="stageWrap">
+<div class="main-shell"><div class="stage-col"><main class="stage-wrap" id="stageWrap">
   <button class="nav-arrow nav-prev" onclick="prevSlide()" title="Sebelumnya"><i class="fas fa-chevron-left"></i></button>
   <button class="nav-arrow nav-next" onclick="nextSlide()" title="Berikutnya"><i class="fas fa-chevron-right"></i></button>
   <div class="slide-scaler" id="slideScaler">
@@ -210,18 +288,18 @@
   </div>
   <div class="auto-bar" id="autoBar"></div>
   <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
-</main>
-<div class="note-modal" id="noteModal" onclick="if(event.target===this)closeNoteEditor()">
-  <div class="note-box">
-    <div class="note-hd">
-      <div style="font-weight:900;font-size:15px;"><i class="fas fa-pen-to-square" style="color:#f87171;margin-right:6px;"></i> Edit Highlight &amp; Action Plan</div>
-      <button class="dbtn" onclick="closeNoteEditor()"><i class="fas fa-times"></i></button>
+</main><div class="filmstrip" id="filmstrip"></div></div>
+  <aside class="note-drawer" id="noteDrawer">
+    <div class="nd-hd">
+      <div style="font-weight:900;font-size:13.5px;display:flex;align-items:center;gap:7px;"><i class="fas fa-wand-magic-sparkles" style="color:#fbbf24"></i> Live Editor Catatan Slide</div>
+      <button class="dbtn" style="padding:4px 8px;" onclick="closeNoteEditor()"><i class="fas fa-times"></i></button>
     </div>
-    <div class="note-bd">
+    <div class="nd-bd">
       <div>
-        <label>Pilih Slide yang Ingin Diedit</label>
-        <select id="neSlide" onchange="renderNoteEditorFields()">
-          <option value="4">Slide 4 — KPI Performance (Highlight &amp; Action Plan)</option>
+        <label>Slide yang Diedit (Live Preview di Kiri)</label>
+        <select id="neSlide" onchange="onNoteSlideSelect()">
+          <option value="1">Slide 1 — Judul Depan / Cover Presentasi</option>
+          <option value="4">Slide 4 — KPI Performance (18 Parameter)</option>
           <option value="5">Slide 5 — Service: Waiting / FCR / SLA</option>
           <option value="6">Slide 6 — Service: TNPS &amp; Respon Pelanggan</option>
           <option value="8">Slide 8 — Sales: Acquisition Mobile (Halo)</option>
@@ -230,13 +308,17 @@
           <option value="11">Slide 11 — Sales: Healthy Acquisition</option>
         </select>
       </div>
+      <div class="nd-ai-row">
+        <button class="nd-ai-btn one" onclick="runAutoAnalyzeCurrentSlide()"><i class="fas fa-wand-magic-sparkles"></i> Auto-Analisa Slide Ini</button>
+        <button class="nd-ai-btn all" onclick="runAutoAnalyzeAllSlides()"><i class="fas fa-bolt"></i> Semua Slide</button>
+      </div>
       <div id="neFields" style="display:flex;flex-direction:column;gap:10px;"></div>
     </div>
-    <div class="note-ft">
-      <button class="dbtn" style="background:#e2e8f0;color:#0f172a;" onclick="closeNoteEditor()">Batal</button>
+    <div class="nd-ft">
+      <span style="font-size:11px;color:#64748b;font-weight:700;">Preview berubah live!</span>
       <button class="dbtn pptx" id="btnSaveNoteModal" onclick="saveNoteEditor()"><i class="fas fa-floppy-disk"></i> Simpan ke Sheet</button>
     </div>
-  </div>
+  </aside>
 </div>
 <div class="grid-modal" id="gridModal" onclick="if(event.target===this)toggleGrid(false)">
   <div class="gm-head">
@@ -392,6 +474,11 @@ function goSlide(n) {
   currentSlide = Math.max(1, Math.min(14, Number(n) || 1));
   renderSlide();
   toggleGrid(false);
+  const dr = document.getElementById("noteDrawer");
+  if (dr && dr.classList.contains("open") && [1,4,5,6,8,9,10,11].includes(currentSlide)) {
+    document.getElementById("neSlide").value = String(currentSlide);
+    renderNoteEditorFields();
+  }
 }
 function nextSlide() { goSlide(currentSlide >= 14 ? 1 : currentSlide + 1); }
 function prevSlide() { goSlide(currentSlide <= 1 ? 14 : currentSlide - 1); }
@@ -402,6 +489,7 @@ function renderSlide() {
   const ctx = getPeriodCtx();
   document.getElementById("slideCounter").textContent = `${currentSlide} / 14`;
   document.getElementById("progFill").style.width = `${((currentSlide / 14) * 100).toFixed(1)}%`;
+  renderFilmstrip();
 
   const stage = document.getElementById("slideStage");
   const animCls = document.getElementById("selAnim").value;
@@ -426,20 +514,44 @@ function renderSlide() {
 }
 
 function renderSlide1(stage, ctx) {
+  const s3d = resolveSlide3Data(ctx);
+  const visCur = s3d.visitVals[2] || 0;
+  let okCnt = 0, totCnt = 0;
+  KPI_DECK_ITEMS.forEach(it => {
+    const kv = ctx.curDeck.kpi && ctx.curDeck.kpi[it.key];
+    if (kv && kv.actual !== "" && kv.actual != null && !isNaN(Number(kv.actual))) {
+      totCnt++;
+      if (Number(kv.actual) >= Number(kv.target || it.defaultTarget)) okCnt++;
+    }
+  });
+  const best1 = ctx.curBestCs && ctx.curBestCs[0];
+  const n = ctx.curDeck.notes || {};
+  const badgeTxt = (n.coverBadge && n.coverBadge.trim()) ? n.coverBadge.trim() : "TELKOMSEL • GRAPARI PAINAN";
+  const rawTitle = (n.coverTitle && n.coverTitle.trim()) ? n.coverTitle.trim() : "REVIEW\nPERFORMANCE\nGRAPARI PAINAN";
+  const titleLines = rawTitle.split(/\r?\n/).filter(Boolean);
+  const titleHtml = titleLines.map((line, idx) => idx === 1 ? `<span>${escHtmlSafe(line)}</span>` : escHtmlSafe(line)).join("<br>");
+  const periodTxt = (n.coverSubtitle && n.coverSubtitle.trim()) ? n.coverSubtitle.trim() : `PERIODE ${ctx.months[2].label} ${ctx.tahun}`;
   stage.innerHTML = `<div class="cover-wrap">
     ${railHtml("cover", ctx)}
     <div class="cover-hero">
       <div class="cover-swoosh"></div>
       <div class="cover-swoosh2"></div>
-      <div class="cover-badge"><i class="fas fa-tower-broadcast"></i> TELKOMSEL • GRAPARI PAINAN</div>
-      <div class="cover-title">REVIEW<br><span>PERFORMANCE</span><br>GRAPARI PAINAN</div>
+      <div class="cover-badge"><i class="fas fa-tower-broadcast"></i> ${escHtmlSafe(badgeTxt)}</div>
+      <div class="cover-title">${titleHtml}</div>
       <div class="cover-period">
-        <i class="fas fa-calendar-days" style="color:#e50914"></i>
-        <span>PERIODE ${ctx.months[2].label} ${ctx.tahun}</span>
-        <span style="font-size:13px;font-weight:800;background:#fff;border:1px solid #fecaca;color:#be3b36;padding:4px 12px;border-radius:999px;">Tren 3 Bulan: ${ctx.months[0].label} – ${ctx.months[2].label}</span>
+        <i class="fas fa-calendar-days" style="color:#fb7185"></i>
+        <span>${escHtmlSafe(periodTxt)}</span>
+        <span style="font-size:13px;font-weight:800;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fecaca;padding:4px 12px;border-radius:999px;">Tren 3 Bulan: ${ctx.months[0].label} – ${ctx.months[2].label}</span>
+      </div>
+      <div class="cover-kpis">
+        <div class="cover-kpi"><small>Visit ${ctx.months[2].label}</small><b>${visCur ? Number(visCur).toLocaleString("id-ID") : "-"}</b></div>
+        <div class="cover-kpi"><small>KPI Achieved</small><b>${totCnt ? okCnt + " / " + totCnt + " KPI" : "-"}</b></div>
+        ${ctx.rekapMtd ? `<div class="cover-kpi"><small>MTD Halo • FMC (${escHtmlSafe(ctx.rekapMtd.lastDate)})</small><b>${ctx.rekapMtd.halo} • ${ctx.rekapMtd.fmc} Unit</b></div>` : ""}
+        ${best1 ? `<div class="cover-kpi"><small>Best CS #1</small><b style="font-size:15px;">${escHtmlSafe(best1.namaCs)}</b></div>` : ""}
       </div>
       <div class="cover-cta">
         <button class="cover-start-btn" onclick="nextSlide()"><i class="fas fa-play"></i> Mulai Presentasi</button>
+        <button class="cover-start-btn" style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);" onclick="openNoteEditor(1)"><i class="fas fa-pen"></i> Edit Judul Depan</button>
       </div>
     </div>
   </div>`;
@@ -594,8 +706,8 @@ function renderSlide4(stage, ctx) {
         }).join("")}
       </div>
       <div class="s4-notes">
-        <div class="s-callout"><i class="fas fa-circle-check" style="color:#e50914"></i> ${escHtmlSafe(n.kpiHighlight || "SECARA OVERALL SEMUA KPI TERCAPAI DIATAS TARGET YANG SUDAH DITENTUKAN")}</div>
-        <div class="s-callout dark"><i class="fas fa-bullseye"></i> ${escHtmlSafe(n.kpiAction || "AKAN SELALU MONITORING UNTUK SEMUA PENCAPAIAN AGAR SELALU TERCAPAI")}</div>
+        <div class="s-callout"><span class="co-lbl hl">Highlight</span> ${escHtmlSafe(n.kpiHighlight || "SECARA OVERALL SEMUA KPI TERCAPAI DIATAS TARGET YANG SUDAH DITENTUKAN")}</div>
+        <div class="s-callout dark"><span class="co-lbl ap">Action Plan</span> ${escHtmlSafe(n.kpiAction || "AKAN SELALU MONITORING UNTUK SEMUA PENCAPAIAN AGAR SELALU TERCAPAI")}</div>
       </div>
     </div>
   </div>`;
@@ -632,8 +744,8 @@ function renderSlide5(stage, ctx) {
         }).join("")}
       </div>
       <div class="s4-notes">
-        <div class="s-callout">${escHtmlSafe(n.serviceHighlight || "UNTUK IN WAITING TIME, FCR MOBILE DAN IN SLA MOBILE TERJADI KENAIKAN PERSENTASE")}</div>
-        <div class="s-callout dark">${escHtmlSafe(n.serviceAction || "AKAN SELALU MONITORING SEMUA PARAMETER SERVICE")}</div>
+        <div class="s-callout"><span class="co-lbl hl">Highlight</span> ${escHtmlSafe(n.serviceHighlight || "UNTUK IN WAITING TIME, FCR MOBILE DAN IN SLA MOBILE TERJADI KENAIKAN PERSENTASE")}</div>
+        <div class="s-callout dark"><span class="co-lbl ap">Action Plan</span> ${escHtmlSafe(n.serviceAction || "AKAN SELALU MONITORING SEMUA PARAMETER SERVICE")}</div>
       </div>
     </div>
   </div>`;
@@ -729,7 +841,7 @@ function renderSlide8(stage, ctx) {
           })() : ""}
           <div class="s-panel-hd" style="margin-bottom:2px;"><h3>HALO PER CSR — ${ctx.months[2].label}</h3><span>Realisasi (Hitam) vs Target (Merah)</span></div>
           <div class="s-chart-area"><canvas id="s8_cs"></canvas></div>
-          <div class="s-callout" style="margin-top:2px;">${escHtmlSafe(n.haloHighlight || "")}</div>
+          <div class="s-callout" style="margin-top:2px;"><span class="co-lbl hl">Highlight</span> ${escHtmlSafe(n.haloHighlight || "")}</div>
           <div class="s-callout dark" style="margin-top:2px;">
             ${(n.haloActions || []).map(a => `<div>• ${escHtmlSafe(a)}</div>`).join("")}
           </div>
@@ -783,8 +895,8 @@ function renderSlide9(stage, ctx) {
         </div>
       </div>
       <div class="s4-notes">
-        <div class="s-callout">${escHtmlSafe(n.fmcHighlight || "")}</div>
-        <div class="s-callout dark">${escHtmlSafe(n.fmcAction || "")}</div>
+        <div class="s-callout"><span class="co-lbl hl">Highlight</span> ${escHtmlSafe(n.fmcHighlight || "")}</div>
+        <div class="s-callout dark"><span class="co-lbl ap">Action Plan</span> ${escHtmlSafe(n.fmcAction || "")}</div>
       </div>
     </div>
   </div>`;
@@ -1004,8 +1116,9 @@ document.addEventListener("keydown", e => {
   else if (e.key === "f" || e.key === "F") { e.preventDefault(); toggleFullscreen(); }
   else if (e.key === "g" || e.key === "G") { e.preventDefault(); toggleGrid(!document.getElementById("gridModal").classList.contains("show")); }
   else if (e.key === "l" || e.key === "L") { e.preventDefault(); toggleLaser(); }
+  else if (e.key === "e" || e.key === "E") { e.preventDefault(); const dr = document.getElementById("noteDrawer"); if (dr && dr.classList.contains("open")) closeNoteEditor(); else openNoteEditor(); }
   else if (e.key === "p" || e.key === "P") { e.preventDefault(); toggleAutoPlay(); }
-  else if (e.key === "Escape") { toggleGrid(false); }
+  else if (e.key === "Escape") { toggleGrid(false); closeNoteEditor(); }
 });
 
 function renderOffscreenChartPng(width, height, builderFn) {
@@ -1094,11 +1207,14 @@ async function exportToPptx() {
     setProg(10, "Slide 1/14: Cover...");
     let s1 = pptx.addSlide();
     addPptxChrome(s1, "cover", "", "", ctx);
+    const covBadge = (n.coverBadge && n.coverBadge.trim()) ? n.coverBadge.trim() : "TELKOMSEL • GRAPARI PAINAN";
+    const covTitle = (n.coverTitle && n.coverTitle.trim()) ? n.coverTitle.trim() : "REVIEW\nPERFORMANCE\nGRAPARI PAINAN";
+    const covSub   = (n.coverSubtitle && n.coverSubtitle.trim()) ? n.coverSubtitle.trim() : `PERIODE ${ctx.months[2].label} ${ctx.tahun}`;
     s1.addShape("rect", { x:9.5, y:0, w:3.85, h:7.5, fill:{ color:"E50914" } });
-    s1.addShape("roundRect", { x:2.1, y:1.55, w:3.6, h:0.42, fill:{ color:"E50914" }, rectRadius:0.2 });
-    s1.addText("TELKOMSEL • GRAPARI PAINAN", { x:2.1, y:1.55, w:3.6, h:0.42, align:"center", valign:"middle", bold:true, fontSize:11, color:"FFFFFF", fontFace:"Arial" });
-    s1.addText("REVIEW\nPERFORMANCE\nGRAPARI PAINAN", { x:2.1, y:2.15, w:7.1, h:2.8, bold:true, fontSize:42, color:"0F172A", fontFace:"Arial", lineSpacingMultiple:1.05 });
-    s1.addText(`PERIODE ${ctx.months[2].label} ${ctx.tahun}  |  Tren 3 Bulan: ${ctx.months[0].label} – ${ctx.months[2].label}`, { x:2.1, y:5.15, w:7.1, h:0.5, bold:true, fontSize:15, color:"BE3B36", fontFace:"Arial" });
+    s1.addShape("roundRect", { x:2.1, y:1.55, w:3.9, h:0.42, fill:{ color:"E50914" }, rectRadius:0.2 });
+    s1.addText(covBadge, { x:2.1, y:1.55, w:3.9, h:0.42, align:"center", valign:"middle", bold:true, fontSize:11, color:"FFFFFF", fontFace:"Arial" });
+    s1.addText(covTitle, { x:2.1, y:2.15, w:7.1, h:2.8, bold:true, fontSize:42, color:"0F172A", fontFace:"Arial", lineSpacingMultiple:1.05 });
+    s1.addText(`${covSub}  |  Tren 3 Bulan: ${ctx.months[0].label} – ${ctx.months[2].label}`, { x:2.1, y:5.15, w:7.1, h:0.5, bold:true, fontSize:15, color:"BE3B36", fontFace:"Arial" });
 
     setProg(18, "Slide 2/14: Team Profile...");
     let s2 = pptx.addSlide();
@@ -1366,101 +1482,177 @@ async function exportToPptx() {
   }
 }
 
-function openNoteEditor() {
-  const editable = [4, 5, 6, 8, 9, 10, 11];
-  const targetSlide = editable.includes(currentSlide) ? currentSlide : 4;
+function renderFilmstrip() {
+  const el = document.getElementById("filmstrip");
+  if (!el) return;
+  el.innerHTML = SLIDES_META.map(m => `<button class="fs-thumb ${m.num === currentSlide ? "active" : ""}" onclick="goSlide(${m.num})">
+    <span class="fs-tnum">${m.num}</span>
+    <span class="fs-ttxt">${escHtmlSafe(m.title)}</span>
+  </button>`).join("");
+  const act = el.querySelector(".fs-thumb.active");
+  if (act && act.scrollIntoView) act.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+}
+
+function getOrCreateDeckEntry(ctx) {
+  let rec = deckRecords.find(r => r.periodeKey === ctx.key);
+  if (!rec) {
+    rec = { periodeKey: ctx.key, tahun: ctx.tahun, bulan: ctx.bulan, deck: JSON.parse(JSON.stringify(ctx.curDeck)) };
+    deckRecords.push(rec);
+  }
+  rec.deck.notes = rec.deck.notes || {};
+  return rec;
+}
+
+function openNoteEditor(forceSlide) {
+  const editable = [1, 4, 5, 6, 8, 9, 10, 11];
+  const targetSlide = (forceSlide && editable.includes(Number(forceSlide))) ? Number(forceSlide) : (editable.includes(currentSlide) ? currentSlide : 4);
   document.getElementById("neSlide").value = String(targetSlide);
+  if (currentSlide !== targetSlide) { currentSlide = targetSlide; renderSlide(); }
   renderNoteEditorFields();
-  document.getElementById("noteModal").classList.add("show");
+  document.getElementById("noteDrawer").classList.add("open");
+  setTimeout(fitStage, 260);
 }
+
 function closeNoteEditor() {
-  document.getElementById("noteModal").classList.remove("show");
+  document.getElementById("noteDrawer").classList.remove("open");
+  setTimeout(fitStage, 260);
 }
+
+function onNoteSlideSelect() {
+  const sNum = Number(document.getElementById("neSlide").value);
+  if (currentSlide !== sNum) { currentSlide = sNum; renderSlide(); }
+  renderNoteEditorFields();
+}
+
 function renderNoteEditorFields() {
   const sNum = Number(document.getElementById("neSlide").value);
   const ctx = getPeriodCtx();
   const n = ctx.curDeck.notes || {};
   const box = document.getElementById("neFields");
-  if (sNum === 4) {
+  if (sNum === 1) {
     box.innerHTML = `
-      <div><label>Highlight KPI Performance (Slide 4)</label><textarea id="ne_f1" rows="3">${escHtmlSafe(n.kpiHighlight || "")}</textarea></div>
-      <div><label>Action Plan KPI Performance (Slide 4)</label><textarea id="ne_f2" rows="3">${escHtmlSafe(n.kpiAction || "")}</textarea></div>`;
+      <div><label>Label Badge Atas (Cover)</label><input type="text" id="ne_f1" value="${escHtmlSafe(n.coverBadge || "TELKOMSEL • GRAPARI PAINAN")}" oninput="liveApplyNote()"></div>
+      <div><label>Judul Utama Cover (Enter = baris baru, baris ke-2 warna aksen)</label><textarea id="ne_f2" rows="4" oninput="liveApplyNote()">${escHtmlSafe(n.coverTitle || "REVIEW\nPERFORMANCE\nGRAPARI PAINAN")}</textarea></div>
+      <div><label>Subjudul / Keterangan Periode (kosongkan = otomatis bulan &amp; tahun)</label><input type="text" id="ne_f3" placeholder="PERIODE ${ctx.months[2].label} ${ctx.tahun}" value="${escHtmlSafe(n.coverSubtitle || "")}" oninput="liveApplyNote()"></div>`;
+  } else if (sNum === 4) {
+    box.innerHTML = `
+      <div><label>Highlight KPI Performance (Slide 4)</label><textarea id="ne_f1" rows="4" oninput="liveApplyNote()">${escHtmlSafe(n.kpiHighlight || "")}</textarea></div>
+      <div><label>Action Plan KPI Performance (Slide 4)</label><textarea id="ne_f2" rows="4" oninput="liveApplyNote()">${escHtmlSafe(n.kpiAction || "")}</textarea></div>`;
   } else if (sNum === 5) {
     box.innerHTML = `
-      <div><label>Highlight Service Performance (Slide 5)</label><textarea id="ne_f1" rows="3">${escHtmlSafe(n.serviceHighlight || "")}</textarea></div>
-      <div><label>Action Plan Service Performance (Slide 5)</label><textarea id="ne_f2" rows="3">${escHtmlSafe(n.serviceAction || "")}</textarea></div>`;
+      <div><label>Highlight Service Performance (Slide 5)</label><textarea id="ne_f1" rows="4" oninput="liveApplyNote()">${escHtmlSafe(n.serviceHighlight || "")}</textarea></div>
+      <div><label>Action Plan Service Performance (Slide 5)</label><textarea id="ne_f2" rows="4" oninput="liveApplyNote()">${escHtmlSafe(n.serviceAction || "")}</textarea></div>`;
   } else if (sNum === 6) {
     box.innerHTML = `
-      <div><label>TNPS Mobile — Respon Note Pelanggan (1 baris = 1 catatan)</label><textarea id="ne_f1" rows="4">${escHtmlSafe((ctx.curDeck.tnpsMobileNotes || []).join("\n"))}</textarea></div>
-      <div><label>TNPS Fix — Respon Note Pelanggan (1 baris = 1 catatan)</label><textarea id="ne_f2" rows="4">${escHtmlSafe((ctx.curDeck.tnpsFixNotes || []).join("\n"))}</textarea></div>
-      <div><label>Action Plan TNPS</label><input id="ne_f3" type="text" value="${escHtmlSafe(n.tnpsAction || "")}"></div>`;
+      <div><label>TNPS Mobile — Respon Pelanggan (1 baris = 1 poin)</label><textarea id="ne_f1" rows="4" oninput="liveApplyNote()">${escHtmlSafe((n.tnpsMobileNotes || []).join("\n"))}</textarea></div>
+      <div><label>TNPS Fix — Respon Pelanggan (1 baris = 1 poin)</label><textarea id="ne_f2" rows="4" oninput="liveApplyNote()">${escHtmlSafe((n.tnpsFixNotes || []).join("\n"))}</textarea></div>
+      <div><label>Action Plan TNPS</label><textarea id="ne_f3" rows="2" oninput="liveApplyNote()">${escHtmlSafe(n.tnpsAction || "")}</textarea></div>`;
   } else if (sNum === 8) {
     box.innerHTML = `
-      <div><label>Highlight Acquisition Mobile / Halo (Slide 8)</label><textarea id="ne_f1" rows="3">${escHtmlSafe(n.haloHighlight || "")}</textarea></div>
-      <div><label>Action Plan Halo (1 baris = 1 poin)</label><textarea id="ne_f2" rows="4">${escHtmlSafe((n.haloActions || []).join("\n"))}</textarea></div>`;
+      <div><label>Highlight Acquisition Mobile / Halo (Slide 8)</label><textarea id="ne_f1" rows="4" oninput="liveApplyNote()">${escHtmlSafe(n.haloHighlight || "")}</textarea></div>
+      <div><label>Action Plan Halo (1 baris = 1 poin)</label><textarea id="ne_f2" rows="5" oninput="liveApplyNote()">${escHtmlSafe((n.haloActions || []).join("\n"))}</textarea></div>`;
   } else if (sNum === 9) {
     box.innerHTML = `
-      <div><label>Highlight Acquisition FMC (Slide 9)</label><textarea id="ne_f1" rows="3">${escHtmlSafe(n.fmcHighlight || "")}</textarea></div>
-      <div><label>Action Plan FMC (Slide 9)</label><textarea id="ne_f2" rows="3">${escHtmlSafe(n.fmcAction || "")}</textarea></div>`;
+      <div><label>Highlight Acquisition FMC (Slide 9)</label><textarea id="ne_f1" rows="4" oninput="liveApplyNote()">${escHtmlSafe(n.fmcHighlight || "")}</textarea></div>
+      <div><label>Action Plan FMC (Slide 9)</label><textarea id="ne_f2" rows="4" oninput="liveApplyNote()">${escHtmlSafe(n.fmcAction || "")}</textarea></div>`;
   } else if (sNum === 10) {
     box.innerHTML = `
-      <div><label>Highlight Churn Prevention Mobile</label><input id="ne_f1" type="text" value="${escHtmlSafe(n.churnHighlightMob || "")}"></div>
-      <div><label>Highlight Churn Prevention FMC</label><input id="ne_f2" type="text" value="${escHtmlSafe(n.churnHighlightFix || "")}"></div>
-      <div><label>Action Plan Churn Prevention</label><textarea id="ne_f3" rows="2">${escHtmlSafe(n.churnAction || "")}</textarea></div>`;
+      <div><label>Highlight Churn Prevention Mobile</label><textarea id="ne_f1" rows="2" oninput="liveApplyNote()">${escHtmlSafe(n.churnHighlightMob || "")}</textarea></div>
+      <div><label>Highlight Churn Prevention FMC</label><textarea id="ne_f2" rows="2" oninput="liveApplyNote()">${escHtmlSafe(n.churnHighlightFix || "")}</textarea></div>
+      <div><label>Action Plan Churn Prevention</label><textarea id="ne_f3" rows="3" oninput="liveApplyNote()">${escHtmlSafe(n.churnAction || "")}</textarea></div>`;
   } else if (sNum === 11) {
     box.innerHTML = `
-      <div><label>Highlight Healthy Acquisition Mobile</label><input id="ne_f1" type="text" value="${escHtmlSafe(n.healthyHighlightMob || "")}"></div>
-      <div><label>Highlight Healthy Acquisition Fix</label><input id="ne_f2" type="text" value="${escHtmlSafe(n.healthyHighlightFix || "")}"></div>
-      <div><label>Action Plan Healthy Acquisition</label><textarea id="ne_f3" rows="2">${escHtmlSafe(n.healthyAction || "")}</textarea></div>`;
+      <div><label>Highlight Healthy Acquisition Mobile</label><textarea id="ne_f1" rows="2" oninput="liveApplyNote()">${escHtmlSafe(n.healthyHighlightMob || "")}</textarea></div>
+      <div><label>Highlight Healthy Acquisition Fix</label><textarea id="ne_f2" rows="2" oninput="liveApplyNote()">${escHtmlSafe(n.healthyHighlightFix || "")}</textarea></div>
+      <div><label>Action Plan Healthy Acquisition</label><textarea id="ne_f3" rows="3" oninput="liveApplyNote()">${escHtmlSafe(n.healthyAction || "")}</textarea></div>`;
   }
 }
-async function saveNoteEditor() {
+
+let liveTimer = null;
+function liveApplyNote() {
   const sNum = Number(document.getElementById("neSlide").value);
   const ctx = getPeriodCtx();
-  const deck = JSON.parse(JSON.stringify(ctx.curDeck));
-  deck.notes = deck.notes || {};
+  const rec = getOrCreateDeckEntry(ctx);
+  const deck = rec.deck;
   const v1 = (document.getElementById("ne_f1") || {}).value || "";
   const v2 = (document.getElementById("ne_f2") || {}).value || "";
   const v3 = (document.getElementById("ne_f3") || {}).value || "";
-  if (sNum === 4) { deck.notes.kpiHighlight = v1.trim(); deck.notes.kpiAction = v2.trim(); }
-  else if (sNum === 5) { deck.notes.serviceHighlight = v1.trim(); deck.notes.serviceAction = v2.trim(); }
+  if (sNum === 1) { deck.notes.coverBadge = v1; deck.notes.coverTitle = v2; deck.notes.coverSubtitle = v3; }
+  else if (sNum === 4) { deck.notes.kpiHighlight = v1; deck.notes.kpiAction = v2; }
+  else if (sNum === 5) { deck.notes.serviceHighlight = v1; deck.notes.serviceAction = v2; }
   else if (sNum === 6) {
-    deck.tnpsMobileNotes = v1.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-    deck.tnpsFixNotes    = v2.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-    deck.notes.tnpsAction = v3.trim();
+    deck.notes.tnpsMobileNotes = v1.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    deck.notes.tnpsFixNotes    = v2.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    deck.notes.tnpsAction = v3;
   }
   else if (sNum === 8) {
-    deck.notes.haloHighlight = v1.trim();
+    deck.notes.haloHighlight = v1;
     deck.notes.haloActions = v2.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   }
-  else if (sNum === 9) { deck.notes.fmcHighlight = v1.trim(); deck.notes.fmcAction = v2.trim(); }
-  else if (sNum === 10) { deck.notes.churnHighlightMob = v1.trim(); deck.notes.churnHighlightFix = v2.trim(); deck.notes.churnAction = v3.trim(); }
-  else if (sNum === 11) { deck.notes.healthyHighlightMob = v1.trim(); deck.notes.healthyHighlightFix = v2.trim(); deck.notes.healthyAction = v3.trim(); }
+  else if (sNum === 9) { deck.notes.fmcHighlight = v1; deck.notes.fmcAction = v2; }
+  else if (sNum === 10) { deck.notes.churnHighlightMob = v1; deck.notes.churnHighlightFix = v2; deck.notes.churnAction = v3; }
+  else if (sNum === 11) { deck.notes.healthyHighlightMob = v1; deck.notes.healthyHighlightFix = v2; deck.notes.healthyAction = v3; }
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(() => renderSlide(), 140);
+}
 
+function runAutoAnalyzeCurrentSlide() {
+  const sNum = Number(document.getElementById("neSlide").value);
+  const ctx = getPeriodCtx();
+  const gen = generateAutoSlideNotes(ctx, deckRecords);
+  const rec = getOrCreateDeckEntry(ctx);
+  const n = rec.deck.notes;
+  if (sNum === 4) { n.kpiHighlight = gen.kpiHighlight; n.kpiAction = gen.kpiAction; }
+  else if (sNum === 5) { n.serviceHighlight = gen.serviceHighlight; n.serviceAction = gen.serviceAction; }
+  else if (sNum === 6) { n.tnpsAction = gen.tnpsAction; }
+  else if (sNum === 8) { n.haloHighlight = gen.haloHighlight; n.haloActions = gen.haloActions; }
+  else if (sNum === 9) { n.fmcHighlight = gen.fmcHighlight; n.fmcAction = gen.fmcAction; }
+  else if (sNum === 10) { n.churnHighlightMob = gen.churnHighlightMob; n.churnHighlightFix = gen.churnHighlightFix; n.churnAction = gen.churnAction; }
+  else if (sNum === 11) { n.healthyHighlightMob = gen.healthyHighlightMob; n.healthyHighlightFix = gen.healthyHighlightFix; n.healthyAction = gen.healthyAction; }
+  renderNoteEditorFields();
+  renderSlide();
+  showToast("Slide " + sNum + " dianalisa otomatis dari data grafik! Edit bebas lalu klik Simpan.");
+}
+
+function runAutoAnalyzeAllSlides() {
+  const ctx = getPeriodCtx();
+  const gen = generateAutoSlideNotes(ctx, deckRecords);
+  const rec = getOrCreateDeckEntry(ctx);
+  rec.deck.notes = Object.assign({}, rec.deck.notes || {}, gen);
+  renderNoteEditorFields();
+  renderSlide();
+  showToast("Semua catatan Slide 4, 5, 6, 8, 9, 10, 11 dianalisa otomatis dari grafik! Klik Simpan ke Sheet.");
+}
+
+async function saveNoteEditor() {
+  liveApplyNote();
+  const ctx = getPeriodCtx();
+  const rec = getOrCreateDeckEntry(ctx);
   const btn = document.getElementById("btnSaveNoteModal");
   btn.disabled = true;
-  btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Menyimpan...`;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
   try {
-    const res = await apiPost({ action: "simpanKpiDeck", tahun: ctx.tahun, bulan: ctx.bulan, deck: deck });
+    const res = await apiPost({ action: "simpanKpiDeck", tahun: ctx.tahun, bulan: ctx.bulan, deck: rec.deck });
     if (!res.success) throw new Error(res.error || "Gagal simpan catatan");
-    const idx = deckRecords.findIndex(r => r.periodeKey === ctx.key);
-    if (idx >= 0) deckRecords[idx].deck = deck;
-    else deckRecords.push({ periodeKey: ctx.key, tahun: ctx.tahun, bulan: ctx.bulan, deck: deck });
-    closeNoteEditor();
     renderSlide();
-    showToast("Highlight & Action Plan Slide " + sNum + " tersimpan di Sheet!");
+    showToast("Catatan slide periode " + ctx.months[2].labelTitle + " " + ctx.tahun + " tersimpan di Sheet!");
   } catch (err) {
     showToast("Gagal simpan: " + err.message, "error");
   } finally {
     btn.disabled = false;
-    btn.innerHTML = `<i class="fas fa-floppy-disk"></i> Simpan ke Sheet`;
+    btn.innerHTML = '<i class="fas fa-floppy-disk"></i> Simpan ke Sheet';
   }
 }
 
 async function bootAll() {
   initSelectors();
   fitStage();
+  renderSlide();
   window.addEventListener("resize", fitStage);
+  if (typeof ResizeObserver !== "undefined") {
+    const sw = document.getElementById("stageWrap");
+    if (sw) new ResizeObserver(() => fitStage()).observe(sw);
+  }
   try {
     const [resDeck, resInter, resBest, resRekap] = await Promise.all([
       apiGet({ action: "ambilKpiDeck" }).catch(() => ({ success: false })),
@@ -1482,7 +1674,10 @@ async function bootAll() {
       ...bestCsRecords.map(r => ({ t: r.tahun, b: r.bulan, k: r.periodeKey }))
     ].filter(x => x.t && x.b).sort((a, b) => a.k.localeCompare(b.k));
     if (allKeys.length) {
-      const last = allKeys[allKeys.length - 1];
+      const filledDeck = deckRecords
+        .filter(r => r.deck && r.deck.kpi && Object.values(r.deck.kpi).some(x => x && x.actual !== "" && x.actual != null))
+        .sort((a, b) => String(a.periodeKey || "").localeCompare(String(b.periodeKey || "")));
+      const last = filledDeck.length ? { t: filledDeck[filledDeck.length - 1].tahun, b: filledDeck[filledDeck.length - 1].bulan } : allKeys[allKeys.length - 1];
       document.getElementById("selTahun").value = last.t;
       document.getElementById("selBulan").value = last.b;
     }
