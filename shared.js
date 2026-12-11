@@ -1,4 +1,5 @@
 const BESTCS_API_URL = "https://script.google.com/macros/s/AKfycbwlfr073aB7XYBCHQlfeE7UTk_2kQzshz2M9oLQfPTdiKU-gGMSz8gyNWmNfYdKSWf3/exec";
+const TNPS_API_URL   = "https://script.google.com/macros/s/AKfycbz_DmLDo66qcm9rA_AoBbAgFU5dl9WyUKAFpXppy-VD7H9YOVUiVPz7bH4WFMykUC35Zw/exec";
 
 const BULAN_ID = [
   "", "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -845,3 +846,245 @@ function generateAutoSlideNotes(ctx, deckRecords) {
     healthyHighlightMob, healthyHighlightFix, healthyAction
   };
 }
+
+/* ==================== LIVE TNPS ENGINE (DATA_TNPS & DATA_TNPS_FIX) ==================== */
+function getTnpsApiUrl() {
+  try {
+    const ov = localStorage.getItem("tnps_api_url_override");
+    if (ov && /^https:\/\/script\.google\.com\/macros\/s\//.test(ov.trim())) return ov.trim();
+  } catch (e) {}
+  return TNPS_API_URL;
+}
+
+async function fetchTnpsAllData() {
+  const url = getTnpsApiUrl();
+  if (!url) return { mobile: [], fix: [] };
+  const fetchOne = async action => {
+    try {
+      const res = await fetch(url + "?action=" + encodeURIComponent(action), { method: "GET", redirect: "follow" });
+      const txt = await res.text();
+      const j = JSON.parse(txt);
+      return (j && j.success && Array.isArray(j.data)) ? j.data : [];
+    } catch (e) {
+      return [];
+    }
+  };
+  const [mobile, fix] = await Promise.all([
+    fetchOne("ambilDataTNPS"),
+    fetchOne("ambilDataTNPSFix")
+  ]);
+  return { mobile, fix };
+}
+
+function parseTnpsYearMonth(row) {
+  if (!row) return null;
+  if (row.year && row.monthNum) {
+    const y = parseInt(row.year, 10), m = parseInt(row.monthNum, 10);
+    if (y >= 2020 && m >= 1 && m <= 12) return { tahun: y, bulan: m };
+  }
+  const s = String(row.survey_date || row.tanggal || "").trim();
+  if (!s) return null;
+  // Format "20261116 16:22:11" or "20261116"
+  let m1 = s.match(/^(\d{4})(\d{2})(\d{2})/);
+  if (m1) return { tahun: parseInt(m1[1], 10), bulan: parseInt(m1[2], 10) };
+  // Format "2026-11-16" or "2026/11/16"
+  let m2 = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+  if (m2) return { tahun: parseInt(m2[1], 10), bulan: parseInt(m2[2], 10) };
+  // Format "16-11-2026" or "16/11/2026"
+  let m3 = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+  if (m3) return { tahun: parseInt(m3[3], 10), bulan: parseInt(m3[2], 10) };
+  return null;
+}
+
+function classifyTnpsRow(row) {
+  const candidates = [row.q1_ans, row.q2_ans, row.q3_ans, row.q4_ans, row.q5_ans, row.skor_hitung];
+  let score = null;
+  for (let i = 0; i < candidates.length; i++) {
+    const raw = candidates[i];
+    if (raw === "" || raw === null || raw === undefined) continue;
+    const n = Number(String(raw).trim());
+    if (!isNaN(n) && n >= 0 && n <= 10) { score = n; break; }
+  }
+  let bucket = "unknown";
+  if (score !== null) {
+    if (score >= 9) bucket = "promoter";
+    else if (score >= 7) bucket = "passive";
+    else bucket = "detractor";
+  }
+  const rawQ6 = String(row.q6_ans || "").trim();
+  let topic = "", subTopic = "", comment = "";
+  if (rawQ6) {
+    if (rawQ6.includes("~")) {
+      const parts = rawQ6.split("~").map(p => p.trim());
+      topic = parts[0] || "";
+      subTopic = parts[1] || "";
+      comment = parts.slice(2).join(" - ").trim();
+    } else {
+      comment = rawQ6;
+    }
+  }
+  const cleanedComment = comment.replace(/\s+/g, " ").trim();
+  const isMeaningful = cleanedComment.length >= 4 && !/^[-._]+$/.test(cleanedComment);
+  return {
+    score,
+    bucket,
+    topic,
+    subTopic,
+    comment: cleanedComment,
+    isMeaningful,
+    surveyDate: String(row.survey_date || "").trim()
+  };
+}
+
+function isDefaultTnpsPlaceholder(arr, kind) {
+  if (!Array.isArray(arr) || !arr.length) return true;
+  const joined = arr.map(s => String(s || "").trim()).filter(Boolean);
+  if (!joined.length) return true;
+  if (joined.length === 1) {
+    if (kind === "mobile" && /CS sangat ramah dan membantu dengan baik/i.test(joined[0])) return true;
+    if (kind === "fix" && /Konsisten mengedukasi paket & tarif dengan jelas kepada pelanggan IndiHome/i.test(joined[0])) return true;
+  }
+  return false;
+}
+
+function summarizeTnpsForPeriod(rows, tahun, bulan, maxNotes) {
+  const limit = maxNotes || 3;
+  const list = Array.isArray(rows) ? rows : [];
+  const y = Number(tahun), m = Number(bulan);
+  const filtered = list.filter(r => {
+    const ym = parseTnpsYearMonth(r);
+    return ym && ym.tahun === y && ym.bulan === m;
+  });
+
+  let promoter = 0, passive = 0, detractor = 0, validTotal = 0;
+  const detractorItems = [], passiveItems = [], promoterItems = [];
+
+  filtered.forEach(r => {
+    const c = classifyTnpsRow(r);
+    if (c.bucket === "promoter") { promoter++; validTotal++; }
+    else if (c.bucket === "passive") { passive++; validTotal++; }
+    else if (c.bucket === "detractor") { detractor++; validTotal++; }
+    if (c.isMeaningful) {
+      if (c.bucket === "detractor") detractorItems.push(c);
+      else if (c.bucket === "passive") passiveItems.push(c);
+      else promoterItems.push(c);
+    }
+  });
+
+  const tnpsScore = validTotal > 0 ? Number((((promoter - detractor) / validTotal) * 100).toFixed(2)) : null;
+  const pctProm = validTotal > 0 ? Math.round((promoter / validTotal) * 100) : 0;
+  const pctPass = validTotal > 0 ? Math.round((passive / validTotal) * 100) : 0;
+  const pctDetr = validTotal > 0 ? Math.round((detractor / validTotal) * 100) : 0;
+
+  // Format quote cleanly & concisely
+  const formatQuote = (item, prefixTag) => {
+    let txt = item.comment;
+    if (txt.length > 98) txt = txt.slice(0, 95).trim() + "...";
+    // Add short topic context only when non-standard (e.g. Program Promo / Kualitas Jaringan / Produk)
+    const isGenericTopic = !item.topic || /pelayanan pelanggan|customer service/i.test(item.topic);
+    const body = (!isGenericTopic && item.subTopic)
+      ? `${item.subTopic}: ${txt}`
+      : txt;
+    return prefixTag ? `${prefixTag} ${body}` : body;
+  };
+
+  // Deduplicate similar generic praise (e.g. multiple "cs sangat ramah sekali")
+  const normalizeFingerprint = txt => {
+    const t = String(txt || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+    if (/^(cs|petugas|pelayanan|pelayana|kakak|mbak)?\s*(nya\s*)?(sangat+\s*)?(ramah+|baik|bagus|sopan)(\s*(banget|sekali+|dan|baik|ramah+|bagus|sopan|pelayanannya|sekalii+))*$/.test(t)) {
+      return "__GENERIC_RAMAH__";
+    }
+    return t.slice(0, 28);
+  };
+
+  const highlights = [];
+  const usedFp = new Set();
+  const pushUnique = (item, tag) => {
+    if (highlights.length >= limit) return;
+    const fp = normalizeFingerprint(item.comment);
+    if (usedFp.has(fp)) return;
+    usedFp.add(fp);
+    highlights.push(formatQuote(item, tag));
+  };
+
+  // Priority 1: Detractor comments (always show first!)
+  detractorItems.sort((a, b) => b.comment.length - a.comment.length).forEach(it => pushUnique(it, "[Detractor]"));
+  // Priority 2: Passive comments
+  passiveItems.sort((a, b) => b.comment.length - a.comment.length).forEach(it => pushUnique(it, "[Passive]"));
+  // Priority 3: Varied & informative Promoter comments (non-generic topic / detailed comment first)
+  const scoredPromoters = promoterItems.slice().sort((a, b) => {
+    const scoreItem = it => {
+      let s = 0;
+      const isNonGenericTopic = it.topic && !/pelayanan pelanggan|customer service/i.test(it.topic);
+      if (isNonGenericTopic) s += 30;
+      const len = it.comment.length;
+      if (len >= 22 && len <= 95) s += 20;
+      else if (len > 12) s += 10;
+      if (/jelas|solutif|promo|mudah|bintang|mantap|membantu|cepat|arahan/i.test(it.comment)) s += 15;
+      if (normalizeFingerprint(it.comment) === "__GENERIC_RAMAH__") s -= 12;
+      return s;
+    };
+    return scoreItem(b) - scoreItem(a);
+  });
+  scoredPromoters.forEach(it => pushUnique(it, ""));
+  // Fallback if still fewer than limit (e.g. all were generic ramah)
+  if (highlights.length < limit) {
+    promoterItems.forEach(it => {
+      if (highlights.length >= limit) return;
+      const q = formatQuote(it, "");
+      if (!highlights.includes(q)) highlights.push(q);
+    });
+  }
+
+  return {
+    total: validTotal,
+    rawCount: filtered.length,
+    promoter,
+    passive,
+    detractor,
+    pctProm,
+    pctPass,
+    pctDetr,
+    tnpsScore,
+    commentCount: detractorItems.length + passiveItems.length + promoterItems.length,
+    highlights
+  };
+}
+
+function findTeamMemberByName(teamList, nama) {
+  const list = Array.isArray(teamList) ? teamList : [];
+  const raw = String(nama || "").trim().toUpperCase();
+  if (!raw || !list.length) return null;
+  const norm = s => String(s || "").trim().toUpperCase().replace(/[^A-Z0-9\s]/g, " ").replace(/\s+/g, " ");
+  const squeeze = s => norm(s).replace(/([A-Z])\1+/g, "$1"); // MUHAMMAD -> MUHAMAD
+
+  const qNorm = norm(raw);
+  const qSq = squeeze(raw);
+
+  // 1. Exact or squeezed match
+  let found = list.find(t => norm(t.nama) === qNorm || squeeze(t.nama) === qSq);
+  if (found) return found;
+
+  // 2. ShortName match
+  const qTokens = qSq.split(" ").filter(Boolean);
+  found = list.find(t => {
+    const sn = squeeze(t.shortName);
+    return sn && (qSq === sn || qTokens.includes(sn));
+  });
+  if (found) return found;
+
+  // 3. Best token overlap (handles middle/last name or spelling variants like MUHAMMAD ARI RAFLI <-> MUHAMAD ARI RAFLI)
+  let best = null, bestScore = 0;
+  list.forEach(t => {
+    const tTokens = squeeze(t.nama).split(" ").filter(Boolean);
+    if (!tTokens.length) return;
+    const shared = qTokens.filter(w => tTokens.includes(w));
+    const score = shared.length / Math.max(qTokens.length, tTokens.length);
+    if (shared.length >= 2 || (shared.length === 1 && shared[0].length >= 4 && score >= 0.45)) {
+      if (score > bestScore) { bestScore = score; best = t; }
+    }
+  });
+  return best;
+}
+
+
