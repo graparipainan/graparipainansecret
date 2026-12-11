@@ -56,8 +56,12 @@
   .row-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; }
   .field label { display:block; font-size:11.5px; font-weight:800; color:#334155; margin-bottom:5px; }
   .field textarea, .field input { width:100%; }
-  .team-card { border:1px solid var(--line); border-radius:12px; padding:12px; background:#f8fafc; display:grid; grid-template-columns:72px 1fr; gap:12px; align-items:center; }
-  .avatar-box { width:72px; height:72px; border-radius:50%; background:linear-gradient(135deg,#e11d48,#f97316); color:#fff; display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:900; overflow:hidden; border:3px solid #fff; box-shadow:0 4px 10px rgba(0,0,0,.12); }
+  .team-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(380px, 1fr)); gap:14px; }
+  @media (max-width:520px) { .team-grid { grid-template-columns:1fr; } }
+  .team-card { border:1px solid var(--line); border-radius:14px; padding:14px; background:#f8fafc; display:grid; grid-template-columns:80px minmax(0, 1fr); gap:14px; align-items:start; overflow:hidden; }
+  .team-card input, .team-card select { width:100%; min-width:0; }
+  .avatar-col { display:flex; flex-direction:column; align-items:center; gap:7px; }
+  .avatar-box { width:76px; height:76px; border-radius:50%; background:linear-gradient(135deg,#e11d48,#f97316); color:#fff; display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:900; overflow:hidden; border:3px solid #fff; box-shadow:0 4px 10px rgba(0,0,0,.12); flex-shrink:0; }
   .avatar-box img { width:100%; height:100%; object-fit:cover; }
   .badge-ok { display:inline-block; padding:2px 8px; border-radius:999px; background:#dcfce7; color:#15803d; font-weight:800; font-size:11px; }
   .badge-no { display:inline-block; padding:2px 8px; border-radius:999px; background:#fee2e2; color:#b91c1c; font-weight:800; font-size:11px; }
@@ -358,7 +362,7 @@
       </div>
     </div>
     <p style="font-size:12px;color:#64748b;margin-bottom:12px;">Foto boleh diisi URL gambar langsung atau pilih file foto dari HP/Laptop (otomatis dikompres kecil agar muat di Google Sheet).</p>
-    <div class="row-grid" id="teamGrid"></div>
+    <div class="team-grid" id="teamGrid"></div>
   </div>
 </div>
 
@@ -911,10 +915,15 @@ function renderTeamGrid() {
   el.innerHTML = teamList.map((t, i) => {
     const init = (t.nama || "?").split(/\s+/).map(w => w[0] || "").join("").slice(0, 2).toUpperCase();
     return `<div class="team-card">
-      <div class="avatar-box">${t.foto ? `<img src="${escHtmlSafe(t.foto)}" alt="">` : init}</div>
-      <div style="display:grid;gap:6px;">
+      <div class="avatar-col">
+        <div class="avatar-box" id="tAva_${i}">${t.foto ? `<img src="${escHtmlSafe(t.foto)}" alt="">` : init}</div>
+        <label class="btn btn-dark" style="padding:5px 8px;font-size:10.5px;cursor:pointer;width:100%;justify-content:center;" title="Upload foto &amp; kompres otomatis">
+          <i class="fas fa-camera"></i> Foto<input type="file" accept="image/*" style="display:none" onchange="uploadTeamPhoto(${i},this)">
+        </label>
+      </div>
+      <div style="display:grid;gap:7px;min-width:0;">
         <input type="text" placeholder="Nama Lengkap" value="${escHtmlSafe(t.nama)}" oninput="teamList[${i}].nama=this.value">
-        <div style="display:grid;grid-template-columns:1fr 90px;gap:6px;">
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) 86px;gap:6px;">
           <input type="text" placeholder="Jabatan" value="${escHtmlSafe(t.jabatan)}" oninput="teamList[${i}].jabatan=this.value">
           <select onchange="teamList[${i}].level=this.value">
             <option value="spv" ${t.level==='spv'?'selected':''}>SPV</option>
@@ -922,12 +931,10 @@ function renderTeamGrid() {
             <option value="csr" ${t.level==='csr'?'selected':''}>CSR</option>
           </select>
         </div>
-        <div style="display:flex;gap:6px;align-items:center;">
-          <input type="text" placeholder="URL Foto (opsional)" value="${escHtmlSafe(t.foto || '')}" oninput="teamList[${i}].foto=this.value;renderTeamGrid()" style="flex:1;font-size:11.5px;">
-          <label class="btn btn-soft" style="padding:5px 8px;font-size:11px;cursor:pointer;" title="Upload foto & kompres otomatis">
-            <i class="fas fa-camera"></i><input type="file" accept="image/*" style="display:none" onchange="uploadTeamPhoto(${i},this)">
-          </label>
-          <button class="btn btn-danger" style="padding:5px 8px;font-size:11px;" onclick="teamList.splice(${i},1);renderTeamGrid()"><i class="fas fa-trash"></i></button>
+        <div style="display:flex;gap:6px;align-items:center;min-width:0;">
+          <input type="text" placeholder="Atau tempel URL Foto (opsional)" value="${escHtmlSafe(t.foto || '')}" onchange="teamList[${i}].foto=this.value.trim();renderTeamGrid()" style="flex:1;min-width:0;font-size:11.5px;">
+          ${t.foto ? `<button class="btn btn-soft" style="padding:6px 8px;font-size:11px;flex-shrink:0;" title="Hapus foto saja" onclick="teamList[${i}].foto='';renderTeamGrid()"><i class="fas fa-image"></i>×</button>` : ""}
+          <button class="btn btn-danger" style="padding:6px 9px;font-size:11px;flex-shrink:0;" title="Hapus anggota" onclick="teamList.splice(${i},1);renderTeamGrid()"><i class="fas fa-trash"></i></button>
         </div>
       </div>
     </div>`;
