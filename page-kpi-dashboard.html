@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Performance Dashboard — GraPARI Painan</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<style>
+  :root { --red:#e11d48; --brick:#be3b36; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#f1f5f9; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--ink); padding:18px 20px 44px; }
+  .top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+  .top h2 { font-size:20px; font-weight:900; letter-spacing:-.02em; display:flex; align-items:center; gap:9px; }
+  .top p { font-size:12.5px; color:var(--muted); margin-top:2px; }
+  .controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  select { font-family:'Inter',sans-serif; border:1px solid #cbd5e1; border-radius:9px; padding:8px 11px; font-size:13px; font-weight:700; background:#fff; color:var(--ink); }
+  .btn { border:none; border-radius:9px; padding:8.5px 13px; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:7px; }
+  .btn-red { background:linear-gradient(135deg,#e11d48,#b91c1c); color:#fff; }
+  .btn-dark { background:#0f172a; color:#fff; }
+  .btn-soft { background:#fff; color:#334155; border:1px solid #cbd5e1; }
+  .tab-bar { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px; }
+  .tbtn { border:1px solid var(--line); background:#fff; color:#475569; padding:8.5px 14px; border-radius:10px; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:7px; }
+  .tbtn.active { background:#e11d48; color:#fff; border-color:#e11d48; box-shadow:0 4px 12px rgba(225,29,72,.26); }
+  .range-pill { display:inline-flex; align-items:center; gap:8px; background:#fff; border:1px solid #e2e8f0; border-radius:999px; padding:5px 12px; font-size:11.5px; font-weight:800; color:#111827; margin-bottom:14px; }
+  .range-line { width:64px; height:6px; border-radius:999px; background:linear-gradient(90deg,#7c3aed,#a855f7); display:inline-block; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:15px; padding:16px 18px; margin-bottom:16px; box-shadow:0 2px 10px rgba(15,23,42,.04); }
+  .card-hd { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; padding-bottom:8px; border-bottom:2px solid #f1f5f9; }
+  .card-hd h3 { font-size:14.5px; font-weight:900; color:#111827; text-transform:uppercase; letter-spacing:.01em; display:flex; align-items:center; gap:8px; }
+  .tgt-badge { font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px; background:#fef2f2; color:#be3b36; border:1px solid #fecaca; }
+  .grid-2 { display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:16px; }
+  .grid-3 { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:14px; }
+  .gauge-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(145px, 1fr)); gap:12px; }
+  .gauge-card { border:1px solid #e2e8f0; border-radius:12px; padding:12px 8px; text-align:center; background:#fff; transition:.15s; }
+  .gauge-card:hover { transform:translateY(-2px); box-shadow:0 6px 16px rgba(15,23,42,.07); }
+  .gauge-lbl { font-size:11.5px; font-weight:800; color:#111827; margin-top:7px; line-height:1.25; }
+  .gauge-tgt { font-size:10.5px; font-weight:700; color:#be3b36; margin-top:2px; }
+  .chart-split { display:grid; grid-template-columns:1fr 112px; gap:12px; align-items:center; }
+  .chart-box { position:relative; height:210px; }
+  .chart-box-sm { position:relative; height:175px; }
+  .gauge-side { text-align:center; padding:8px 4px; background:#f8fafc; border-radius:12px; border:1px solid #e2e8f0; }
+  .note-box { background:#fef2f2; border-left:4px solid #dc2626; border-radius:0 10px 10px 0; padding:11px 14px; font-size:12.5px; color:#1e293b; line-height:1.55; margin-top:12px; }
+  .action-box { background:#f8fafc; border-left:4px solid #0f172a; border-radius:0 10px 10px 0; padding:11px 14px; font-size:12.5px; color:#1e293b; line-height:1.55; margin-top:8px; }
+  .verbatim-list { list-style:none; display:flex; flex-direction:column; gap:7px; }
+  .verbatim-list li { background:#fef9c3; border:1px solid #fde047; border-radius:9px; padding:8px 11px; font-size:12px; color:#1e293b; line-height:1.45; }
+  .verbatim-list.fix li { background:#fff1f2; border-color:#fecdd3; }
+  .org-wrap { display:flex; flex-direction:column; align-items:center; gap:20px; padding:12px 0; }
+  .org-row { display:flex; flex-wrap:wrap; justify-content:center; gap:18px; width:100%; }
+  .member-card { background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:18px 16px; width:215px; text-align:center; box-shadow:0 6px 20px rgba(15,23,42,.06); position:relative; overflow:hidden; }
+  .member-card::before { content:""; position:absolute; top:0; left:0; right:0; height:5px; background:linear-gradient(90deg,#e11d48,#f97316); }
+  .member-card.lead::before { background:linear-gradient(90deg,#0f172a,#dc2626); }
+  .member-avatar { width:84px; height:84px; border-radius:50%; margin:0 auto 10px; background:linear-gradient(135deg,#e11d48,#be123c); color:#fff; display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:900; overflow:hidden; border:4px solid #fee2e2; }
+  .member-avatar img { width:100%; height:100%; object-fit:cover; }
+  .member-name { font-size:14px; font-weight:900; color:#0f172a; }
+  .member-role { font-size:11.5px; font-weight:700; color:#dc2626; margin-top:3px; }
+  table.trend { width:100%; border-collapse:collapse; font-size:12.5px; }
+  table.trend th { background:#dc2626; color:#fff; padding:8px 10px; text-align:left; font-weight:800; }
+  table.trend td { padding:7px 10px; border-bottom:1px solid #e2e8f0; }
+  table.trend tr:nth-child(even) td { background:#f8fafc; }
+  .legend-inline { display:flex; align-items:center; gap:14px; font-size:11.5px; font-weight:700; color:#334155; }
+  .dot-b { width:10px; height:10px; border-radius:50%; background:#111111; display:inline-block; margin-right:4px; }
+  .dot-r { width:10px; height:10px; border-radius:50%; background:#be3b36; display:inline-block; margin-right:4px; }
+  .dot-c { width:10px; height:10px; border-radius:50%; background:#00B4F0; display:inline-block; margin-right:4px; }
+  .empty-box { text-align:center; padding:34px 16px; color:#64748b; }
+  @media (max-width:640px) { .chart-split { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="top">
+  <div>
+    <h2 id="pageHeading"><i class="fas fa-gauge-high" style="color:#dc2626"></i> KPI Performance — GraPARI Painan</h2>
+    <p id="pageSub">Menampilkan tren 3 bulan terakhir dengan gaya grafik &amp; gauge identik PPTX Review Performance.</p>
+  </div>
+  <div class="controls">
+    <select id="selTahun" onchange="renderCurrentView()"></select>
+    <select id="selBulan" onchange="renderCurrentView()"></select>
+    <button class="btn btn-soft" onclick="goPage('page-input-kpi.html')"><i class="fas fa-pen-to-square"></i> Input KPI</button>
+    <button class="btn btn-red" onclick="goPage('page-presentasi.html')"><i class="fas fa-display"></i> Mode Slideshow</button>
+  </div>
+</div>
+
+<div class="tab-bar">
+  <button class="tbtn" data-tab="team" onclick="setTab('team')"><i class="fas fa-users"></i> Team Profile</button>
+  <button class="tbtn" data-tab="kpi" onclick="setTab('kpi')"><i class="fas fa-gauge-high"></i> KPI Performance</button>
+  <button class="tbtn" data-tab="service" onclick="setTab('service')"><i class="fas fa-headset"></i> Service Performance</button>
+  <button class="tbtn" data-tab="sales" onclick="setTab('sales')"><i class="fas fa-arrow-trend-up"></i> Sales Performance</button>
+</div>
+
+<div id="rangeStrip"></div>
+<div id="contentRoot">
+  <div class="card empty-box"><i class="fas fa-spinner fa-spin fa-2x"></i><p style="margin-top:10px;">Memuat data dari Google Sheet...</p></div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+let allRecords = [];
+let teamProfile = JSON.parse(JSON.stringify(DEFAULT_TEAM_PROFILE));
+let activeTab = "kpi";
+let activeCharts = [];
+
+function destroyCharts() {
+  activeCharts.forEach(c => { try { c.destroy(); } catch (e) {} });
+  activeCharts = [];
+}
+
+function goPage(p) {
+  try { window.parent.postMessage({ type: "NAVIGATE_PAGE", page: p }, "*"); } catch (e) { window.location.href = p; }
+}
+
+function initSelectors() {
+  const now = new Date();
+  const ySel = document.getElementById("selTahun");
+  const mSel = document.getElementById("selBulan");
+  const curY = now.getFullYear();
+  for (let y = curY - 2; y <= curY + 1; y++) {
+    const o = document.createElement("option"); o.value = y; o.textContent = "Tahun " + y;
+    if (y === curY) o.selected = true;
+    ySel.appendChild(o);
+  }
+  for (let m = 1; m <= 12; m++) {
+    const o = document.createElement("option"); o.value = m; o.textContent = BULAN_ID[m];
+    if (m === now.getMonth() + 1) o.selected = true;
+    mSel.appendChild(o);
+  }
+}
+
+function setTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll(".tbtn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  const titles = {
+    team:    ["fa-users",          "Team Profile — GraPARI Painan",         "Struktur organisasi & tim GraPARI Painan (Slide 2)."],
+    kpi:     ["fa-gauge-high",     "KPI Performance — GraPARI Painan",      "Executive Scorecard 18 KPI & perbandingan 3 bulan terakhir (Slide 4)."],
+    service: ["fa-headset",        "Service Performance — 3 Bulan Terakhir","Waiting Time, FCR, SLA, TNPS Mobile/Fixed, Reduce Detractor & Shifting (Slides 5–7)."],
+    sales:   ["fa-arrow-trend-up", "Sales Performance — 3 Bulan Terakhir",  "Acquisition Mobile Halo, FMC IndiHome/Orbit, Churn Prevention & Healthy Acq (Slides 8–11)."]
+  };
+  const t = titles[tab] || titles.kpi;
+  document.getElementById("pageHeading").innerHTML = `<i class="fas ${t[0]}" style="color:#dc2626"></i> ${t[1]}`;
+  document.getElementById("pageSub").textContent = t[2];
+  renderCurrentView();
+}
+
+function getDeckFor(key) {
+  const f = allRecords.find(r => r.periodeKey === key);
+  return f ? f.deck : null;
+}
+
+function get3MonthSeries(months, kpiKey, defTarget) {
+  const actuals = months.map(m => {
+    const d = getDeckFor(m.periodeKey);
+    const v = d && d.kpi && d.kpi[kpiKey] ? d.kpi[kpiKey].actual : "";
+    return v === "" || v == null ? null : Number(v);
+  });
+  const targets = months.map(m => {
+    const d = getDeckFor(m.periodeKey);
+    const v = d && d.kpi && d.kpi[kpiKey] ? d.kpi[kpiKey].target : defTarget;
+    return v === "" || v == null ? defTarget : Number(v);
+  });
+  return { actuals, targets };
+}
+
+function renderCurrentView() {
+  destroyCharts();
+  const y = Number(document.getElementById("selTahun").value);
+  const m = Number(document.getElementById("selBulan").value);
+  const months = getLast3Months(y, m);
+  const labels = months.map(x => x.label);
+  const curDeck = getDeckFor(months[2].periodeKey) || makeDefaultDeckMonth();
+  const hasAny = months.some(x => !!getDeckFor(x.periodeKey));
+
+  const strip = document.getElementById("rangeStrip");
+  if (activeTab === "team") {
+    strip.innerHTML = "";
+  } else {
+    strip.innerHTML = `<div class="range-pill">
+      <span>${months[0].label} ${months[0].tahun}</span>
+      <span class="range-line"></span>
+      <span>${months[2].label} ${months[2].tahun}</span>
+      <span style="color:#64748b;font-weight:600;margin-left:6px;">(3 Bulan Terakhir)</span>
+      ${!hasAny ? `<span style="color:#dc2626;margin-left:6px;">• Belum ada data — isi di menu Input KPI GraPARI</span>` : ""}
+    </div>`;
+  }
+
+  const root = document.getElementById("contentRoot");
+  if (activeTab === "team") renderTeamTab(root);
+  else if (activeTab === "kpi") renderKpiTab(root, months, labels, curDeck);
+  else if (activeTab === "service") renderServiceTab(root, months, labels, curDeck);
+  else if (activeTab === "sales") renderSalesTab(root, months, labels, curDeck);
+}
+
+function renderTeamTab(root) {
+  const spvs = teamProfile.filter(x => x.level === "spv");
+  const tls  = teamProfile.filter(x => x.level === "tl");
+  const csrs = teamProfile.filter(x => x.level !== "spv" && x.level !== "tl");
+  const cardHtml = (m, isLead) => {
+    const init = (m.nama || "?").split(/\s+/).map(w => w[0] || "").join("").slice(0, 2).toUpperCase();
+    return `<div class="member-card ${isLead ? 'lead' : ''}">
+      <div class="member-avatar">${m.foto ? `<img src="${escHtmlSafe(m.foto)}" alt="">` : init}</div>
+      <div class="member-name">${escHtmlSafe(m.nama)}</div>
+      <div class="member-role">${escHtmlSafe(m.jabatan)}</div>
+    </div>`;
+  };
+  root.innerHTML = `<div class="card">
+    <div class="card-hd">
+      <h3><i class="fas fa-sitemap" style="color:#dc2626"></i> TEAM PROFILE — GRAPARI PAINAN</h3>
+      <button class="btn btn-soft" style="padding:6px 11px;font-size:12px;" onclick="goPage('page-input-kpi.html')"><i class="fas fa-pen"></i> Edit Team &amp; Foto</button>
+    </div>
+    <div class="org-wrap">
+      ${spvs.length ? `<div class="org-row">${spvs.map(x => cardHtml(x, true)).join("")}</div>` : ""}
+      ${tls.length  ? `<div class="org-row">${tls.map(x => cardHtml(x, true)).join("")}</div>` : ""}
+      ${csrs.length ? `<div class="org-row">${csrs.map(x => cardHtml(x, false)).join("")}</div>` : ""}
+    </div>
+  </div>`;
+}
+
+function renderKpiTab(root, months, labels, curDeck) {
+  const gaugesHtml = KPI_DECK_ITEMS.map(item => {
+    const v = curDeck.kpi && curDeck.kpi[item.key] ? curDeck.kpi[item.key] : { actual: "", target: item.defaultTarget };
+    return `<div class="gauge-card">
+      ${renderGaugeSvg(v.actual, v.target, 78)}
+      <div class="gauge-lbl">${escHtmlSafe(item.label)}</div>
+      <div class="gauge-tgt">Target ${fmtNumClean(v.target, 0)}%</div>
+    </div>`;
+  }).join("");
+
+  const trendRows = KPI_DECK_ITEMS.map(item => {
+    const s = get3MonthSeries(months, item.key, item.defaultTarget);
+    const cur = s.actuals[2];
+    const tgt = s.targets[2];
+    const ok = cur !== null && cur >= tgt;
+    return `<tr>
+      <td><b>${escHtmlSafe(item.label)}</b></td>
+      <td style="text-align:center;color:#be3b36;font-weight:700;">${fmtNumClean(tgt, 0)}%</td>
+      <td style="text-align:center;">${s.actuals[0] == null ? '-' : fmtNumClean(s.actuals[0], 2) + '%'}</td>
+      <td style="text-align:center;">${s.actuals[1] == null ? '-' : fmtNumClean(s.actuals[1], 2) + '%'}</td>
+      <td style="text-align:center;font-weight:800;color:${cur==null?'#64748b':(ok?'#15803d':'#dc2626')};">${cur == null ? '-' : fmtNumClean(cur, 2) + '%'}</td>
+    </tr>`;
+  }).join("");
+
+  const n = curDeck.notes || {};
+  root.innerHTML = `
+    <div class="card">
+      <div class="card-hd">
+        <h3><i class="fas fa-award" style="color:#dc2626"></i> KPI PERFORMANCE SCORECARD — ${months[2].label} ${months[2].tahun}</h3>
+        <span class="tgt-badge">18 Parameter KPI</span>
+      </div>
+      <div class="gauge-grid">${gaugesHtml}</div>
+      ${n.kpiHighlight ? `<div class="note-box"><b>HIGHLIGHT:</b> ${escHtmlSafe(n.kpiHighlight)}</div>` : ""}
+      ${n.kpiAction ? `<div class="action-box"><b>ACTION PLAN:</b> ${escHtmlSafe(n.kpiAction)}</div>` : ""}
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-hd"><h3><i class="fas fa-chart-column" style="color:#be3b36"></i> VISIT GRAPARI (3 BULAN TERAKHIR)</h3></div>
+        <div class="chart-box"><canvas id="cVisit3M"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><h3><i class="fas fa-table" style="color:#dc2626"></i> TABEL PERBANDINGAN 3 BULAN</h3></div>
+        <div style="max-height:240px;overflow-y:auto;">
+          <table class="trend">
+            <thead><tr><th>KPI</th><th style="text-align:center;">Target</th><th style="text-align:center;">${months[0].shortLabel}</th><th style="text-align:center;">${months[1].shortLabel}</th><th style="text-align:center;">${months[2].shortLabel}</th></tr></thead>
+            <tbody>${trendRows}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>`;
+
+  const visitVals = months.map(mm => {
+    const d = getDeckFor(mm.periodeKey);
+    return d && d.visitTotal !== "" && d.visitTotal != null ? Number(d.visitTotal) : 0;
+  });
+  activeCharts.push(buildPptxVisitBarChart(document.getElementById("cVisit3M"), labels, visitVals, 13));
+}
+
+function buildLineGaugeCardHtml(id, title, target, actual, lineColor) {
+  const dotCls = lineColor === "#00B4F0" ? "dot-c" : "dot-b";
+  return `<div class="card" style="margin-bottom:0;">
+    <div class="card-hd">
+      <h3>${escHtmlSafe(title)}</h3>
+      <span class="tgt-badge">Target ${fmtNumClean(target, 0)}%</span>
+    </div>
+    <div class="chart-split">
+      <div class="chart-box-sm"><canvas id="${id}"></canvas></div>
+      <div class="gauge-side">
+        ${renderGaugeSvg(actual, target, 86)}
+        <div style="font-size:11px;font-weight:800;color:#be3b36;margin-top:6px;">Target ${fmtNumClean(target, 0)}%</div>
+      </div>
+    </div>
+    <div class="legend-inline" style="margin-top:8px;">
+      <span><span class="${dotCls}"></span>Realisasi</span>
+      <span><span class="dot-r"></span>Target</span>
+    </div>
+  </div>`;
+}
+
+function renderServiceTab(root, months, labels, curDeck) {
+  const items1 = ["inWaitingTime", "fcrMobile", "inSlaMobile"];
+  const items2 = ["tnpsMobile", "tnpsFix"];
+  const items3 = ["reduceDetractor", "shiftingSelfcare"];
+  const metaOf = k => KPI_DECK_ITEMS.find(x => x.key === k);
+  const valOf = k => (curDeck.kpi && curDeck.kpi[k]) || { actual: "", target: metaOf(k).defaultTarget };
+  const n = curDeck.notes || {};
+
+  root.innerHTML = `
+    <div class="grid-3" style="margin-bottom:16px;">
+      ${items1.map(k => { const m = metaOf(k), v = valOf(k); return buildLineGaugeCardHtml("cs_" + k, m.shortLabel, v.target, v.actual, m.lineColor); }).join("")}
+    </div>
+    ${(n.serviceHighlight || n.serviceAction) ? `<div class="card">
+      ${n.serviceHighlight ? `<div class="note-box" style="margin-top:0;"><b>HIGHLIGHT SERVICE:</b> ${escHtmlSafe(n.serviceHighlight)}</div>` : ""}
+      ${n.serviceAction ? `<div class="action-box"><b>ACTION PLAN:</b> ${escHtmlSafe(n.serviceAction)}</div>` : ""}
+    </div>` : ""}
+
+    <div class="grid-2" style="margin-bottom:16px;">
+      ${items2.map(k => { const m = metaOf(k), v = valOf(k); return buildLineGaugeCardHtml("cs_" + k, m.shortLabel, v.target, v.actual, m.lineColor); }).join("")}
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><h3><i class="fas fa-comments" style="color:#dc2626"></i> TNPS RESPON NOTE PELANGGAN</h3></div>
+      <div class="grid-2">
+        <div>
+          <strong style="font-size:12px;color:#dc2626;display:block;margin-bottom:6px;">TNPS MOBILE RESPON NOTE PELANGGAN:</strong>
+          <ul class="verbatim-list">${(n.tnpsMobileNotes || []).length ? n.tnpsMobileNotes.map(t => `<li>${escHtmlSafe(t)}</li>`).join("") : `<li>Belum ada catatan respon pelanggan.</li>`}</ul>
+        </div>
+        <div>
+          <strong style="font-size:12px;color:#dc2626;display:block;margin-bottom:6px;">TNPS FIX RESPON NOTE PELANGGAN:</strong>
+          <ul class="verbatim-list fix">${(n.tnpsFixNotes || []).length ? n.tnpsFixNotes.map(t => `<li>${escHtmlSafe(t)}</li>`).join("") : `<li>Belum ada catatan respon pelanggan.</li>`}</ul>
+        </div>
+      </div>
+      ${n.tnpsAction ? `<div class="action-box"><b>ACTION PLAN TNPS:</b> ${escHtmlSafe(n.tnpsAction)}</div>` : ""}
+    </div>
+
+    <div class="grid-2">
+      ${items3.map(k => { const m = metaOf(k), v = valOf(k); return buildLineGaugeCardHtml("cs_" + k, m.shortLabel, v.target, v.actual, m.lineColor); }).join("")}
+    </div>`;
+
+  [...items1, ...items2, ...items3].forEach(k => {
+    const m = metaOf(k);
+    const s = get3MonthSeries(months, k, m.defaultTarget);
+    activeCharts.push(buildPptxDualLineChart(document.getElementById("cs_" + k), labels, s.actuals, s.targets, { actualColor: m.lineColor }));
+  });
+}
+
+function renderSalesTab(root, months, labels, curDeck) {
+  const metaOf = k => KPI_DECK_ITEMS.find(x => x.key === k);
+  const valOf = k => (curDeck.kpi && curDeck.kpi[k]) || { actual: "", target: metaOf(k).defaultTarget };
+  const n = curDeck.notes || {};
+  const vHalo = valOf("acqMobile"), vFmc = valOf("acqFmc");
+  const vChM = valOf("churnPrevMobile"), vChF = valOf("churnPrevFix");
+  const vHM  = valOf("healthyAcqMobile"), vHF  = valOf("healthyAcqFix");
+
+  root.innerHTML = `
+    <div class="card">
+      <div class="card-hd"><h3><i class="fas fa-mobile-screen" style="color:#dc2626"></i> ACQUISITION MOBILE — HALO</h3><span class="tgt-badge">Target ${fmtNumClean(vHalo.target,0)}%</span></div>
+      <div class="grid-2">
+        <div class="chart-split">
+          <div class="chart-box"><canvas id="sl_acqMob"></canvas></div>
+          <div class="gauge-side">${renderGaugeSvg(vHalo.actual, vHalo.target, 92)}<div style="font-size:11px;font-weight:800;color:#be3b36;margin-top:6px;">Target ${fmtNumClean(vHalo.target,0)}%</div></div>
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:800;color:#334155;margin-bottom:6px;text-align:center;">REALISASI vs TARGET HALO PER CS (${months[2].label})</div>
+          <div class="chart-box"><canvas id="sl_haloCs"></canvas></div>
+        </div>
+      </div>
+      ${n.haloHighlight ? `<div class="note-box"><b>HIGHLIGHT:</b> ${escHtmlSafe(n.haloHighlight)}</div>` : ""}
+      ${(n.haloActions && n.haloActions.length) ? `<div class="action-box"><b>ACTION PLAN:</b><ul style="margin:4px 0 0 18px;">${n.haloActions.map(a => `<li>${escHtmlSafe(a)}</li>`).join("")}</ul></div>` : ""}
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><h3><i class="fas fa-wifi" style="color:#ea580c"></i> ACQUISITION FMC — INDIHOME &amp; ORBIT</h3><span class="tgt-badge">Target ${fmtNumClean(vFmc.target,0)}%</span></div>
+      <div class="grid-3">
+        <div class="chart-split">
+          <div class="chart-box-sm"><canvas id="sl_acqFmc"></canvas></div>
+          <div class="gauge-side">${renderGaugeSvg(vFmc.actual, vFmc.target, 84)}<div style="font-size:11px;font-weight:800;color:#be3b36;margin-top:5px;">Target ${fmtNumClean(vFmc.target,0)}%</div></div>
+        </div>
+        <div>
+          <div style="font-size:11.5px;font-weight:800;color:#334155;margin-bottom:6px;text-align:center;">INDIHOME PER CS</div>
+          <div class="chart-box-sm"><canvas id="sl_ihCs"></canvas></div>
+        </div>
+        <div>
+          <div style="font-size:11.5px;font-weight:800;color:#334155;margin-bottom:6px;text-align:center;">ORBIT PER CS</div>
+          <div class="chart-box-sm"><canvas id="sl_orbCs"></canvas></div>
+        </div>
+      </div>
+      ${n.fmcHighlight ? `<div class="note-box"><b>HIGHLIGHT:</b> ${escHtmlSafe(n.fmcHighlight)}</div>` : ""}
+      ${n.fmcAction ? `<div class="action-box"><b>ACTION PLAN:</b> ${escHtmlSafe(n.fmcAction)}</div>` : ""}
+    </div>
+
+    <div class="grid-2" style="margin-bottom:16px;">
+      ${buildLineGaugeCardHtml("sl_chMob", "CHURN PREVENTION MOBILE", vChM.target, vChM.actual, "#111111")}
+      ${buildLineGaugeCardHtml("sl_chFix", "CHURN PREVENTION FMC",    vChF.target, vChF.actual, "#111111")}
+    </div>
+    ${(n.churnHighlightMob || n.churnHighlightFix || n.churnAction) ? `<div class="card">
+      <div class="note-box" style="margin-top:0;">
+        ${n.churnHighlightMob ? `<div>• ${escHtmlSafe(n.churnHighlightMob)}</div>` : ""}
+        ${n.churnHighlightFix ? `<div>• ${escHtmlSafe(n.churnHighlightFix)}</div>` : ""}
+      </div>
+      ${n.churnAction ? `<div class="action-box"><b>ACTION PLAN:</b> ${escHtmlSafe(n.churnAction)}</div>` : ""}
+    </div>` : ""}
+
+    <div class="grid-2">
+      ${buildLineGaugeCardHtml("sl_hMob", "HEALTHY ACQUISITION MOBILE", vHM.target, vHM.actual, "#111111")}
+      ${buildLineGaugeCardHtml("sl_hFix", "HEALTHY ACQUISITION FIX",    vHF.target, vHF.actual, "#111111")}
+    </div>
+    ${(n.healthyHighlightMob || n.healthyHighlightFix || n.healthyAction) ? `<div class="card" style="margin-top:16px;">
+      <div class="note-box" style="margin-top:0;">
+        ${n.healthyHighlightMob ? `<div>• ${escHtmlSafe(n.healthyHighlightMob)}</div>` : ""}
+        ${n.healthyHighlightFix ? `<div>• ${escHtmlSafe(n.healthyHighlightFix)}</div>` : ""}
+      </div>
+      ${n.healthyAction ? `<div class="action-box"><b>ACTION PLAN:</b> ${escHtmlSafe(n.healthyAction)}</div>` : ""}
+    </div>` : ""}`;
+
+  const sHalo = get3MonthSeries(months, "acqMobile", 80);
+  const sFmc  = get3MonthSeries(months, "acqFmc", 85);
+  const sChM  = get3MonthSeries(months, "churnPrevMobile", 80);
+  const sChF  = get3MonthSeries(months, "churnPrevFix", 75);
+  const sHM   = get3MonthSeries(months, "healthyAcqMobile", 80);
+  const sHF   = get3MonthSeries(months, "healthyAcqFix", 99);
+
+  activeCharts.push(buildPptxDualLineChart(document.getElementById("sl_acqMob"), labels, sHalo.actuals, sHalo.targets));
+  activeCharts.push(buildPptxDualLineChart(document.getElementById("sl_acqFmc"), labels, sFmc.actuals,  sFmc.targets));
+  activeCharts.push(buildPptxDualLineChart(document.getElementById("sl_chMob"),  labels, sChM.actuals,  sChM.targets));
+  activeCharts.push(buildPptxDualLineChart(document.getElementById("sl_chFix"),  labels, sChF.actuals,  sChF.targets));
+  activeCharts.push(buildPptxDualLineChart(document.getElementById("sl_hMob"),   labels, sHM.actuals,   sHM.targets));
+  activeCharts.push(buildPptxDualLineChart(document.getElementById("sl_hFix"),   labels, sHF.actuals,   sHF.targets));
+
+  const haloCs = (curDeck.salesHalo && curDeck.salesHalo.perCs) || [];
+  const ihCs   = (curDeck.salesFmc && curDeck.salesFmc.indihomePerCs) || [];
+  const orbCs  = (curDeck.salesFmc && curDeck.salesFmc.orbitPerCs) || [];
+  activeCharts.push(buildPptxDualLineChart(document.getElementById("sl_haloCs"), haloCs.map(c=>c.nama), haloCs.map(c=>c.actual), haloCs.map(c=>c.target), { isUnit:true, showTargetLabels:true }));
+  activeCharts.push(buildPptxDualLineChart(document.getElementById("sl_ihCs"),   ihCs.map(c=>c.nama),   ihCs.map(c=>c.actual),   ihCs.map(c=>c.target),   { isUnit:true, showTargetLabels:true }));
+  activeCharts.push(buildPptxDualLineChart(document.getElementById("sl_orbCs"),  orbCs.map(c=>c.nama),  orbCs.map(c=>c.actual),  orbCs.map(c=>c.target),  { isUnit:true, showTargetLabels:true }));
+}
+
+async function boot() {
+  initSelectors();
+  const params = new URLSearchParams(window.location.search);
+  const reqTab = params.get("tab") || "kpi";
+  try {
+    const res = await apiGet({ action: "ambilKpiDeck" });
+    if (res.success) {
+      allRecords = res.records || [];
+      if (res.team && res.team.length) teamProfile = res.team;
+      if (allRecords.length) {
+        const last = allRecords[allRecords.length - 1];
+        document.getElementById("selTahun").value = last.tahun;
+        document.getElementById("selBulan").value = last.bulan;
+      }
+    }
+  } catch (err) {
+    showToast("Gagal muat KPI Deck: " + err.message, "error");
+  }
+  setTab(reqTab);
+}
+
+document.addEventListener("DOMContentLoaded", boot);
+</script>
+</body>
+</html>
