@@ -35,6 +35,8 @@
   .btn-green:hover:not(:disabled) { background:#047857; }
   .btn-blue { background:#2563eb; color:#fff; }
   .btn-blue:hover:not(:disabled) { background:#1d4ed8; }
+  .btn-teal { background:#0d9488; color:#fff; }
+  .btn-teal:hover:not(:disabled) { background:#0f766e; }
   .btn-out { background:#fff; color:#334155; border:1px solid #cbd5e1; }
   .btn-out:hover:not(:disabled) { background:#f8fafc; }
   .btn-danger { background:#fff; color:#dc2626; border:1px solid #fecaca; }
@@ -90,17 +92,19 @@
   }
   .raw-banner.show { display:flex; }
 
-  .kpi-strip { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; margin-bottom:16px; }
+  .kpi-strip { display:grid; grid-template-columns:repeat(6, 1fr); gap:10px; margin-bottom:16px; }
   .kpi-box {
-    background:#fff; border-radius:12px; padding:14px 16px; border:1px solid #e2e8f0;
+    background:#fff; border-radius:12px; padding:12px 14px; border:1px solid #e2e8f0;
     border-left:4px solid #0f172a; box-shadow:0 2px 8px rgba(15,23,42,.04);
   }
   .kpi-box.perm { border-left-color:#dc2626; }
   .kpi-box.komp { border-left-color:#ea580c; }
   .kpi-box.info { border-left-color:#2563eb; }
-  .kpi-box .lbl { font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; }
-  .kpi-box .val { font-size:24px; font-weight:900; color:#0f172a; margin-top:2px; }
-  .kpi-box .sub { font-size:11.5px; color:#64748b; margin-top:2px; }
+  .kpi-box.cek  { border-left-color:#0d9488; }
+  .kpi-box.offr { border-left-color:#7c3aed; }
+  .kpi-box .lbl { font-size:10.5px; font-weight:800; color:#64748b; text-transform:uppercase; }
+  .kpi-box .val { font-size:22px; font-weight:900; color:#0f172a; margin-top:2px; }
+  .kpi-box .sub { font-size:11px; color:#64748b; margin-top:2px; line-height:1.25; }
 
   .slide-board {
     background:#fff; border-radius:16px; padding:22px 18px 24px;
@@ -117,6 +121,9 @@
 
   .three-col {
     display:grid; grid-template-columns:1fr 1px 1fr 1px 1fr; gap:16px; align-items:start;
+  }
+  .two-col {
+    display:grid; grid-template-columns:1fr 1px 1fr; gap:20px; align-items:start;
   }
   .v-div {
     background:linear-gradient(180deg, transparent, #0f172a 12%, #0f172a 88%, transparent);
@@ -137,13 +144,15 @@
   }
   .leg-item { display:inline-flex; align-items:center; gap:5px; max-width:100%; }
   .leg-dot { width:9px; height:9px; border-radius:2px; flex-shrink:0; }
-  .leg-txt { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:165px; font-weight:600; }
+  .leg-txt { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:185px; font-weight:600; }
 
   table.top-tbl { width:100%; border-collapse:collapse; font-size:12px; border:1px solid #cbd5e1; }
   table.top-tbl thead th {
     background:#dc2626; color:#fff; font-weight:800; padding:7px 9px;
     text-align:left; font-size:12px; letter-spacing:.3px;
   }
+  table.top-tbl.teal thead th { background:#0d9488; }
+  table.top-tbl.purple thead th { background:#7c3aed; }
   table.top-tbl thead th.num { text-align:right; width:64px; }
   table.top-tbl tbody td {
     padding:6.5px 9px; border-bottom:1px solid #e2e8f0; color:#1e293b; font-weight:500;
@@ -157,8 +166,8 @@
 
   .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
   .tab-btn {
-    padding:7px 14px; border-radius:8px; border:1px solid #cbd5e1; background:#fff;
-    font-size:12.5px; font-weight:700; color:#475569; cursor:pointer;
+    padding:7px 13px; border-radius:8px; border:1px solid #cbd5e1; background:#fff;
+    font-size:12px; font-weight:700; color:#475569; cursor:pointer;
   }
   .tab-btn.active { background:#0f172a; color:#fff; border-color:#0f172a; }
 
@@ -182,15 +191,20 @@
   }
   .chip.active { background:#e11d48; color:#fff; border-color:#e11d48; }
 
+  @media (max-width:1100px) {
+    .kpi-strip { grid-template-columns:repeat(3, 1fr); }
+  }
   @media (max-width:980px) {
-    .three-col { grid-template-columns:1fr; }
+    .three-col, .two-col { grid-template-columns:1fr; }
     .v-div { display:none; }
+  }
+  @media (max-width:600px) {
     .kpi-strip { grid-template-columns:repeat(2, 1fr); }
   }
   @media print {
     body { background:#fff; padding:6px; }
     .no-print { display:none !important; }
-    .slide-board { box-shadow:none; border:none; padding:6px; }
+    .slide-board { box-shadow:none; border:none; padding:6px; page-break-after:always; }
     @page { size:landscape; margin:8mm; }
   }
 </style>
@@ -199,8 +213,8 @@
 <div class="wrap">
   <div class="hdr no-print">
     <div>
-      <h2><i class="fas fa-comments" style="color:#e11d48"></i> Top 5 Interaksi Pelanggan</h2>
-      <small>Upload file mentah KIP (.xlsx / .csv) &rarr; mesin streaming cepat di Web Worker, otomatis filter <b>GraPARI Painan</b>.</small>
+      <h2><i class="fas fa-comments" style="color:#e11d48"></i> Top 5 Interaksi Pelanggan (KPI Lengkap)</h2>
+      <small>Upload file mentah KIP (.xlsx / .csv) &rarr; otomatis filter <b>GraPARI Painan</b> untuk <b>Permintaan, Komplain, Informasi, Cek &amp; Offering</b>.</small>
     </div>
     <div class="bar">
       <select id="selTahun" onchange="onTahunChange()"></select>
@@ -210,8 +224,11 @@
       <button class="btn btn-out" onclick="loadFromSheet()" title="Muat ulang data tersimpan dari Sheet">
         <i class="fas fa-sync-alt"></i> Muat Sheet
       </button>
-      <button class="btn btn-blue" onclick="downloadSlidePng()">
-        <i class="fas fa-image"></i> Simpan PNG
+      <button class="btn btn-blue" onclick="downloadBoardPng('slideBoard', 'Top5_PKI')">
+        <i class="fas fa-image"></i> PNG P/K/I
+      </button>
+      <button class="btn btn-teal" onclick="downloadBoardPng('slideBoardCekOff', 'Top5_Cek_Offering')">
+        <i class="fas fa-image"></i> PNG Cek/Off
       </button>
       <button class="btn btn-green" onclick="exportExcel()">
         <i class="fas fa-file-excel"></i> Export Excel
@@ -284,7 +301,7 @@
           <select id="mapSubLabel" onchange="recomputeFromRaw()"></select>
         </div>
         <div class="field">
-          <label>Kolom Kategori (P/K/I)</label>
+          <label>Kolom Kategori (P/K/I/C/O)</label>
           <select id="mapKategori" onchange="recomputeFromRaw()"></select>
         </div>
         <div class="field">
@@ -331,9 +348,10 @@
     </div>
   </div>
 
+  <!-- 6 RINGKASAN KPI (GRAND TOTAL + P + K + I + CEK + OFFERING) -->
   <div class="kpi-strip no-print">
     <div class="kpi-box">
-      <div class="lbl">Total Interaksi Terklasifikasi</div>
+      <div class="lbl">Grand Total Interaksi</div>
       <div class="val" id="kpiTotal">0</div>
       <div class="sub" id="kpiSource">Belum ada data</div>
     </div>
@@ -352,8 +370,19 @@
       <div class="val" id="kpiInfo" style="color:#2563eb">0</div>
       <div class="sub" id="kpiInfoPct">0% dari total</div>
     </div>
+    <div class="kpi-box cek">
+      <div class="lbl">Cek / Pengecekan (C)</div>
+      <div class="val" id="kpiCek" style="color:#0d9488">0</div>
+      <div class="sub" id="kpiCekPct">0% dari total</div>
+    </div>
+    <div class="kpi-box offr">
+      <div class="lbl">Offering (O)</div>
+      <div class="val" id="kpiOffr" style="color:#7c3aed">0</div>
+      <div class="sub" id="kpiOffrPct">0% dari total</div>
+    </div>
   </div>
 
+  <!-- SLIDE BOARD 1: PERMINTAAN, KOMPLAIN, INFORMASI -->
   <div class="slide-board" id="slideBoard">
     <div class="slide-hdr">
       <div>
@@ -409,16 +438,56 @@
     </div>
   </div>
 
+  <!-- SLIDE BOARD 2: CEK & OFFERING (UNTUK KPI) -->
+  <div class="slide-board" id="slideBoardCekOff" style="display:none;">
+    <div class="slide-hdr">
+      <div>
+        <div class="slide-title">TOP 5 INTERAKSI KPI — <span style="color:#0d9488">CEK (PENGECEKAN)</span> &amp; <span style="color:#7c3aed">OFFERING</span></div>
+        <div class="slide-meta" id="slideMetaCekOff">GraPARI Painan</div>
+      </div>
+      <div class="slide-meta" id="slideRightCekOff"></div>
+    </div>
+
+    <div class="two-col">
+      <div class="cat-col">
+        <div class="chart-wrap"><canvas id="chartCek"></canvas></div>
+        <div class="chart-legend" id="legCek"></div>
+        <table class="top-tbl teal">
+          <thead>
+            <tr><th>CEK / PENGECEKAN (C)</th><th class="num" id="totCekTbl">0</th></tr>
+          </thead>
+          <tbody id="bodyCek"></tbody>
+        </table>
+      </div>
+
+      <div class="v-div"></div>
+
+      <div class="cat-col">
+        <div class="chart-wrap"><canvas id="chartOffr"></canvas></div>
+        <div class="chart-legend" id="legOffr"></div>
+        <table class="top-tbl purple">
+          <thead>
+            <tr><th>OFFERING / PENAWARAN (O)</th><th class="num" id="totOffrTbl">0</th></tr>
+          </thead>
+          <tbody id="bodyOffr"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- DETAIL LENGKAP SEMUA KATEGORI -->
   <div class="card no-print" id="detailCard" style="display:none;">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
       <h3 style="font-size:15px;font-weight:800;"><i class="fas fa-list-ol" style="color:#e11d48"></i> Detail Lengkap Interaksi (Top 50 per Kategori)</h3>
       <input type="text" id="inpSearchDetail" placeholder="Cari topik interaksi..." oninput="renderDetailTable()" style="width:230px;">
     </div>
     <div class="tabs">
-      <button class="tab-btn active" data-cat="permintaan" onclick="switchDetailTab('permintaan', this)">Permintaan</button>
-      <button class="tab-btn" data-cat="komplain" onclick="switchDetailTab('komplain', this)">Komplain</button>
-      <button class="tab-btn" data-cat="informasi" onclick="switchDetailTab('informasi', this)">Informasi</button>
-      <button class="tab-btn" data-cat="lainnya" onclick="switchDetailTab('lainnya', this)">Tidak Terklasifikasi</button>
+      <button class="tab-btn active" data-cat="permintaan" onclick="switchDetailTab('permintaan', this)">Permintaan (P)</button>
+      <button class="tab-btn" data-cat="komplain" onclick="switchDetailTab('komplain', this)">Komplain (K)</button>
+      <button class="tab-btn" data-cat="informasi" onclick="switchDetailTab('informasi', this)">Informasi (I)</button>
+      <button class="tab-btn" data-cat="cek" onclick="switchDetailTab('cek', this)">Cek (C)</button>
+      <button class="tab-btn" data-cat="offering" onclick="switchDetailTab('offering', this)">Offering (O)</button>
+      <button class="tab-btn" data-cat="lainnya" onclick="switchDetailTab('lainnya', this)">Lainnya</button>
     </div>
     <div style="overflow-x:auto;">
       <table class="full-tbl">
@@ -908,6 +977,8 @@ self.onmessage = function(ev) {
 <script src="shared.js"></script>
 <script>
 const SLIDE_COLORS = ["#b93a3a", "#9ca3af", "#f97316", "#4b72a8", "#635597"];
+const CEK_COLORS   = ["#0d9488", "#14b8a6", "#f59e0b", "#4b72a8", "#64748b"];
+const OFFR_COLORS  = ["#7c3aed", "#a855f7", "#ec4899", "#3b82f6", "#64748b"];
 
 let savedRecords = [];
 let rawRows = [];
@@ -918,7 +989,7 @@ let rawPainanPreFiltered = false;
 let isRawMode = false;
 let currentAgg = null;
 let activeDetailTab = "permintaan";
-let chartInstances = { perm: null, komp: null, info: null };
+let chartInstances = { perm: null, komp: null, info: null, cek: null, offr: null };
 
 let activeWorker = null;
 let elapsedTimer = null;
@@ -939,7 +1010,7 @@ const donutCenterAndPctPlugin = {
     ctx.save();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "#dc2626";
+    ctx.fillStyle = opts.color || "#dc2626";
     ctx.font = "900 12px 'Segoe UI', sans-serif";
     ctx.fillText("TOP 5", cx, cy - 17);
     ctx.font = "900 11.5px 'Segoe UI', sans-serif";
@@ -1264,6 +1335,10 @@ function onFilterSavedChange() {
 
 function normalizeSavedRecord(rec) {
   const sum = rec.summary || {};
+  const cekArr = Array.isArray(sum.cek) ? sum.cek : [];
+  const offArr = Array.isArray(sum.offering) ? sum.offering : [];
+  const totalCek = sum.totalCek !== undefined ? Number(sum.totalCek) : cekArr.reduce((s, x) => s + Number(x.count || 0), 0);
+  const totalOffering = sum.totalOffering !== undefined ? Number(sum.totalOffering) : offArr.reduce((s, x) => s + Number(x.count || 0), 0);
   return {
     periodeLabel: `${BULAN_ID[rec.bulan] || rec.bulan} ${rec.tahun}`,
     sourceLabel: `Tersimpan di Sheet • Update ${rec.updatedAt || "-"}`,
@@ -1272,20 +1347,24 @@ function normalizeSavedRecord(rec) {
     totalPermintaan: Number(rec.totalPermintaan || 0),
     totalKomplain: Number(rec.totalKomplain || 0),
     totalInformasi: Number(rec.totalInformasi || 0),
+    totalCek,
+    totalOffering,
     totalLainnya: Number(rec.totalLainnya || 0),
     permintaan: Array.isArray(sum.permintaan) ? sum.permintaan : [],
     komplain: Array.isArray(sum.komplain) ? sum.komplain : [],
     informasi: Array.isArray(sum.informasi) ? sum.informasi : [],
+    cek: cekArr,
+    offering: offArr,
     lainnya: Array.isArray(sum.lainnya) ? sum.lainnya : []
   };
 }
 
 function mergeSavedRecords(list, label) {
+  const normList = list.map(normalizeSavedRecord);
   const mergeMap = (arrKey) => {
     const m = {};
-    list.forEach(r => {
-      const items = (r.summary && r.summary[arrKey]) || [];
-      items.forEach(it => {
+    normList.forEach(r => {
+      (r[arrKey] || []).forEach(it => {
         if (!it || !it.label) return;
         m[it.label] = (m[it.label] || 0) + Number(it.count || 0);
       });
@@ -1294,16 +1373,20 @@ function mergeSavedRecords(list, label) {
   };
   return {
     periodeLabel: label,
-    sourceLabel: `Gabungan ${list.length} periode tersimpan di Sheet`,
+    sourceLabel: `Gabungan ${normList.length} periode tersimpan di Sheet`,
     fileName: "Gabungan Sheet",
-    totalRows: list.reduce((s, r) => s + Number(r.totalRows || 0), 0),
-    totalPermintaan: list.reduce((s, r) => s + Number(r.totalPermintaan || 0), 0),
-    totalKomplain: list.reduce((s, r) => s + Number(r.totalKomplain || 0), 0),
-    totalInformasi: list.reduce((s, r) => s + Number(r.totalInformasi || 0), 0),
-    totalLainnya: list.reduce((s, r) => s + Number(r.totalLainnya || 0), 0),
+    totalRows: normList.reduce((s, r) => s + r.totalRows, 0),
+    totalPermintaan: normList.reduce((s, r) => s + r.totalPermintaan, 0),
+    totalKomplain: normList.reduce((s, r) => s + r.totalKomplain, 0),
+    totalInformasi: normList.reduce((s, r) => s + r.totalInformasi, 0),
+    totalCek: normList.reduce((s, r) => s + r.totalCek, 0),
+    totalOffering: normList.reduce((s, r) => s + r.totalOffering, 0),
+    totalLainnya: normList.reduce((s, r) => s + r.totalLainnya, 0),
     permintaan: mergeMap("permintaan"),
     komplain: mergeMap("komplain"),
     informasi: mergeMap("informasi"),
+    cek: mergeMap("cek"),
+    offering: mergeMap("offering"),
     lainnya: mergeMap("lainnya")
   };
 }
@@ -1324,11 +1407,12 @@ function detectBestLabelColumn(headers, rows) {
       const v = String(r[h] || "").trim();
       if (!v) return;
       nonEmpty++;
-      if (/^[PKI]\d{1,3}\s*[-–]/i.test(v)) kipMatches += 4;
-      else if (/^(permintaan|komplain|informasi)\b/i.test(v)) kipMatches += 2;
+      if (/^[PKICO]\d{1,3}\s*[-–]/i.test(v)) kipMatches += 4;
+      else if (/^(permintaan|komplain|informasi|pengecekan|offering|penawaran)\b/i.test(v)) kipMatches += 2;
     });
     let score = kipMatches;
-    if (nh === "topicresult" || nh === "kip" || nh === "interaction" || nh === "subinteraction" || nh === "kipinteraction") score += 15;
+    if (nh === "topicresult") score += 25;
+    if (nh === "kip" || nh === "interaction" || nh === "subinteraction" || nh === "kipinteraction") score += 15;
     if (nh === "reason1") score += 12;
     if (nh === "reason2") score += 5;
     if (nh === "kategori" || nh === "flag" || nh === "objid" || nh === "intrxnid" || nh === "msisdn" || nh === "notes") score -= 100;
@@ -1516,11 +1600,21 @@ function classifyInteraction(katRaw, labelRaw) {
     if (k.includes("permintaan") || k.includes("request") || k === "p") return "permintaan";
     if (k.includes("komplain") || k.includes("complaint") || k.includes("keluhan") || k === "k") return "komplain";
     if (k.includes("informasi") || k.includes("info") || k === "i") return "informasi";
+    if (k.includes("pengecekan") || k.includes("check") || k === "cek" || k === "c") return "cek";
+    if (k.includes("offering") || k.includes("offer") || k.includes("penawaran") || k.includes("upsell") || k.includes("cross") || k === "o") return "offering";
   }
 
-  if (/^P\d{1,3}(\b|\s*[-–:])/i.test(l) || ll.includes("permintaan")) return "permintaan";
-  if (/^K\d{1,3}(\b|\s*[-–:])/i.test(l) || ll.includes("komplain") || ll.includes("tidak bisa") || ll.includes("gangguan")) return "komplain";
-  if (/^I\d{1,3}(\b|\s*[-–:])/i.test(l) || ll.includes("informasi")) return "informasi";
+  if (/^P\d{1,3}(\b|\s*[-–:])/i.test(l)) return "permintaan";
+  if (/^K\d{1,3}(\b|\s*[-–:])/i.test(l)) return "komplain";
+  if (/^I\d{1,3}(\b|\s*[-–:])/i.test(l)) return "informasi";
+  if (/^C\d{1,3}(\b|\s*[-–:])/i.test(l)) return "cek";
+  if (/^O\d{1,3}(\b|\s*[-–:])/i.test(l)) return "offering";
+
+  if (ll.includes("permintaan")) return "permintaan";
+  if (ll.includes("komplain") || ll.includes("tidak bisa") || ll.includes("gangguan")) return "komplain";
+  if (ll.includes("informasi")) return "informasi";
+  if (ll.includes("pengecekan") || /\bcek\b/.test(ll) || /\bcheck\b/.test(ll)) return "cek";
+  if (ll.includes("offering") || ll.includes("penawaran") || ll.includes("cross selling") || ll.includes("up selling")) return "offering";
 
   return "lainnya";
 }
@@ -1546,8 +1640,8 @@ function recomputeFromRaw() {
     document.getElementById("saveTahun").value = fy;
   }
 
-  const maps = { permintaan: {}, komplain: {}, informasi: {}, lainnya: {} };
-  const totals = { permintaan: 0, komplain: 0, informasi: 0, lainnya: 0 };
+  const maps = { permintaan: {}, komplain: {}, informasi: {}, cek: {}, offering: {}, lainnya: {} };
+  const totals = { permintaan: 0, komplain: 0, informasi: 0, cek: 0, offering: 0, lainnya: 0 };
   let totalUsed = 0;
 
   for (let i = 0; i < rawRows.length; i++) {
@@ -1600,16 +1694,20 @@ function recomputeFromRaw() {
 
   currentAgg = {
     periodeLabel,
-    sourceLabel: `File Mentah: ${rawFileName} (${totalUsed.toLocaleString("id-ID")} baris terproses)`,
+    sourceLabel: `File Mentah: ${rawFileName}`,
     fileName: rawFileName,
     totalRows: totalUsed,
     totalPermintaan: totals.permintaan,
     totalKomplain: totals.komplain,
     totalInformasi: totals.informasi,
+    totalCek: totals.cek,
+    totalOffering: totals.offering,
     totalLainnya: totals.lainnya,
     permintaan: toSorted(maps.permintaan),
     komplain: toSorted(maps.komplain),
     informasi: toSorted(maps.informasi),
+    cek: toSorted(maps.cek),
+    offering: toSorted(maps.offering),
     lainnya: toSorted(maps.lainnya)
   };
 
@@ -1619,7 +1717,7 @@ function recomputeFromRaw() {
 
   document.getElementById("rawInfoText").innerHTML =
     `<i class="fas fa-file-excel"></i> <b>${escHtml(rawFileName)}</b> &bull; Unit: <b style="color:#dc2626">${escHtml(activeUnitLabel)}</b> — <b>${totalUsed.toLocaleString("id-ID")}</b> dari ${rawTotalScanned.toLocaleString("id-ID")} baris ` +
-    `(Permintaan: <b>${totals.permintaan}</b>, Komplain: <b>${totals.komplain}</b>, Informasi: <b>${totals.informasi}</b>` +
+    `(P: <b>${totals.permintaan}</b>, K: <b>${totals.komplain}</b>, I: <b>${totals.informasi}</b>, Cek: <b>${totals.cek}</b>, Offering: <b>${totals.offering}</b>` +
     (totals.lainnya ? `, Lainnya: <b>${totals.lainnya}</b>` : "") + `)`;
 
   const sample1 = rawRows[0] ? `${rawRows[0][labelCol] || "-"} [${katCol ? (rawRows[0][katCol] || "-") : "auto"}]` : "-";
@@ -1647,16 +1745,19 @@ function clearRawMode() {
 function renderDashboard(agg) {
   const empty = document.getElementById("emptyState");
   const three = document.getElementById("threeCol");
+  const cekOffBoard = document.getElementById("slideBoardCekOff");
   const detCard = document.getElementById("detailCard");
 
-  if (!agg || (agg.totalPermintaan + agg.totalKomplain + agg.totalInformasi + agg.totalLainnya) === 0) {
+  const grandTotal = agg
+    ? (agg.totalPermintaan + agg.totalKomplain + agg.totalInformasi + agg.totalCek + agg.totalOffering + agg.totalLainnya)
+    : 0;
+
+  if (!agg || grandTotal === 0) {
     empty.style.display = "block";
     three.style.display = "none";
+    cekOffBoard.style.display = "none";
     detCard.style.display = "none";
-    document.getElementById("kpiTotal").textContent = "0";
-    document.getElementById("kpiPerm").textContent = "0";
-    document.getElementById("kpiKomp").textContent = "0";
-    document.getElementById("kpiInfo").textContent = "0";
+    ["kpiTotal","kpiPerm","kpiKomp","kpiInfo","kpiCek","kpiOffr"].forEach(id => document.getElementById(id).textContent = "0");
     document.getElementById("kpiSource").textContent = "Belum ada data";
     document.getElementById("slideMeta").textContent = "GraPARI Painan • Belum ada data";
     return;
@@ -1664,31 +1765,42 @@ function renderDashboard(agg) {
 
   empty.style.display = "none";
   three.style.display = "grid";
+  cekOffBoard.style.display = "block";
   detCard.style.display = "block";
 
-  const totalKip = agg.totalPermintaan + agg.totalKomplain + agg.totalInformasi;
-  const pctOf = (n) => totalKip > 0 ? ((n / totalKip) * 100).toFixed(1) + "% dari total KIP" : "0%";
+  const pctOf = (n) => grandTotal > 0 ? ((n / grandTotal) * 100).toFixed(1) + "% dari total" : "0%";
+  const totalPKI = agg.totalPermintaan + agg.totalKomplain + agg.totalInformasi;
+  const totalCO  = agg.totalCek + agg.totalOffering;
 
-  document.getElementById("kpiTotal").textContent = totalKip.toLocaleString("id-ID");
-  document.getElementById("kpiSource").textContent = agg.sourceLabel;
+  document.getElementById("kpiTotal").textContent = grandTotal.toLocaleString("id-ID");
+  document.getElementById("kpiSource").textContent = agg.sourceLabel + (agg.totalLainnya ? ` • Lainnya: ${agg.totalLainnya}` : "");
   document.getElementById("kpiPerm").textContent = agg.totalPermintaan.toLocaleString("id-ID");
   document.getElementById("kpiPermPct").textContent = pctOf(agg.totalPermintaan);
   document.getElementById("kpiKomp").textContent = agg.totalKomplain.toLocaleString("id-ID");
   document.getElementById("kpiKompPct").textContent = pctOf(agg.totalKomplain);
   document.getElementById("kpiInfo").textContent = agg.totalInformasi.toLocaleString("id-ID");
   document.getElementById("kpiInfoPct").textContent = pctOf(agg.totalInformasi);
+  document.getElementById("kpiCek").textContent = agg.totalCek.toLocaleString("id-ID");
+  document.getElementById("kpiCekPct").textContent = pctOf(agg.totalCek);
+  document.getElementById("kpiOffr").textContent = agg.totalOffering.toLocaleString("id-ID");
+  document.getElementById("kpiOffrPct").textContent = pctOf(agg.totalOffering);
 
   document.getElementById("slideMeta").textContent = `GraPARI Painan • Periode ${agg.periodeLabel}`;
-  document.getElementById("slideRightMeta").textContent = `Total KIP: ${totalKip.toLocaleString("id-ID")} Interaksi`;
+  document.getElementById("slideRightMeta").textContent = `Total P+K+I: ${totalPKI.toLocaleString("id-ID")} (Grand Total: ${grandTotal.toLocaleString("id-ID")})`;
 
-  renderCategoryColumn("perm", "PERMINTAAN", agg.totalPermintaan, agg.permintaan, "chartPerm", "legPerm", "totPermTbl", "bodyPerm");
-  renderCategoryColumn("komp", "KOMPLAIN", agg.totalKomplain, agg.komplain, "chartKomp", "legKomp", "totKompTbl", "bodyKomp");
-  renderCategoryColumn("info", "INFORMASI", agg.totalInformasi, agg.informasi, "chartInfo", "legInfo", "totInfoTbl", "bodyInfo");
+  document.getElementById("slideMetaCekOff").textContent = `GraPARI Painan • Periode ${agg.periodeLabel}`;
+  document.getElementById("slideRightCekOff").textContent = `Total Cek + Offering: ${totalCO.toLocaleString("id-ID")} Interaksi`;
+
+  renderCategoryColumn("perm", "PERMINTAAN", agg.totalPermintaan, agg.permintaan, "chartPerm", "legPerm", "totPermTbl", "bodyPerm", SLIDE_COLORS, "#dc2626");
+  renderCategoryColumn("komp", "KOMPLAIN",   agg.totalKomplain,   agg.komplain,   "chartKomp", "legKomp", "totKompTbl", "bodyKomp", SLIDE_COLORS, "#dc2626");
+  renderCategoryColumn("info", "INFORMASI",  agg.totalInformasi,  agg.informasi,  "chartInfo", "legInfo", "totInfoTbl", "bodyInfo", SLIDE_COLORS, "#dc2626");
+  renderCategoryColumn("cek",  "CEK",        agg.totalCek,        agg.cek,        "chartCek",  "legCek",  "totCekTbl",  "bodyCek",  CEK_COLORS,   "#0d9488");
+  renderCategoryColumn("offr", "OFFERING",   agg.totalOffering,   agg.offering,   "chartOffr", "legOffr", "totOffrTbl", "bodyOffr", OFFR_COLORS,  "#7c3aed");
 
   renderDetailTable();
 }
 
-function renderCategoryColumn(key, title, totalCat, items, canvasId, legId, totId, bodyId) {
+function renderCategoryColumn(key, title, totalCat, items, canvasId, legId, totId, bodyId, palette, centerColor) {
   const top5 = (items || []).slice(0, 5);
   document.getElementById(totId).textContent = Number(totalCat || 0).toLocaleString("id-ID");
 
@@ -1698,7 +1810,7 @@ function renderCategoryColumn(key, title, totalCat, items, canvasId, legId, totI
   } else {
     tbody.innerHTML = top5.map((it, idx) => `
       <tr>
-        <td><span class="rank-dot" style="background:${SLIDE_COLORS[idx]}"></span>${escHtml(it.label)}</td>
+        <td><span class="rank-dot" style="background:${palette[idx]}"></span>${escHtml(it.label)}</td>
         <td class="num">${Number(it.count).toLocaleString("id-ID")}</td>
       </tr>
     `).join("");
@@ -1709,7 +1821,7 @@ function renderCategoryColumn(key, title, totalCat, items, canvasId, legId, totI
   legEl.innerHTML = top5.map((it, idx) => {
     const pct = sumTop5 > 0 ? ((it.count / sumTop5) * 100).toFixed(1) : "0.0";
     return `<span class="leg-item" title="${escHtml(it.label)} (${it.count} | ${pct}%)">
-      <span class="leg-dot" style="background:${SLIDE_COLORS[idx]}"></span>
+      <span class="leg-dot" style="background:${palette[idx]}"></span>
       <span class="leg-txt">${escHtml(it.label)}</span>
       <b>${pct}%</b>
     </span>`;
@@ -1727,7 +1839,7 @@ function renderCategoryColumn(key, title, totalCat, items, canvasId, legId, totI
       labels: top5.map(x => x.label),
       datasets: [{
         data: top5.length ? top5.map(x => x.count) : [1],
-        backgroundColor: top5.length ? SLIDE_COLORS.slice(0, top5.length) : ["#e2e8f0"],
+        backgroundColor: top5.length ? palette.slice(0, top5.length) : ["#e2e8f0"],
         borderColor: "#ffffff",
         borderWidth: 2
       }]
@@ -1752,7 +1864,8 @@ function renderCategoryColumn(key, title, totalCat, items, canvasId, legId, totI
         },
         donutCenterAndPct: {
           title,
-          total: Number(totalCat || 0).toLocaleString("id-ID")
+          total: Number(totalCat || 0).toLocaleString("id-ID"),
+          color: centerColor
         }
       }
     }
@@ -1776,9 +1889,18 @@ function renderDetailTable() {
     permintaan: currentAgg.totalPermintaan,
     komplain: currentAgg.totalKomplain,
     informasi: currentAgg.totalInformasi,
+    cek: currentAgg.totalCek,
+    offering: currentAgg.totalOffering,
     lainnya: currentAgg.totalLainnya
   };
-  const colorMap = { permintaan: "#dc2626", komplain: "#ea580c", informasi: "#2563eb", lainnya: "#64748b" };
+  const colorMap = {
+    permintaan: "#dc2626",
+    komplain: "#ea580c",
+    informasi: "#2563eb",
+    cek: "#0d9488",
+    offering: "#7c3aed",
+    lainnya: "#64748b"
+  };
   const totalCat = totalMap[activeDetailTab] || 0;
   const maxVal = list.length ? list[0].count : 1;
 
@@ -1817,9 +1939,13 @@ async function simpanRekapKeSheet() {
   btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Menyimpan...`;
 
   const compactSummary = {
+    totalCek: currentAgg.totalCek,
+    totalOffering: currentAgg.totalOffering,
     permintaan: currentAgg.permintaan.slice(0, 50),
     komplain: currentAgg.komplain.slice(0, 50),
     informasi: currentAgg.informasi.slice(0, 50),
+    cek: currentAgg.cek.slice(0, 50),
+    offering: currentAgg.offering.slice(0, 50),
     lainnya: currentAgg.lainnya.slice(0, 20)
   };
 
@@ -1837,7 +1963,7 @@ async function simpanRekapKeSheet() {
       summary: compactSummary
     });
     if (!res.success) throw new Error(res.error || "Gagal menyimpan");
-    showToast(`Rekap ${BULAN_ID[bulan]} ${tahun} berhasil disimpan ke Sheet BEST_CS_INTERAKSI!`);
+    showToast(`Rekap ${BULAN_ID[bulan]} ${tahun} (P/K/I/Cek/Offering) tersimpan ke Sheet!`);
     isRawMode = false;
     document.getElementById("rawBanner").classList.remove("show");
     document.getElementById("mappingBox").style.display = "none";
@@ -1879,15 +2005,15 @@ async function hapusBulanAktif() {
   }
 }
 
-async function downloadSlidePng() {
+async function downloadBoardPng(boardId, prefix) {
   if (!currentAgg) { showToast("Belum ada data untuk disimpan.", "error"); return; }
   try {
     showToast("Membuat gambar PNG slide...");
-    const board = document.getElementById("slideBoard");
+    const board = document.getElementById(boardId);
     const canvas = await html2canvas(board, { scale: 2, backgroundColor: "#ffffff" });
     const a = document.createElement("a");
     a.href = canvas.toDataURL("image/png");
-    a.download = `Top5_Interaksi_${currentAgg.periodeLabel.replace(/[^a-zA-Z0-9]+/g, "_")}.png`;
+    a.download = `${prefix}_${currentAgg.periodeLabel.replace(/[^a-zA-Z0-9]+/g, "_")}.png`;
     a.click();
     showToast("PNG berhasil diunduh — siap tempel ke PowerPoint!");
   } catch (err) {
@@ -1898,6 +2024,22 @@ async function downloadSlidePng() {
 function exportExcel() {
   if (!currentAgg) { showToast("Belum ada data untuk di-export.", "error"); return; }
   const wb = XLSX.utils.book_new();
+  const grandTotal = currentAgg.totalPermintaan + currentAgg.totalKomplain + currentAgg.totalInformasi +
+    currentAgg.totalCek + currentAgg.totalOffering + currentAgg.totalLainnya;
+
+  const kpiRows = [
+    ["RINGKASAN KPI INTERAKSI — GRAPARI PAINAN", currentAgg.periodeLabel],
+    [],
+    ["KATEGORI", "JUMLAH", "% GRAND TOTAL"],
+    ["PERMINTAAN (P)", currentAgg.totalPermintaan, grandTotal ? Number(((currentAgg.totalPermintaan / grandTotal) * 100).toFixed(2)) : 0],
+    ["KOMPLAIN (K)",   currentAgg.totalKomplain,   grandTotal ? Number(((currentAgg.totalKomplain / grandTotal) * 100).toFixed(2)) : 0],
+    ["INFORMASI (I)",  currentAgg.totalInformasi,  grandTotal ? Number(((currentAgg.totalInformasi / grandTotal) * 100).toFixed(2)) : 0],
+    ["CEK / PENGECEKAN (C)", currentAgg.totalCek,  grandTotal ? Number(((currentAgg.totalCek / grandTotal) * 100).toFixed(2)) : 0],
+    ["OFFERING (O)",   currentAgg.totalOffering,   grandTotal ? Number(((currentAgg.totalOffering / grandTotal) * 100).toFixed(2)) : 0],
+    ["LAINNYA",        currentAgg.totalLainnya,    grandTotal ? Number(((currentAgg.totalLainnya / grandTotal) * 100).toFixed(2)) : 0],
+    ["GRAND TOTAL",    grandTotal, 100]
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(kpiRows), "RINGKASAN KPI");
 
   const topRows = [
     ["TOP 5 INTERAKSI — GRAPARI PAINAN", currentAgg.periodeLabel],
@@ -1906,8 +2048,10 @@ function exportExcel() {
   ];
   [
     ["PERMINTAAN", currentAgg.totalPermintaan, currentAgg.permintaan.slice(0, 5)],
-    ["KOMPLAIN", currentAgg.totalKomplain, currentAgg.komplain.slice(0, 5)],
-    ["INFORMASI", currentAgg.totalInformasi, currentAgg.informasi.slice(0, 5)]
+    ["KOMPLAIN",   currentAgg.totalKomplain,   currentAgg.komplain.slice(0, 5)],
+    ["INFORMASI",  currentAgg.totalInformasi,  currentAgg.informasi.slice(0, 5)],
+    ["CEK",        currentAgg.totalCek,        currentAgg.cek.slice(0, 5)],
+    ["OFFERING",   currentAgg.totalOffering,   currentAgg.offering.slice(0, 5)]
   ].forEach(([cat, tot, arr]) => {
     arr.forEach((it, idx) => {
       topRows.push([cat, idx + 1, it.label, it.count, tot, tot > 0 ? Number(((it.count / tot) * 100).toFixed(2)) : 0]);
@@ -1923,11 +2067,13 @@ function exportExcel() {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), name);
   };
   addSheet("PERMINTAAN", currentAgg.totalPermintaan, currentAgg.permintaan);
-  addSheet("KOMPLAIN", currentAgg.totalKomplain, currentAgg.komplain);
-  addSheet("INFORMASI", currentAgg.totalInformasi, currentAgg.informasi);
+  addSheet("KOMPLAIN",   currentAgg.totalKomplain,   currentAgg.komplain);
+  addSheet("INFORMASI",  currentAgg.totalInformasi,  currentAgg.informasi);
+  addSheet("CEK",        currentAgg.totalCek,        currentAgg.cek);
+  addSheet("OFFERING",   currentAgg.totalOffering,   currentAgg.offering);
 
-  XLSX.writeFile(wb, `Rekap_Interaksi_${currentAgg.periodeLabel.replace(/[^a-zA-Z0-9]+/g, "_")}.xlsx`);
-  showToast("Excel berhasil diunduh!");
+  XLSX.writeFile(wb, `Rekap_Interaksi_KPI_${currentAgg.periodeLabel.replace(/[^a-zA-Z0-9]+/g, "_")}.xlsx`);
+  showToast("Excel KPI berhasil diunduh!");
 }
 
 function escHtml(s) {
