@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Input KPI GraPARI — Presentasi Review Performance</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  :root { --red:#dc2626; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#f1f5f9; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--ink); padding:18px 20px 44px; }
+  .header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+  .header h2 { font-size:20px; font-weight:900; display:flex; align-items:center; gap:9px; letter-spacing:-.02em; }
+  .header p { font-size:12.5px; color:var(--muted); margin-top:2px; }
+  .toolbar { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:12px; box-shadow:0 2px 8px rgba(15,23,42,.04); }
+  select, input[type="text"], input[type="number"], textarea { font-family:'Inter',sans-serif; border:1px solid #cbd5e1; border-radius:8px; padding:7.5px 10px; font-size:13px; color:var(--ink); background:#fff; outline:none; transition:.15s; }
+  select:focus, input:focus, textarea:focus { border-color:var(--red); box-shadow:0 0 0 3px rgba(220,38,38,.12); }
+  .btn { border:none; border-radius:9px; padding:8.5px 13px; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:7px; transition:.15s; }
+  .btn:disabled { opacity:.55; cursor:not-allowed; }
+  .btn-red { background:linear-gradient(135deg,#e11d48,#b91c1c); color:#fff; box-shadow:0 4px 12px rgba(225,29,72,.28); }
+  .btn-red:hover { filter:brightness(1.06); }
+  .btn-blue { background:#2563eb; color:#fff; }
+  .btn-blue:hover { background:#1d4ed8; }
+  .btn-dark { background:#0f172a; color:#fff; }
+  .btn-dark:hover { background:#1e293b; }
+  .btn-soft { background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; }
+  .btn-soft:hover { background:#e2e8f0; }
+  .btn-danger { background:#fef2f2; color:#dc2626; border:1px solid #fecaca; }
+  .btn-danger:hover { background:#fee2e2; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:14px; }
+  .chip-label { font-size:11.5px; font-weight:700; color:var(--muted); margin-right:2px; }
+  .chip { padding:4px 10px; border-radius:999px; font-size:11.5px; font-weight:700; border:1px solid #cbd5e1; background:#fff; color:#334155; cursor:pointer; transition:.15s; }
+  .chip:hover { border-color:var(--red); color:var(--red); }
+  .chip.active { background:var(--red); color:#fff; border-color:var(--red); }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+  .tab-btn { border:1px solid var(--line); background:#fff; color:#475569; padding:9px 14px; border-radius:10px; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:7px; transition:.15s; }
+  .tab-btn:hover { border-color:#94a3b8; color:#0f172a; }
+  .tab-btn.active { background:#0f172a; color:#fff; border-color:#0f172a; }
+  .pane { display:none; }
+  .pane.active { display:block; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:0 2px 8px rgba(15,23,42,.04); }
+  .card-title { font-size:14px; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:8px; margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid #f1f5f9; }
+  .kpi-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:10px; }
+  .kpi-item { border:1px solid var(--line); border-radius:11px; padding:10px 12px; background:#f8fafc; display:flex; align-items:center; gap:10px; }
+  .kpi-item-info { flex:1; min-width:0; }
+  .kpi-item-label { font-size:12px; font-weight:800; color:#0f172a; margin-bottom:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .kpi-inputs { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .kpi-inputs label { display:block; font-size:10px; font-weight:700; color:#64748b; margin-bottom:2px; }
+  .kpi-inputs input { width:100%; padding:5px 7px; font-size:12.5px; font-weight:700; }
+  .tbl-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th { background:#0f172a; color:#fff; font-weight:700; padding:8px 10px; text-align:left; font-size:11.5px; }
+  td { padding:7px 8px; border-bottom:1px solid #e2e8f0; vertical-align:middle; }
+  td input { width:100%; padding:6px 8px; font-size:12.5px; }
+  .row-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; }
+  .field label { display:block; font-size:11.5px; font-weight:800; color:#334155; margin-bottom:5px; }
+  .field textarea, .field input { width:100%; }
+  .team-card { border:1px solid var(--line); border-radius:12px; padding:12px; background:#f8fafc; display:grid; grid-template-columns:72px 1fr; gap:12px; align-items:center; }
+  .avatar-box { width:72px; height:72px; border-radius:50%; background:linear-gradient(135deg,#e11d48,#f97316); color:#fff; display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:900; overflow:hidden; border:3px solid #fff; box-shadow:0 4px 10px rgba(0,0,0,.12); }
+  .avatar-box img { width:100%; height:100%; object-fit:cover; }
+  .badge-ok { display:inline-block; padding:2px 8px; border-radius:999px; background:#dcfce7; color:#15803d; font-weight:800; font-size:11px; }
+  .badge-no { display:inline-block; padding:2px 8px; border-radius:999px; background:#fee2e2; color:#b91c1c; font-weight:800; font-size:11px; }
+  .info-banner { background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; padding:10px 13px; border-radius:10px; font-size:12px; font-weight:600; margin-bottom:12px; display:flex; align-items:center; gap:9px; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div>
+    <h2><i class="fas fa-pen-to-square" style="color:#dc2626"></i> Input KPI GraPARI (Bulanan — Presentasi)</h2>
+    <p>Form khusus data KPI Presentasi &amp; Slideshow (<b>terpisah</b> dari penilaian Best CS). Tersimpan rapi 1 baris/bulan di Sheet <code>BEST_CS_KPI_DECK</code>.</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <button class="btn btn-dark" onclick="goSlideshow()"><i class="fas fa-display"></i> Lihat Slideshow</button>
+    <button class="btn btn-red" id="btnSave" onclick="saveCurrentMonth()"><i class="fas fa-floppy-disk"></i> Simpan KPI Bulan Ini</button>
+  </div>
+</div>
+
+<div class="toolbar">
+  <select id="selTahun" onchange="onPeriodChange()"></select>
+  <select id="selBulan" onchange="onPeriodChange()"></select>
+  <button class="btn btn-blue" id="btnPull" onclick="pullFromOldSheet()"><i class="fas fa-cloud-arrow-down"></i> Tarik Otomatis dari Sheet KPI</button>
+  <button class="btn btn-soft" onclick="copyPrevMonth()"><i class="fas fa-copy"></i> Salin Bulan Sebelumnya</button>
+  <button class="btn btn-soft" onclick="loadAllData(true)"><i class="fas fa-rotate"></i> Refresh</button>
+  <button class="btn btn-danger" onclick="deleteCurrentMonth()" style="margin-left:auto;"><i class="fas fa-trash"></i> Hapus Bulan Ini</button>
+</div>
+
+<div class="chips" id="savedChips">
+  <span class="chip-label"><i class="fas fa-database"></i> Bulan Tersimpan:</span>
+  <span style="font-size:12px;color:#64748b">Memuat...</span>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('kpi', this)"><i class="fas fa-gauge-high"></i> 1. KPI Scorecard (18 Parameter)</button>
+  <button class="tab-btn" onclick="switchTab('visit', this)"><i class="fas fa-users-line"></i> 2. Visit &amp; Productivity</button>
+  <button class="tab-btn" onclick="switchTab('sales', this)"><i class="fas fa-chart-line"></i> 3. Sales Per-CS (Halo &amp; FMC)</button>
+  <button class="tab-btn" onclick="switchTab('notes', this)"><i class="fas fa-comment-dots"></i> 4. Catatan Slide &amp; TNPS</button>
+  <button class="tab-btn" onclick="switchTab('team', this)"><i class="fas fa-id-card"></i> 5. Team Profile (Slide 2)</button>
+</div>
+
+<div class="pane active" id="pane-kpi">
+  <div class="info-banner">
+    <i class="fas fa-circle-info"></i>
+    <span>Masukkan angka <b>Realisasi (%)</b> dan <b>Target (%)</b> (contoh: <code>97.02</code> untuk 97.02%). Klik <b>Tarik Otomatis dari Sheet KPI</b> di atas untuk mengisi otomatis dari tab KPI lama!</span>
+  </div>
+  <div class="card">
+    <div class="card-title"><i class="fas fa-headset" style="color:#dc2626"></i> Service Performance (7 KPI)</div>
+    <div class="kpi-grid" id="grid-service"></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><i class="fas fa-shield-halved" style="color:#2563eb"></i> Operations, Compliance &amp; Capability (5 KPI)</div>
+    <div class="kpi-grid" id="grid-compliance"></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><i class="fas fa-arrow-trend-up" style="color:#16a34a"></i> Sales &amp; Healthy Acquisition (6 KPI)</div>
+    <div class="kpi-grid" id="grid-sales"></div>
+  </div>
+</div>
+
+<div class="pane" id="pane-visit">
+  <div class="card">
+    <div class="card-title"><i class="fas fa-chart-column" style="color:#be3b36"></i> Ringkasan Visit &amp; Target Productivity (Slide 3)</div>
+    <div class="row-grid" style="margin-bottom:14px;">
+      <div class="field">
+        <label>Total Visit GraPARI Bulan Ini</label>
+        <input type="number" id="inpVisitTotal" placeholder="contoh: 1075" oninput="syncVisitField()">
+      </div>
+      <div class="field">
+        <label>Target AVG Productivity (Cust / HK)</label>
+        <input type="number" step="0.01" id="inpProdAvg" placeholder="contoh: 14.93" oninput="renderProdTable()">
+      </div>
+      <div class="field">
+        <label>Total HK GraPARI</label>
+        <input type="number" id="inpProdHk" placeholder="contoh: 25" oninput="renderProdTable()">
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong style="font-size:13px;">Tabel Productivity per CSR</strong>
+      <button class="btn btn-soft" style="padding:5px 10px;font-size:11.5px;" onclick="addProdRow()"><i class="fas fa-plus"></i> Tambah Baris</button>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>Nama</th><th style="width:90px">AVG</th><th style="width:105px">Total HK</th><th style="width:115px">Serving</th><th style="width:115px">Productivity</th><th style="width:90px">Status</th><th style="width:45px"></th></tr>
+        </thead>
+        <tbody id="prodTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="pane" id="pane-sales">
+  <div class="card">
+    <div class="card-title"><i class="fas fa-mobile-screen" style="color:#dc2626"></i> Slide 8 — Acquisition Mobile (HALO) per CS</div>
+    <div class="row-grid" style="margin-bottom:12px;">
+      <div class="field"><label>Total Target Unit Halo GraPARI</label><input type="number" id="inpHaloUnitTarget" oninput="syncSalesTotals()"></div>
+      <div class="field"><label>Total Realisasi Unit Halo GraPARI</label><input type="number" id="inpHaloUnitActual" oninput="syncSalesTotals()"></div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Nama Singkat CS (Chart X-Axis)</th><th style="width:140px">Target Unit</th><th style="width:140px">Realisasi Unit</th><th style="width:110px">Ach %</th><th style="width:50px"></th></tr></thead>
+        <tbody id="haloCsTbody"></tbody>
+      </table>
+    </div>
+    <button class="btn btn-soft" style="margin-top:8px;padding:6px 10px;font-size:11.5px;" onclick="addCsSalesRow('halo')"><i class="fas fa-plus"></i> Tambah CS Halo</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="fas fa-wifi" style="color:#ea580c"></i> Slide 9 — Acquisition FMC (IndiHome &amp; Orbit) per CS</div>
+    <div class="row-grid" style="margin-bottom:12px;">
+      <div class="field"><label>Total Target Unit FMC GraPARI</label><input type="number" id="inpFmcUnitTarget" oninput="syncSalesTotals()"></div>
+      <div class="field"><label>Total Realisasi Unit FMC GraPARI</label><input type="number" id="inpFmcUnitActual" oninput="syncSalesTotals()"></div>
+    </div>
+    <div class="row-grid">
+      <div>
+        <strong style="font-size:12.5px;display:block;margin-bottom:6px;">IndiHome per CS</strong>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>CS</th><th style="width:90px">Target</th><th style="width:90px">Realisasi</th><th style="width:42px"></th></tr></thead>
+            <tbody id="ihCsTbody"></tbody>
+          </table>
+        </div>
+        <button class="btn btn-soft" style="margin-top:6px;padding:5px 9px;font-size:11px;" onclick="addCsSalesRow('ih')"><i class="fas fa-plus"></i> Tambah CS</button>
+      </div>
+      <div>
+        <strong style="font-size:12.5px;display:block;margin-bottom:6px;">Orbit per CS</strong>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>CS</th><th style="width:90px">Target</th><th style="width:90px">Realisasi</th><th style="width:42px"></th></tr></thead>
+            <tbody id="orbCsTbody"></tbody>
+          </table>
+        </div>
+        <button class="btn btn-soft" style="margin-top:6px;padding:5px 9px;font-size:11px;" onclick="addCsSalesRow('orb')"><i class="fas fa-plus"></i> Tambah CS</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="pane" id="pane-notes">
+  <div class="card">
+    <div class="card-title"><i class="fas fa-star" style="color:#dc2626"></i> Slide 6 — TNPS Respon Note Pelanggan &amp; Action Plan</div>
+    <div class="row-grid">
+      <div class="field">
+        <label>TNPS Mobile — Respon Note Pelanggan (1 baris = 1 catatan)</label>
+        <textarea id="txtTnpsMob" rows="5" placeholder="Pelayanan Pelanggan~Petugas Layanan~kakak cs nya sangat ramah..."></textarea>
+      </div>
+      <div class="field">
+        <label>TNPS Fix — Respon Note Pelanggan (1 baris = 1 catatan)</label>
+        <textarea id="txtTnpsFix" rows="5" placeholder="Catatan respon pelanggan IndiHome..."></textarea>
+      </div>
+    </div>
+    <div class="field" style="margin-top:10px;">
+      <label>Action Plan TNPS</label>
+      <input type="text" id="txtTnpsAction">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="fas fa-bullhorn" style="color:#0f172a"></i> Highlight &amp; Action Plan per Slide (Slides 4, 5, 8, 9, 10, 11)</div>
+    <div class="row-grid">
+      <div class="field"><label>Slide 4 — Highlight KPI Overall</label><textarea id="txtKpiHighlight" rows="2"></textarea></div>
+      <div class="field"><label>Slide 4 — Action Plan KPI Overall</label><textarea id="txtKpiAction" rows="2"></textarea></div>
+      <div class="field"><label>Slide 5 — Highlight Service (Waiting/FCR/SLA)</label><textarea id="txtServiceHighlight" rows="2"></textarea></div>
+      <div class="field"><label>Slide 5 — Action Plan Service</label><textarea id="txtServiceAction" rows="2"></textarea></div>
+      <div class="field"><label>Slide 8 — Highlight Acquisition Mobile (Halo)</label><textarea id="txtHaloHighlight" rows="2"></textarea></div>
+      <div class="field"><label>Slide 8 — Action Plan Halo (1 baris = 1 poin)</label><textarea id="txtHaloActions" rows="3"></textarea></div>
+      <div class="field"><label>Slide 9 — Highlight Acquisition FMC</label><textarea id="txtFmcHighlight" rows="2"></textarea></div>
+      <div class="field"><label>Slide 9 — Action Plan FMC</label><textarea id="txtFmcAction" rows="2"></textarea></div>
+      <div class="field"><label>Slide 10 — Highlight Churn Prev Mobile</label><input type="text" id="txtChurnMob"></div>
+      <div class="field"><label>Slide 10 — Highlight Churn Prev FMC</label><input type="text" id="txtChurnFix"></div>
+      <div class="field"><label>Slide 10 — Action Plan Churn Prevention</label><input type="text" id="txtChurnAction"></div>
+      <div class="field"><label>Slide 11 — Highlight Healthy Mobile</label><input type="text" id="txtHealthyMob"></div>
+      <div class="field"><label>Slide 11 — Highlight Healthy Fix</label><input type="text" id="txtHealthyFix"></div>
+      <div class="field"><label>Slide 11 — Action Plan Healthy Acquisition</label><input type="text" id="txtHealthyAction"></div>
+    </div>
+  </div>
+</div>
+
+<div class="pane" id="pane-team">
+  <div class="card">
+    <div class="card-title" style="justify-content:space-between;">
+      <span><i class="fas fa-users" style="color:#dc2626"></i> Struktur Team Profile GraPARI Painan (Slide 2)</span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-soft" style="padding:6px 10px;font-size:12px;" onclick="addTeamMember()"><i class="fas fa-user-plus"></i> Tambah Anggota</button>
+        <button class="btn btn-red" style="padding:6px 12px;font-size:12px;" id="btnSaveTeam" onclick="saveTeamProfile()"><i class="fas fa-floppy-disk"></i> Simpan Team Profile</button>
+      </div>
+    </div>
+    <p style="font-size:12px;color:#64748b;margin-bottom:12px;">Foto boleh diisi URL gambar langsung atau pilih file foto dari HP/Laptop (otomatis dikompres kecil agar muat di Google Sheet).</p>
+    <div class="row-grid" id="teamGrid"></div>
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+let allDeckRecords = [];
+let teamList = JSON.parse(JSON.stringify(DEFAULT_TEAM_PROFILE));
+let currentDeck = makeDefaultDeckMonth();
+
+function initSelectors() {
+  const now = new Date();
+  const ySel = document.getElementById("selTahun");
+  const mSel = document.getElementById("selBulan");
+  const curY = now.getFullYear();
+  for (let y = curY - 2; y <= curY + 1; y++) {
+    const o = document.createElement("option");
+    o.value = y; o.textContent = "Tahun " + y;
+    if (y === curY) o.selected = true;
+    ySel.appendChild(o);
+  }
+  for (let m = 1; m <= 12; m++) {
+    const o = document.createElement("option");
+    o.value = m; o.textContent = BULAN_ID[m];
+    if (m === now.getMonth() + 1) o.selected = true;
+    mSel.appendChild(o);
+  }
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".pane").forEach(p => p.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  const p = document.getElementById("pane-" + name);
+  if (p) p.classList.add("active");
+}
+
+function goSlideshow() {
+  try { window.parent.postMessage({ type: "NAVIGATE_PAGE", page: "page-presentasi.html" }, "*"); } catch (e) {}
+}
+
+async function loadAllData(silent) {
+  try {
+    const res = await apiGet({ action: "ambilKpiDeck" });
+    if (!res.success) throw new Error(res.error || "Gagal muat data");
+    allDeckRecords = res.records || [];
+    if (res.team && res.team.length) teamList = res.team;
+    renderSavedChips();
+    renderTeamGrid();
+    onPeriodChange();
+    if (!silent) showToast("Data KPI Presentasi dimuat (" + allDeckRecords.length + " bulan)");
+  } catch (err) {
+    showToast("Gagal muat: " + err.message, "error");
+    renderAllForms();
+  }
+}
+
+function renderSavedChips() {
+  const box = document.getElementById("savedChips");
+  const curKey = makePeriodeKey(document.getElementById("selTahun").value, document.getElementById("selBulan").value);
+  if (!allDeckRecords.length) {
+    box.innerHTML = `<span class="chip-label"><i class="fas fa-database"></i> Bulan Tersimpan:</span> <span style="font-size:12px;color:#64748b">Belum ada bulan tersimpan</span>`;
+    return;
+  }
+  box.innerHTML = `<span class="chip-label"><i class="fas fa-database"></i> Bulan Tersimpan (${allDeckRecords.length}):</span>` +
+    allDeckRecords.map(r => `<button class="chip ${r.periodeKey === curKey ? 'active' : ''}" onclick="jumpPeriod(${r.tahun},${r.bulan})">${BULAN_ID[r.bulan].slice(0,3)} ${r.tahun}</button>`).join("");
+}
+
+function jumpPeriod(y, m) {
+  document.getElementById("selTahun").value = y;
+  document.getElementById("selBulan").value = m;
+  onPeriodChange();
+}
+
+function mergeDeckDefaults(raw) {
+  const def = makeDefaultDeckMonth();
+  if (!raw) return def;
+  const out = Object.assign({}, def, raw);
+  out.kpi = Object.assign({}, def.kpi);
+  KPI_DECK_ITEMS.forEach(item => {
+    const src = raw.kpi && raw.kpi[item.key];
+    out.kpi[item.key] = {
+      actual: src && src.actual !== undefined ? src.actual : "",
+      target: src && src.target !== undefined && src.target !== "" ? src.target : item.defaultTarget
+    };
+  });
+  out.salesHalo = Object.assign({}, def.salesHalo, raw.salesHalo || {});
+  out.salesFmc = Object.assign({}, def.salesFmc, raw.salesFmc || {});
+  out.notes = Object.assign({}, def.notes, raw.notes || {});
+  if (!Array.isArray(out.prodRows) || !out.prodRows.length) out.prodRows = def.prodRows;
+  if (!Array.isArray(out.salesHalo.perCs) || !out.salesHalo.perCs.length) out.salesHalo.perCs = def.salesHalo.perCs;
+  if (!Array.isArray(out.salesFmc.indihomePerCs) || !out.salesFmc.indihomePerCs.length) out.salesFmc.indihomePerCs = def.salesFmc.indihomePerCs;
+  if (!Array.isArray(out.salesFmc.orbitPerCs) || !out.salesFmc.orbitPerCs.length) out.salesFmc.orbitPerCs = def.salesFmc.orbitPerCs;
+  return out;
+}
+
+function onPeriodChange() {
+  const y = Number(document.getElementById("selTahun").value);
+  const m = Number(document.getElementById("selBulan").value);
+  const key = makePeriodeKey(y, m);
+  const found = allDeckRecords.find(r => r.periodeKey === key);
+  currentDeck = mergeDeckDefaults(found ? found.deck : null);
+  renderSavedChips();
+  renderAllForms();
+}
+
+function renderAllForms() {
+  renderKpiGrids();
+  document.getElementById("inpVisitTotal").value = currentDeck.visitTotal === "" ? "" : currentDeck.visitTotal;
+  document.getElementById("inpProdAvg").value = currentDeck.prodAvgTarget === "" ? "" : currentDeck.prodAvgTarget;
+  document.getElementById("inpProdHk").value = currentDeck.prodTotalHk === "" ? "" : currentDeck.prodTotalHk;
+  renderProdTable();
+  document.getElementById("inpHaloUnitTarget").value = currentDeck.salesHalo.unitTarget ?? "";
+  document.getElementById("inpHaloUnitActual").value = currentDeck.salesHalo.unitActual ?? "";
+  document.getElementById("inpFmcUnitTarget").value = currentDeck.salesFmc.unitTarget ?? "";
+  document.getElementById("inpFmcUnitActual").value = currentDeck.salesFmc.unitActual ?? "";
+  renderSalesTables();
+  renderNotesForm();
+}
+
+function renderKpiGrids() {
+  ["service", "compliance", "sales"].forEach(grp => {
+    const el = document.getElementById("grid-" + grp);
+    const items = KPI_DECK_ITEMS.filter(x => x.group === grp);
+    el.innerHTML = items.map(item => {
+      const v = currentDeck.kpi[item.key] || { actual: "", target: item.defaultTarget };
+      return `<div class="kpi-item">
+        <div id="gprev-${item.key}" style="flex-shrink:0;">${renderGaugeSvg(v.actual, v.target, 54)}</div>
+        <div class="kpi-item-info">
+          <div class="kpi-item-label" title="${escHtmlSafe(item.label)}">${escHtmlSafe(item.label)}</div>
+          <div class="kpi-inputs">
+            <div><label>Realisasi (%)</label><input type="number" step="0.01" value="${v.actual === '' ? '' : v.actual}" oninput="updateKpiVal('${item.key}','actual',this.value)"></div>
+            <div><label>Target (%)</label><input type="number" step="0.01" value="${v.target === '' ? '' : v.target}" oninput="updateKpiVal('${item.key}','target',this.value)"></div>
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+  });
+}
+
+function updateKpiVal(key, field, val) {
+  if (!currentDeck.kpi[key]) currentDeck.kpi[key] = { actual: "", target: 80 };
+  currentDeck.kpi[key][field] = val === "" ? "" : Number(val);
+  const g = document.getElementById("gprev-" + key);
+  if (g) g.innerHTML = renderGaugeSvg(currentDeck.kpi[key].actual, currentDeck.kpi[key].target, 54);
+}
+
+function syncVisitField() {
+  const v = document.getElementById("inpVisitTotal").value;
+  currentDeck.visitTotal = v === "" ? "" : Number(v);
+}
+
+function renderProdTable() {
+  const avg = Number(document.getElementById("inpProdAvg").value || 0);
+  const hkTot = Number(document.getElementById("inpProdHk").value || 25);
+  currentDeck.prodAvgTarget = avg;
+  currentDeck.prodTotalHk = hkTot;
+  let sumServ = 0;
+  const rowsHtml = currentDeck.prodRows.map((r, i) => {
+    const hk = Number(r.hk || 0);
+    const serv = Number(r.serving || 0);
+    sumServ += serv;
+    const prod = hk > 0 ? serv / hk : 0;
+    const ok = prod >= avg && serv > 0;
+    return `<tr>
+      <td><input type="text" value="${escHtmlSafe(r.nama)}" oninput="currentDeck.prodRows[${i}].nama=this.value"></td>
+      <td style="font-weight:700;text-align:center;">${avg.toFixed(2)}</td>
+      <td><input type="number" value="${r.hk ?? ''}" oninput="currentDeck.prodRows[${i}].hk=Number(this.value||0);renderProdTable()"></td>
+      <td><input type="number" value="${r.serving ?? ''}" oninput="currentDeck.prodRows[${i}].serving=this.value===''?'':Number(this.value);renderProdTable()"></td>
+      <td style="font-weight:800;text-align:center;">${prod.toFixed(2)}</td>
+      <td style="text-align:center;"><span class="${ok ? 'badge-ok' : 'badge-no'}">${ok ? '✓ Capai' : '✕ Kurang'}</span></td>
+      <td><button class="btn btn-danger" style="padding:4px 7px;" onclick="currentDeck.prodRows.splice(${i},1);renderProdTable()"><i class="fas fa-xmark"></i></button></td>
+    </tr>`;
+  }).join("");
+  const totProd = hkTot > 0 ? (sumServ / (hkTot * Math.max(1, currentDeck.prodRows.filter(x => !/yon|sepryanda/i.test(x.nama)).length || 3))) : 0;
+  document.getElementById("prodTbody").innerHTML = rowsHtml +
+    `<tr style="background:#fef9c3;font-weight:800;">
+      <td>TOTAL</td><td style="text-align:center;">${avg.toFixed(2)}</td><td style="text-align:center;">${hkTot}</td>
+      <td style="text-align:center;">${sumServ.toLocaleString("id-ID")}</td><td style="text-align:center;">${totProd.toFixed(2)}</td>
+      <td colspan="2" style="font-size:11px;color:#854d0e;">Auto-hitung</td>
+    </tr>`;
+}
+
+function addProdRow() {
+  currentDeck.prodRows.push({ nama: "", hk: 25, serving: "" });
+  renderProdTable();
+}
+
+function syncSalesTotals() {
+  const ht = document.getElementById("inpHaloUnitTarget").value;
+  const ha = document.getElementById("inpHaloUnitActual").value;
+  const ft = document.getElementById("inpFmcUnitTarget").value;
+  const fa = document.getElementById("inpFmcUnitActual").value;
+  currentDeck.salesHalo.unitTarget = ht === "" ? "" : Number(ht);
+  currentDeck.salesHalo.unitActual = ha === "" ? "" : Number(ha);
+  currentDeck.salesFmc.unitTarget = ft === "" ? "" : Number(ft);
+  currentDeck.salesFmc.unitActual = fa === "" ? "" : Number(fa);
+}
+
+function renderSalesTables() {
+  document.getElementById("haloCsTbody").innerHTML = currentDeck.salesHalo.perCs.map((r, i) => {
+    const pct = Number(r.target) > 0 && r.actual !== "" ? ((Number(r.actual) / Number(r.target)) * 100).toFixed(1) + "%" : "-";
+    return `<tr>
+      <td><input type="text" value="${escHtmlSafe(r.nama)}" oninput="currentDeck.salesHalo.perCs[${i}].nama=this.value"></td>
+      <td><input type="number" value="${r.target ?? ''}" oninput="currentDeck.salesHalo.perCs[${i}].target=Number(this.value||0);renderSalesTables()"></td>
+      <td><input type="number" value="${r.actual ?? ''}" oninput="currentDeck.salesHalo.perCs[${i}].actual=this.value===''?'':Number(this.value);renderSalesTables()"></td>
+      <td style="font-weight:800;">${pct}</td>
+      <td><button class="btn btn-danger" style="padding:4px 7px;" onclick="currentDeck.salesHalo.perCs.splice(${i},1);renderSalesTables()"><i class="fas fa-xmark"></i></button></td>
+    </tr>`;
+  }).join("");
+
+  document.getElementById("ihCsTbody").innerHTML = currentDeck.salesFmc.indihomePerCs.map((r, i) => `<tr>
+    <td><input type="text" value="${escHtmlSafe(r.nama)}" oninput="currentDeck.salesFmc.indihomePerCs[${i}].nama=this.value"></td>
+    <td><input type="number" value="${r.target ?? ''}" oninput="currentDeck.salesFmc.indihomePerCs[${i}].target=Number(this.value||0)"></td>
+    <td><input type="number" value="${r.actual ?? ''}" oninput="currentDeck.salesFmc.indihomePerCs[${i}].actual=this.value===''?'':Number(this.value)"></td>
+    <td><button class="btn btn-danger" style="padding:4px 7px;" onclick="currentDeck.salesFmc.indihomePerCs.splice(${i},1);renderSalesTables()"><i class="fas fa-xmark"></i></button></td>
+  </tr>`).join("");
+
+  document.getElementById("orbCsTbody").innerHTML = currentDeck.salesFmc.orbitPerCs.map((r, i) => `<tr>
+    <td><input type="text" value="${escHtmlSafe(r.nama)}" oninput="currentDeck.salesFmc.orbitPerCs[${i}].nama=this.value"></td>
+    <td><input type="number" value="${r.target ?? ''}" oninput="currentDeck.salesFmc.orbitPerCs[${i}].target=Number(this.value||0)"></td>
+    <td><input type="number" value="${r.actual ?? ''}" oninput="currentDeck.salesFmc.orbitPerCs[${i}].actual=this.value===''?'':Number(this.value)"></td>
+    <td><button class="btn btn-danger" style="padding:4px 7px;" onclick="currentDeck.salesFmc.orbitPerCs.splice(${i},1);renderSalesTables()"><i class="fas fa-xmark"></i></button></td>
+  </tr>`).join("");
+}
+
+function addCsSalesRow(type) {
+  if (type === "halo") currentDeck.salesHalo.perCs.push({ nama: "", target: 30, actual: "" });
+  if (type === "ih") currentDeck.salesFmc.indihomePerCs.push({ nama: "", target: 13, actual: "" });
+  if (type === "orb") currentDeck.salesFmc.orbitPerCs.push({ nama: "", target: 2, actual: "" });
+  renderSalesTables();
+}
+
+function renderNotesForm() {
+  const n = currentDeck.notes;
+  document.getElementById("txtTnpsMob").value = (n.tnpsMobileNotes || []).join("\n");
+  document.getElementById("txtTnpsFix").value = (n.tnpsFixNotes || []).join("\n");
+  document.getElementById("txtTnpsAction").value = n.tnpsAction || "";
+  document.getElementById("txtKpiHighlight").value = n.kpiHighlight || "";
+  document.getElementById("txtKpiAction").value = n.kpiAction || "";
+  document.getElementById("txtServiceHighlight").value = n.serviceHighlight || "";
+  document.getElementById("txtServiceAction").value = n.serviceAction || "";
+  document.getElementById("txtHaloHighlight").value = n.haloHighlight || "";
+  document.getElementById("txtHaloActions").value = (n.haloActions || []).join("\n");
+  document.getElementById("txtFmcHighlight").value = n.fmcHighlight || "";
+  document.getElementById("txtFmcAction").value = n.fmcAction || "";
+  document.getElementById("txtChurnMob").value = n.churnHighlightMob || "";
+  document.getElementById("txtChurnFix").value = n.churnHighlightFix || "";
+  document.getElementById("txtChurnAction").value = n.churnAction || "";
+  document.getElementById("txtHealthyMob").value = n.healthyHighlightMob || "";
+  document.getElementById("txtHealthyFix").value = n.healthyHighlightFix || "";
+  document.getElementById("txtHealthyAction").value = n.healthyAction || "";
+}
+
+function collectNotesFromForm() {
+  const splitLines = id => document.getElementById(id).value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  currentDeck.notes = {
+    tnpsMobileNotes: splitLines("txtTnpsMob"),
+    tnpsFixNotes: splitLines("txtTnpsFix"),
+    tnpsAction: document.getElementById("txtTnpsAction").value.trim(),
+    kpiHighlight: document.getElementById("txtKpiHighlight").value.trim(),
+    kpiAction: document.getElementById("txtKpiAction").value.trim(),
+    serviceHighlight: document.getElementById("txtServiceHighlight").value.trim(),
+    serviceAction: document.getElementById("txtServiceAction").value.trim(),
+    haloHighlight: document.getElementById("txtHaloHighlight").value.trim(),
+    haloActions: splitLines("txtHaloActions"),
+    fmcHighlight: document.getElementById("txtFmcHighlight").value.trim(),
+    fmcAction: document.getElementById("txtFmcAction").value.trim(),
+    churnHighlightMob: document.getElementById("txtChurnMob").value.trim(),
+    churnHighlightFix: document.getElementById("txtChurnFix").value.trim(),
+    churnAction: document.getElementById("txtChurnAction").value.trim(),
+    healthyHighlightMob: document.getElementById("txtHealthyMob").value.trim(),
+    healthyHighlightFix: document.getElementById("txtHealthyFix").value.trim(),
+    healthyAction: document.getElementById("txtHealthyAction").value.trim()
+  };
+}
+
+function normPctVal(v) {
+  if (v === null || v === undefined || v === "" || isNaN(Number(v))) return "";
+  const n = Number(v);
+  return Number((n > 0 && n <= 1.5 ? n * 100 : n).toFixed(2));
+}
+
+function shortCsLabel(fullName) {
+  const s = String(fullName || "").toUpperCase();
+  if (s.includes("ARI")) return "ARI";
+  if (s.includes("PUTRI RAHAYU") || s.includes("RIRIN")) return "RIRIN";
+  if (s.includes("HAURA")) return "HAURA";
+  if (s.includes("SEPRYANDA") || s.includes("YON")) return "YON";
+  return s.split(/\s+/)[0] || s;
+}
+
+async function pullFromOldSheet() {
+  const y = Number(document.getElementById("selTahun").value);
+  const m = Number(document.getElementById("selBulan").value);
+  const btn = document.getElementById("btnPull");
+  btn.disabled = true;
+  btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Menarik dari Sheet...`;
+  try {
+    const res = await apiGet({ action: "tarikKpiSheet", tahun: y, bulan: m });
+    if (!res.success) throw new Error(res.error || "Gagal tarik KPI");
+    const g = res.grapariInfo || {};
+    const cs = res.csRows || [];
+    if (g.visitTotal) currentDeck.visitTotal = Math.round(Number(g.visitTotal));
+    const mapKpi = {
+      inWaitingTime: normPctVal(g.inWaitingPct),
+      fcrMobile: normPctVal(g.fcrPct),
+      inSlaMobile: normPctVal(g.slaPct),
+      tnpsMobile: normPctVal(g.tnpsMobPct),
+      tnpsFix: normPctVal(g.tnpsFixPct),
+      shiftingSelfcare: normPctVal(g.shiftingPct),
+      acqMobile: normPctVal(g.acqMobPct),
+      acqFmc: normPctVal(g.acqFmcPct),
+      churnPrevMobile: normPctVal(g.churnMobPct),
+      churnPrevFix: normPctVal(g.churnFixPct),
+      healthyAcqMobile: normPctVal(g.healthyMobPct),
+      healthyAcqFix: normPctVal(g.healthyFixPct)
+    };
+    Object.keys(mapKpi).forEach(k => {
+      if (mapKpi[k] !== "") currentDeck.kpi[k].actual = mapKpi[k];
+    });
+    if (g.acqMobTarget) currentDeck.salesHalo.unitTarget = Math.round(g.acqMobTarget);
+    if (g.acqMobTotal !== undefined) currentDeck.salesHalo.unitActual = Math.round(g.acqMobTotal);
+    if (g.acqFmcTarget) currentDeck.salesFmc.unitTarget = Math.round(g.acqFmcTarget);
+    if (g.acqFmcTotal !== undefined) currentDeck.salesFmc.unitActual = Math.round(g.acqFmcTotal);
+    if (cs.length) {
+      currentDeck.prodRows = cs.map(c => ({ nama: c.namaCs, hk: c.hkCs || 25, serving: c.custServed || 0 }));
+      const csrOnly = cs.filter(c => !/SEPRYANDA|YON/i.test(c.namaCs));
+      if (csrOnly.length) {
+        currentDeck.salesHalo.perCs = csrOnly.map(c => ({ nama: shortCsLabel(c.namaCs), target: c.salesMobTarget || 30, actual: c.salesMobAch || 0 }));
+        currentDeck.salesFmc.indihomePerCs = csrOnly.map(c => ({ nama: shortCsLabel(c.namaCs), target: c.salesFixTarget || 13, actual: c.salesFixIh || 0 }));
+        currentDeck.salesFmc.orbitPerCs = csrOnly.map(c => ({ nama: shortCsLabel(c.namaCs), target: 2, actual: c.salesFixOrbit || 0 }));
+      }
+    }
+    renderAllForms();
+    showToast("Berhasil tarik data KPI " + BULAN_ID[m] + " " + y + "! Silakan cek lalu klik Simpan.");
+  } catch (err) {
+    showToast("Gagal tarik KPI: " + err.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<i class="fas fa-cloud-arrow-down"></i> Tarik Otomatis dari Sheet KPI`;
+  }
+}
+
+function copyPrevMonth() {
+  let y = Number(document.getElementById("selTahun").value);
+  let m = Number(document.getElementById("selBulan").value) - 1;
+  if (m <= 0) { m = 12; y -= 1; }
+  const prevKey = makePeriodeKey(y, m);
+  const found = allDeckRecords.find(r => r.periodeKey === prevKey);
+  if (!found) {
+    showToast("Data bulan sebelumnya (" + BULAN_ID[m] + " " + y + ") belum ada.", "warn");
+    return;
+  }
+  currentDeck = mergeDeckDefaults(JSON.parse(JSON.stringify(found.deck)));
+  renderAllForms();
+  showToast("Template & nilai disalin dari " + BULAN_ID[m] + " " + y);
+}
+
+async function saveCurrentMonth() {
+  collectNotesFromForm();
+  syncVisitField();
+  syncSalesTotals();
+  const y = Number(document.getElementById("selTahun").value);
+  const m = Number(document.getElementById("selBulan").value);
+  const btn = document.getElementById("btnSave");
+  btn.disabled = true;
+  btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Menyimpan...`;
+  try {
+    const res = await apiPost({ action: "simpanKpiDeck", tahun: y, bulan: m, deck: currentDeck });
+    if (!res.success) throw new Error(res.error || "Gagal simpan");
+    showToast("KPI Presentasi " + BULAN_ID[m] + " " + y + " tersimpan di Sheet!");
+    await loadAllData(true);
+  } catch (err) {
+    showToast("Gagal simpan: " + err.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<i class="fas fa-floppy-disk"></i> Simpan KPI Bulan Ini`;
+  }
+}
+
+async function deleteCurrentMonth() {
+  const y = Number(document.getElementById("selTahun").value);
+  const m = Number(document.getElementById("selBulan").value);
+  if (!confirm("Hapus data KPI Presentasi periode " + BULAN_ID[m] + " " + y + "?")) return;
+  try {
+    const res = await apiPost({ action: "hapusKpiDeck", tahun: y, bulan: m });
+    if (!res.success) throw new Error(res.error || "Gagal hapus");
+    showToast("Data periode " + BULAN_ID[m] + " " + y + " dihapus.");
+    await loadAllData(true);
+  } catch (err) {
+    showToast("Gagal hapus: " + err.message, "error");
+  }
+}
+
+function renderTeamGrid() {
+  const el = document.getElementById("teamGrid");
+  el.innerHTML = teamList.map((t, i) => {
+    const init = (t.nama || "?").split(/\s+/).map(w => w[0] || "").join("").slice(0, 2).toUpperCase();
+    return `<div class="team-card">
+      <div class="avatar-box">${t.foto ? `<img src="${escHtmlSafe(t.foto)}" alt="">` : init}</div>
+      <div style="display:grid;gap:6px;">
+        <input type="text" placeholder="Nama Lengkap" value="${escHtmlSafe(t.nama)}" oninput="teamList[${i}].nama=this.value">
+        <div style="display:grid;grid-template-columns:1fr 90px;gap:6px;">
+          <input type="text" placeholder="Jabatan" value="${escHtmlSafe(t.jabatan)}" oninput="teamList[${i}].jabatan=this.value">
+          <select onchange="teamList[${i}].level=this.value">
+            <option value="spv" ${t.level==='spv'?'selected':''}>SPV</option>
+            <option value="tl" ${t.level==='tl'?'selected':''}>TL</option>
+            <option value="csr" ${t.level==='csr'?'selected':''}>CSR</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input type="text" placeholder="URL Foto (opsional)" value="${escHtmlSafe(t.foto || '')}" oninput="teamList[${i}].foto=this.value;renderTeamGrid()" style="flex:1;font-size:11.5px;">
+          <label class="btn btn-soft" style="padding:5px 8px;font-size:11px;cursor:pointer;" title="Upload foto & kompres otomatis">
+            <i class="fas fa-camera"></i><input type="file" accept="image/*" style="display:none" onchange="uploadTeamPhoto(${i},this)">
+          </label>
+          <button class="btn btn-danger" style="padding:5px 8px;font-size:11px;" onclick="teamList.splice(${i},1);renderTeamGrid()"><i class="fas fa-trash"></i></button>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function addTeamMember() {
+  teamList.push({ nama: "", jabatan: "CSR GraPARI Painan", level: "csr", shortName: "", foto: "" });
+  renderTeamGrid();
+}
+
+function uploadTeamPhoto(idx, inputEl) {
+  const f = inputEl.files && inputEl.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      const sz = 160;
+      c.width = sz; c.height = sz;
+      const ctx = c.getContext("2d");
+      const minSide = Math.min(img.width, img.height);
+      const sx = (img.width - minSide) / 2;
+      const sy = (img.height - minSide) / 2;
+      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, sz, sz);
+      teamList[idx].foto = c.toDataURL("image/jpeg", 0.72);
+      renderTeamGrid();
+      showToast("Foto dikompres & siap disimpan!");
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(f);
+}
+
+async function saveTeamProfile() {
+  const btn = document.getElementById("btnSaveTeam");
+  btn.disabled = true;
+  btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Menyimpan...`;
+  try {
+    const res = await apiPost({ action: "simpanTeamProfile", team: teamList });
+    if (!res.success) throw new Error(res.error || "Gagal simpan Team");
+    showToast("Team Profile tersimpan di Sheet!");
+  } catch (err) {
+    showToast("Gagal simpan Team: " + err.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<i class="fas fa-floppy-disk"></i> Simpan Team Profile`;
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  initSelectors();
+  loadAllData(true);
+});
+</script>
+</body>
+</html>
