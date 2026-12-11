@@ -95,6 +95,7 @@
 <script src="shared.js"></script>
 <script>
 let allRecords = [];
+let rekapHarianData = { months: [], latest: null };
 let teamProfile = JSON.parse(JSON.stringify(DEFAULT_TEAM_PROFILE));
 let activeTab = "kpi";
 let activeCharts = [];
@@ -340,6 +341,46 @@ function renderServiceTab(root, months, labels, curDeck) {
   });
 }
 
+function buildSalesMtdBanner(curDeck) {
+  const mtd = rekapHarianData && rekapHarianData.latest;
+  if (!mtd) return "";
+  const haloTgt = Number((curDeck.salesHalo && curDeck.salesHalo.unitTarget) || 90);
+  const fmcTgt  = Number((curDeck.salesFmc && curDeck.salesFmc.unitTarget) || 39);
+  const haloPct = haloTgt > 0 ? (mtd.halo / haloTgt * 100) : 0;
+  const fmcPct  = fmcTgt > 0 ? (mtd.fmc / fmcTgt * 100) : 0;
+  return `<div style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;border-radius:14px;padding:16px 20px;margin-bottom:16px;border-left:5px solid #e50914;">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+      <div style="font-weight:900;font-size:14px;display:flex;align-items:center;gap:8px;">
+        <span style="background:#e50914;color:#fff;font-size:10px;padding:3px 8px;border-radius:999px;letter-spacing:.5px;">LIVE REKAP HARIAN</span>
+        REALISASI BERJALAN (MTD) — ${BULAN_UPPER[mtd.bulan]} ${mtd.tahun}
+      </div>
+      <div style="font-size:12px;color:#cbd5e1;font-weight:700;">Update s/d ${escHtmlSafe(mtd.lastDate)} (${mtd.activeDays} hari aktif)</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;">
+      <div style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:11px 14px;">
+        <div style="font-size:10.5px;color:#fda4af;font-weight:800;">HALO (ACQ MOBILE)</div>
+        <div style="font-size:24px;font-weight:900;margin-top:2px;">${mtd.halo} <span style="font-size:12px;font-weight:700;color:#94a3b8;">/ ${haloTgt} (${haloPct.toFixed(1)}%)</span></div>
+        <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">Rev Halo: Rp ${Number(mtd.revenueHalo||0).toLocaleString("id-ID")}</div>
+      </div>
+      <div style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:11px 14px;">
+        <div style="font-size:10.5px;color:#93c5fd;font-weight:800;">INDIHOME (FMC)</div>
+        <div style="font-size:24px;font-weight:900;margin-top:2px;">${mtd.indihome} <span style="font-size:12px;font-weight:700;color:#94a3b8;">Unit</span></div>
+        <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">Realisasi berjalan bulan ini</div>
+      </div>
+      <div style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:11px 14px;">
+        <div style="font-size:10.5px;color:#fcd34d;font-weight:800;">ORBIT (FMC)</div>
+        <div style="font-size:24px;font-weight:900;margin-top:2px;">${mtd.orbit} <span style="font-size:12px;font-weight:700;color:#94a3b8;">Unit</span></div>
+        <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">Realisasi berjalan bulan ini</div>
+      </div>
+      <div style="background:rgba(229,9,20,.22);border:1px solid rgba(229,9,20,.55);border-radius:10px;padding:11px 14px;">
+        <div style="font-size:10.5px;color:#fecaca;font-weight:800;">TOTAL FMC (IH + ORBIT)</div>
+        <div style="font-size:24px;font-weight:900;margin-top:2px;">${mtd.fmc} <span style="font-size:12px;font-weight:700;color:#fecaca;">/ ${fmcTgt} (${fmcPct.toFixed(1)}%)</span></div>
+        <div style="font-size:11px;color:#e2e8f0;margin-top:3px;">Visit Berjalan: ${Number(mtd.visit||0).toLocaleString("id-ID")}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
 function renderSalesTab(root, months, labels, curDeck) {
   const metaOf = k => KPI_DECK_ITEMS.find(x => x.key === k);
   const valOf = k => (curDeck.kpi && curDeck.kpi[k]) || { actual: "", target: metaOf(k).defaultTarget };
@@ -348,7 +389,7 @@ function renderSalesTab(root, months, labels, curDeck) {
   const vChM = valOf("churnPrevMobile"), vChF = valOf("churnPrevFix");
   const vHM  = valOf("healthyAcqMobile"), vHF  = valOf("healthyAcqFix");
 
-  root.innerHTML = `
+  root.innerHTML = buildSalesMtdBanner(curDeck) + `
     <div class="card">
       <div class="card-hd"><h3><i class="fas fa-mobile-screen" style="color:#dc2626"></i> ACQUISITION MOBILE — HALO</h3><span class="tgt-badge">Target ${fmtNumClean(vHalo.target,0)}%</span></div>
       <div class="grid-2">
@@ -436,7 +477,8 @@ async function boot() {
   const params = new URLSearchParams(window.location.search);
   const reqTab = params.get("tab") || "kpi";
   try {
-    const res = await apiGet({ action: "ambilKpiDeck" });
+    const [res, resRekap] = await Promise.all([apiGet({ action: "ambilKpiDeck" }), apiGet({ action: "ambilRekapHarian" }).catch(() => ({ success: false }))]);
+    if (resRekap && resRekap.success) rekapHarianData = resRekap;
     if (res.success) {
       allRecords = res.records || [];
       if (res.team && res.team.length) teamProfile = res.team;
