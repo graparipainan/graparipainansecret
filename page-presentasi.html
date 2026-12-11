@@ -489,6 +489,17 @@ function resolveSlide3Data(ctx) {
     }));
   }
 
+  const visitVals = ctx.months.map(mm => {
+    const dd = getDeckFor(mm.periodeKey);
+    if (dd && dd.visitTotal !== "" && dd.visitTotal != null && Number(dd.visitTotal) > 0) return Number(dd.visitTotal);
+    const hkM = hkRecords.find(h => h.periodeKey === mm.periodeKey);
+    if (hkM && Number(hkM.visitGrapari) > 0) return Number(hkM.visitGrapari);
+    const rh = (rekapHarianData.months || []).find(r => r.periodeKey === mm.periodeKey);
+    return rh ? Number(rh.visit || 0) : 0;
+  });
+  return { avg, hkTot, prodRows, visitVals };
+}
+
 function renderSlide3(stage, ctx) {
   const { avg, hkTot, prodRows, visitVals } = resolveSlide3Data(ctx);
   let sumServ = 0;
