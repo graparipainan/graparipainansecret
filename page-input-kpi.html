@@ -119,7 +119,11 @@
 
 <div class="pane" id="pane-visit">
   <div class="card">
-    <div class="card-title"><i class="fas fa-chart-column" style="color:#be3b36"></i> Ringkasan Visit &amp; Target Productivity (Slide 3)</div>
+    <div class="card-title" style="justify-content:space-between;flex-wrap:wrap;gap:8px;">
+      <span><i class="fas fa-chart-column" style="color:#be3b36"></i> Ringkasan Visit &amp; Target Productivity (Slide 3)</span>
+      <button class="btn btn-soft" style="padding:6px 12px;font-size:12px;" onclick="syncFromMasterHk()"><i class="fas fa-rotate"></i> Sync dari Master HK &amp; Best CS</button>
+    </div>
+    <div id="masterHkHint" style="font-size:12px;color:#0f172a;background:#fefce8;border:1px solid #fde047;border-radius:9px;padding:8px 12px;margin-bottom:12px;display:none;"></div>
     <div class="row-grid" style="margin-bottom:14px;">
       <div class="field">
         <label>Total Visit GraPARI Bulan Ini</label>
@@ -253,6 +257,8 @@
 <script src="shared.js"></script>
 <script>
 let allDeckRecords = [];
+let allHkList = [];
+let allBestCsRecords = [];
 let teamList = JSON.parse(JSON.stringify(DEFAULT_TEAM_PROFILE));
 let currentDeck = makeDefaultDeckMonth();
 
@@ -289,7 +295,14 @@ function goSlideshow() {
 
 async function loadAllData(silent) {
   try {
-    const res = await apiGet({ action: "ambilKpiDeck" });
+    const [res, resSemua] = await Promise.all([
+      apiGet({ action: "ambilKpiDeck" }),
+      apiGet({ action: "ambilSemua" }).catch(() => ({ success: false }))
+    ]);
+    if (resSemua && resSemua.success) {
+      allHkList = resSemua.hkList || [];
+      allBestCsRecords = resSemua.records || [];
+    }
     if (!res.success) throw new Error(res.error || "Gagal muat data");
     allDeckRecords = res.records || [];
     if (res.team && res.team.length) teamList = res.team;
@@ -357,6 +370,8 @@ function renderAllForms() {
   document.getElementById("inpVisitTotal").value = currentDeck.visitTotal === "" ? "" : currentDeck.visitTotal;
   document.getElementById("inpProdAvg").value = currentDeck.prodAvgTarget === "" ? "" : currentDeck.prodAvgTarget;
   document.getElementById("inpProdHk").value = currentDeck.prodTotalHk === "" ? "" : currentDeck.prodTotalHk;
+  document.getElementById("inpProdHk").value = currentDeck.prodTotalHk || 25;
+  updateMasterHkHint();
   renderProdTable();
   document.getElementById("inpHaloUnitTarget").value = currentDeck.salesHalo.unitTarget ?? "";
   document.getElementById("inpHaloUnitActual").value = currentDeck.salesHalo.unitActual ?? "";
@@ -396,6 +411,46 @@ function updateKpiVal(key, field, val) {
 function syncVisitField() {
   const v = document.getElementById("inpVisitTotal").value;
   currentDeck.visitTotal = v === "" ? "" : Number(v);
+}
+
+function updateMasterHkHint() {
+  const el = document.getElementById("masterHkHint");
+  if (!el) return;
+  const key = makePeriodeKey(document.getElementById("selTahun").value, document.getElementById("selBulan").value);
+  const hk = allHkList.find(h => h.periodeKey === key);
+  const csList = allBestCsRecords.filter(r => r.periodeKey === key);
+  if (!hk && !csList.length) { el.style.display = "none"; return; }
+  const parts = [];
+  if (hk) parts.push(`Visit: <b>${Number(hk.visitGrapari||0).toLocaleString("id-ID")}</b> | HK: <b>${hk.hkGrapari}</b> | Target AVG: <b>${Number(hk.targetProd||0).toFixed(2)}</b>`);
+  if (csList.length) parts.push(`<b>${csList.length} CS</b> tersimpan di Best CS`);
+  el.innerHTML = `<i class="fas fa-link" style="color:#ca8a04"></i> <b>Master HK &amp; Target (${key}):</b> ${parts.join(" • ")} — klik <b>Sync dari Master HK &amp; Best CS</b> di kanan atas untuk mengisi otomatis.`;
+  el.style.display = "block";
+}
+
+function syncFromMasterHk() {
+  const key = makePeriodeKey(document.getElementById("selTahun").value, document.getElementById("selBulan").value);
+  const hk = allHkList.find(h => h.periodeKey === key);
+  const csList = allBestCsRecords.filter(r => r.periodeKey === key);
+  let applied = 0;
+  if (hk) {
+    if (Number(hk.visitGrapari) > 0) { currentDeck.visitTotal = Math.round(Number(hk.visitGrapari)); applied++; }
+    if (Number(hk.targetProd) > 0) { currentDeck.prodAvgTarget = Number(Number(hk.targetProd).toFixed(2)); applied++; }
+    if (Number(hk.hkGrapari) > 0) { currentDeck.prodTotalHk = Number(hk.hkGrapari); applied++; }
+  }
+  if (csList.length) {
+    const mapped = csList.map(r => ({
+      nama: r.namaCs,
+      hk: Number((r.input && r.input.hkCs) || (hk && hk.hkGrapari) || 25),
+      serving: Number((r.input && r.input.custServed) || 0)
+    }));
+    if (mapped.some(x => x.serving > 0)) {
+      currentDeck.prodRows = mapped;
+      applied++;
+    }
+  }
+  renderAllForms();
+  if (applied > 0) showToast("Visit, Target AVG & Productivity disinkronkan dari Master HK & Best CS! Klik Simpan.");
+  else showToast("Belum ada data Master HK / Best CS untuk periode " + key + ".", "warn");
 }
 
 function renderProdTable() {
@@ -590,6 +645,23 @@ async function pullFromOldSheet() {
         currentDeck.salesFmc.indihomePerCs = csrOnly.map(c => ({ nama: shortCsLabel(c.namaCs), target: c.salesFixTarget || 13, actual: c.salesFixIh || 0 }));
         currentDeck.salesFmc.orbitPerCs = csrOnly.map(c => ({ nama: shortCsLabel(c.namaCs), target: 2, actual: c.salesFixOrbit || 0 }));
       }
+    }
+    const keyNow = makePeriodeKey(y, m);
+    const hkNow = allHkList.find(h => h.periodeKey === keyNow);
+    const bcsNow = allBestCsRecords.filter(r => r.periodeKey === keyNow);
+    if (hkNow) {
+      if (Number(hkNow.visitGrapari) > 0) { currentDeck.visitTotal = Math.round(Number(hkNow.visitGrapari)); filledCount++; }
+      if (Number(hkNow.targetProd) > 0) { currentDeck.prodAvgTarget = Number(Number(hkNow.targetProd).toFixed(2)); filledCount++; }
+      if (Number(hkNow.hkGrapari) > 0) { currentDeck.prodTotalHk = Number(hkNow.hkGrapari); filledCount++; }
+    }
+    const hasServing = (currentDeck.prodRows || []).some(r => Number(r.serving || 0) > 0);
+    if (!hasServing && bcsNow.length) {
+      currentDeck.prodRows = bcsNow.map(r => ({
+        nama: r.namaCs,
+        hk: Number((r.input && r.input.hkCs) || (hkNow && hkNow.hkGrapari) || 25),
+        serving: Number((r.input && r.input.custServed) || 0)
+      }));
+      filledCount++;
     }
     renderAllForms();
     if (cs.length === 0 && !g.inWaitingPct && !g.slaPct) {
