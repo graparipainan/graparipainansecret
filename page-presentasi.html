@@ -22,14 +22,15 @@
   .dbtn.pptx:hover { filter:brightness(1.08); }
   .dbtn:disabled { opacity:.5; cursor:not-allowed; }
   .slide-counter { font-size:12.5px; font-weight:800; color:#f8fafc; min-width:58px; text-align:center; background:#1e293b; padding:5px 9px; border-radius:7px; border:1px solid #334155; }
-  .stage-wrap { position:relative; width:100%; height:calc(100vh - 54px); display:flex; align-items:center; justify-content:center; overflow:hidden; background:radial-gradient(circle at 50% 35%, #1e293b 0%, #090e1a 100%); }
+  .stage-wrap { position:relative; width:100%; height:calc(100vh - 54px); overflow:hidden; background:radial-gradient(circle at 50% 35%, #1e293b 0%, #090e1a 100%); }
   body.fs-mode .dock { position:fixed; top:0; left:0; right:0; transform:translateY(-100%); }
   body.fs-mode .dock:hover, body.fs-mode .dock.peek { transform:translateY(0); }
   body.fs-mode .stage-wrap { height:100vh; }
   .fs-hover-zone { display:none; position:fixed; top:0; left:0; right:0; height:14px; z-index:39; }
   body.fs-mode .fs-hover-zone { display:block; }
-  .slide-scaler { width:1280px; height:720px; position:relative; transform-origin:center center; box-shadow:0 28px 80px rgba(0,0,0,.65); border-radius:10px; overflow:hidden; background:#ffffff; color:#0f172a; }
-  .slide-stage { width:1280px; height:720px; position:relative; overflow:hidden; background:#ffffff; }
+  .slide-scaler { width:1280px; height:720px; min-width:1280px; max-width:1280px; min-height:720px; max-height:720px; flex-shrink:0; position:absolute; left:50%; top:50%; transform-origin:center center; transform:translate(-50%,-50%) scale(1); box-shadow:0 28px 80px rgba(0,0,0,.65); border-radius:10px; overflow:hidden; background:#ffffff; color:#0f172a; will-change:transform; }
+  body.fs-mode .slide-scaler { border-radius:0; box-shadow:none; }
+  .slide-stage { width:1280px; height:720px; min-width:1280px; min-height:720px; position:relative; overflow:hidden; background:#ffffff; }
   .anim-fade { animation:anFade .42s cubic-bezier(.22,1,.36,1) both; }
   .anim-zoom { animation:anZoom .45s cubic-bezier(.22,1,.36,1) both; }
   .anim-flip { animation:anFlip .5s cubic-bezier(.22,1,.36,1) both; }
@@ -110,7 +111,8 @@
   .s-panel-hd { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
   .s-panel-hd h3 { font-size:13.5px; font-weight:900; color:#111827; }
   .s-panel-hd span { font-size:10.5px; font-weight:800; color:#be3b36; background:#fef2f2; padding:2px 8px; border-radius:999px; }
-  .s-chart-area { flex:1; position:relative; min-height:0; }
+  .s-chart-area { flex:1; position:relative; min-height:0; overflow:hidden; width:100%; }
+  .s-chart-area canvas { display:block; max-width:100% !important; max-height:100% !important; }
   .s-gauge-row { display:flex; align-items:center; justify-content:center; gap:14px; padding-top:6px; border-top:1px dashed #e2e8f0; margin-top:6px; }
   .s-range-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px; }
   .s-range-pill { font-size:9.5px; font-weight:900; color:#111827; border:1px solid #cbd5e1; padding:1px 7px; border-radius:5px; background:#fff; }
@@ -290,12 +292,27 @@
   .sp-pill.up { background:#dcfce7; color:#15803d; }
   .sp-pill.dn { background:#fee2e2; color:#b91c1c; }
   .sp-pill.flat { background:#e2e8f0; color:#475569; }
-  .s6-notes { height:164px !important; margin-top:9px !important; }
-  .s6-nbox { background:rgba(255,255,255,.94) !important; border:1px solid #e2e8f0 !important; border-top:3.5px solid #e50914 !important; border-radius:12px !important; padding:10px 13px !important; box-shadow:0 4px 14px rgba(15,23,42,.06); display:flex; flex-direction:column; }
+  .s6-notes { height:196px !important; margin-top:9px !important; }
+  .s6-nbox { background:rgba(255,255,255,.95) !important; border:1px solid #e2e8f0 !important; border-top:3.5px solid #e50914 !important; border-radius:12px !important; padding:9px 12px !important; box-shadow:0 4px 14px rgba(15,23,42,.06); display:flex; flex-direction:column; gap:5px; overflow:hidden; }
   .s6-nbox.fix { border-top-color:#0f172a !important; }
+  .s6-nhd { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+  .s6-nbox h4 { margin-bottom:0 !important; font-size:10.8px !important; }
+  .s6-stat-row { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+  .s6-sp { font-size:9px; font-weight:900; padding:2px 6.5px; border-radius:99px; letter-spacing:.2px; white-space:nowrap; }
+  .s6-sp.tot { background:#0f172a; color:#fff; }
+  .s6-sp.prom { background:#dcfce7; color:#15803d; border:1px solid #bbf7d0; }
+  .s6-sp.pass { background:#fef3c7; color:#b45309; border:1px solid #fde68a; }
+  .s6-sp.detr { background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; }
+  .s6-sp.empty { background:#f1f5f9; color:#64748b; border:1px solid #e2e8f0; }
+  .s6-ratio-bar { height:4px; width:100%; border-radius:99px; overflow:hidden; display:flex; background:#e2e8f0; flex-shrink:0; }
+  .s6-ratio-bar .rb-p { background:#10b981; }
+  .s6-ratio-bar .rb-a { background:#f59e0b; }
+  .s6-ratio-bar .rb-d { background:#ef4444; }
   .s6-nbox ul { list-style:none !important; margin-left:0 !important; display:flex; flex-direction:column; gap:4px; }
-  .s6-nbox li { background:#f8fafc; border-left:3px solid #fca5a5; padding:4px 8px; border-radius:0 6px 6px 0; font-size:10.3px; color:#1e293b; font-weight:600; margin-bottom:0 !important; }
-  .s6-nbox.fix li { border-left-color:#94a3b8; }
+  .s6-nbox li { background:#f8fafc; border-left:3px solid #10b981; padding:4px 8px; border-radius:0 6px 6px 0; font-size:10px; color:#1e293b; font-weight:600; margin-bottom:0 !important; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .s6-nbox li.is-detr { background:#fef2f2; border-left-color:#dc2626; color:#7f1d1d; font-weight:800; }
+  .s6-nbox li.is-pass { background:#fffbeb; border-left-color:#f59e0b; color:#78350f; font-weight:700; }
+  .s6-nbox.fix li:not(.is-detr):not(.is-pass) { border-left-color:#64748b; }
 
   /* SLIDE 12 EXECUTIVE PODIUM & LEADERBOARD */
   .s12-podium { display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-bottom:12px; flex-shrink:0; }
@@ -411,7 +428,7 @@
   </div>
 </div>
 
-<script src="shared.js"></script>
+<script src="shared.js?v=7"></script>
 <script>
 const SLIDES_META = [
   { num:1,  sec:"cover",       title:"Cover — Review Performance GraPARI Painan",      secLabel:"COVER" },
@@ -444,6 +461,7 @@ let interaksiRecords = [];
 let bestCsRecords = [];
 let hkRecords = [];
 let rekapHarianData = { months: [], latest: null };
+let tnpsLiveData = { mobile: [], fix: [] };
 let teamProfile = JSON.parse(JSON.stringify(DEFAULT_TEAM_PROFILE));
 let currentSlide = 1;
 let slideCharts = [];
@@ -456,14 +474,41 @@ function destroySlideCharts() {
   slideCharts = [];
 }
 
+function lockSlideChartsToUnscaledBox() {
+  slideCharts.forEach(ch => {
+    try {
+      if (!ch || !ch.canvas || !ch.canvas.parentElement) return;
+      const box = ch.canvas.parentElement;
+      const w = Math.floor(box.clientWidth);
+      const h = Math.floor(box.clientHeight);
+      if (w > 20 && h > 20) {
+        ch.options.responsive = false;
+        ch.options.maintainAspectRatio = false;
+        ch.resize(w, h);
+        ch.canvas.style.width = w + "px";
+        ch.canvas.style.height = h + "px";
+      }
+    } catch (e) {}
+  });
+}
+
 function fitStage() {
   const wrap = document.getElementById("stageWrap");
   const scaler = document.getElementById("slideScaler");
-  const pad = document.body.classList.contains("fs-mode") ? 12 : 24;
+  if (!wrap || !scaler) return;
+  const isFs = document.body.classList.contains("fs-mode") || !!document.fullscreenElement;
+  const pad = isFs ? 4 : 20;
   const availW = Math.max(320, wrap.clientWidth - pad * 2);
   const availH = Math.max(180, wrap.clientHeight - pad * 2);
   const scale = Math.min(availW / 1280, availH / 720);
-  scaler.style.transform = `scale(${scale.toFixed(4)})`;
+  scaler.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(4)})`;
+}
+
+function scheduleFitStage() {
+  fitStage();
+  setTimeout(fitStage, 60);
+  setTimeout(fitStage, 200);
+  setTimeout(fitStage, 420);
 }
 
 function initSelectors() {
@@ -585,6 +630,8 @@ function renderSlide() {
   else if (currentSlide === 13) renderSlide13(stage, ctx);
   else if (currentSlide === 14) renderSlide14(stage, ctx);
   applySlideTheme(stage, ctx);
+  lockSlideChartsToUnscaledBox();
+  requestAnimationFrame(() => { lockSlideChartsToUnscaledBox(); fitStage(); });
 }
 
 function resolveSlideTheme(ctx) {
@@ -922,18 +969,52 @@ function renderSlide5(stage, ctx) {
   });
 }
 
+function getSlide6TnpsContext(ctx) {
+  const n = (ctx && ctx.curDeck && ctx.curDeck.notes) || {};
+  const mobStat = summarizeTnpsForPeriod(tnpsLiveData.mobile, ctx.tahun, ctx.bulan, 3);
+  const fixStat = summarizeTnpsForPeriod(tnpsLiveData.fix, ctx.tahun, ctx.bulan, 3);
+  const useLiveMob = isDefaultTnpsPlaceholder(n.tnpsMobileNotes, "mobile") && mobStat.highlights.length > 0;
+  const useLiveFix = isDefaultTnpsPlaceholder(n.tnpsFixNotes, "fix") && fixStat.highlights.length > 0;
+  const mobNotes = useLiveMob ? mobStat.highlights : (n.tnpsMobileNotes || []).filter(Boolean).slice(0, 3);
+  const fixNotes = useLiveFix ? fixStat.highlights : (n.tnpsFixNotes || []).filter(Boolean).slice(0, 3);
+  return { mobStat, fixStat, mobNotes, fixNotes, useLiveMob, useLiveFix };
+}
+
+function renderTnpsStatStrip(stat, sheetLabel) {
+  if (!stat || stat.total === 0) {
+    return `<div class="s6-stat-row"><span class="s6-sp empty"><i class="fas fa-database"></i> ${sheetLabel}: 0 respon bulan ini</span></div>`;
+  }
+  return `
+    <div class="s6-stat-row">
+      <span class="s6-sp tot">${stat.total} Respon</span>
+      <span class="s6-sp prom">Promoter ${stat.promoter} (${stat.pctProm}%)</span>
+      <span class="s6-sp pass">Passive ${stat.passive}</span>
+      <span class="s6-sp detr">Detractor ${stat.detractor}</span>
+    </div>
+    <div class="s6-ratio-bar">
+      <div class="rb-p" style="width:${stat.pctProm}%"></div>
+      <div class="rb-a" style="width:${stat.pctPass}%"></div>
+      <div class="rb-d" style="width:${stat.pctDetr}%"></div>
+    </div>`;
+}
+
 function renderSlide6(stage, ctx) {
   const keys = ["tnpsMobile", "tnpsFix"];
   const n = ctx.curDeck.notes || {};
+  const t6 = getSlide6TnpsContext(ctx);
   const seriesMap = {};
   keys.forEach(k => {
     const m = KPI_DECK_ITEMS.find(x => x.key === k);
     seriesMap[k] = get3MSeries(ctx.months, k, m.defaultTarget);
   });
+  const quoteLi = t => {
+    const cls = /^\[Detractor\]/i.test(t) ? "is-detr" : (/^\[Passive\]/i.test(t) ? "is-pass" : "");
+    return `<li class="${cls}" title="${escHtmlSafe(t)}">“${escHtmlSafe(t)}”</li>`;
+  };
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("service", ctx)}
     <div class="ppt-body">
-      <div class="ppt-hd"><h1>SERVICE PERFORMANCE — TNPS MOBILE &amp; FIXED</h1><span class="sub-tag">3 Bulan Terakhir &amp; Voice of Customer</span></div>
+      <div class="ppt-hd"><h1>SERVICE PERFORMANCE — TNPS MOBILE &amp; FIXED</h1><span class="sub-tag">Tren 3 Bulan • Promoter/Detractor &amp; Pilihan Catatan</span></div>
       <div class="s-cols-2">
         ${keys.map(k => {
           const m = KPI_DECK_ITEMS.find(x => x.key === k);
@@ -943,13 +1024,21 @@ function renderSlide6(stage, ctx) {
       </div>
       <div class="s6-notes">
         <div class="s6-nbox">
-          <h4><i class="fas fa-comment-dots"></i> VOICE OF CUSTOMER — TNPS MOBILE</h4>
-          <ul>${(n.tnpsMobileNotes || []).slice(0,4).map(t => `<li>“${escHtmlSafe(t)}”</li>`).join("") || "<li>Belum ada catatan respon.</li>"}</ul>
+          <div class="s6-nhd">
+            <h4><i class="fas fa-comment-dots"></i> VOICE OF CUSTOMER — TNPS MOBILE</h4>
+            ${t6.mobStat.commentCount > 0 ? `<span style="font-size:9px;font-weight:800;color:#64748b;">Top ${t6.mobNotes.length} dari ${t6.mobStat.commentCount} catatan</span>` : ""}
+          </div>
+          ${renderTnpsStatStrip(t6.mobStat, "DATA_TNPS")}
+          <ul>${t6.mobNotes.length ? t6.mobNotes.map(quoteLi).join("") : "<li>Belum ada catatan respon pelanggan bulan ini.</li>"}</ul>
         </div>
         <div class="s6-nbox fix">
-          <h4><i class="fas fa-comment-dots" style="color:#0f172a"></i> VOICE OF CUSTOMER — TNPS FIX &amp; ACTION</h4>
-          <ul>${(n.tnpsFixNotes || []).slice(0,3).map(t => `<li>“${escHtmlSafe(t)}”</li>`).join("") || "<li>Belum ada catatan respon.</li>"}</ul>
-          ${n.tnpsAction ? `<div style="margin-top:auto;padding-top:6px;border-top:1px dashed #cbd5e1;font-size:10.5px;font-weight:800;color:#0f172a;"><span class="co-lbl ap">Action</span>${escHtmlSafe(n.tnpsAction)}</div>` : ""}
+          <div class="s6-nhd">
+            <h4><i class="fas fa-comment-dots" style="color:#0f172a"></i> VOICE OF CUSTOMER — TNPS FIX &amp; ACTION</h4>
+            ${t6.fixStat.commentCount > 0 ? `<span style="font-size:9px;font-weight:800;color:#64748b;">Top ${t6.fixNotes.length} dari ${t6.fixStat.commentCount} catatan</span>` : ""}
+          </div>
+          ${renderTnpsStatStrip(t6.fixStat, "DATA_TNPS_FIX")}
+          <ul>${t6.fixNotes.length ? t6.fixNotes.slice(0, 2).map(quoteLi).join("") : "<li>Belum ada catatan respon IndiHome/Fix bulan ini.</li>"}</ul>
+          ${n.tnpsAction ? `<div style="margin-top:auto;padding-top:5px;border-top:1px dashed #cbd5e1;font-size:10px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escHtmlSafe(n.tnpsAction)}"><span class="co-lbl ap">Action</span>${escHtmlSafe(n.tnpsAction)}</div>` : ""}
         </div>
       </div>
     </div>
@@ -1147,7 +1236,7 @@ function renderSlide11(stage, ctx) {
 function renderSlide12(stage, ctx) {
   const rows = ctx.curBestCs || [];
   const findPhoto = (nm) => {
-    const t = teamProfile.find(x => x.nama && x.nama.toUpperCase() === String(nm || "").toUpperCase());
+    const t = findTeamMemberByName(teamProfile, nm);
     return t && t.foto ? t.foto : "";
   };
   const iniOf = (nm) => String(nm || "?").split(/\s+/).map(w => w[0] || "").join("").slice(0, 2).toUpperCase();
@@ -1208,7 +1297,7 @@ function renderSlide12(stage, ctx) {
 
 function renderSlide13(stage, ctx) {
   const win = ctx.curBestCs.find(r => r.ranking === 1) || ctx.curBestCs[0] || null;
-  const tm = win ? teamProfile.find(t => t.nama.toUpperCase() === String(win.namaCs).toUpperCase()) : null;
+  const tm = win ? findTeamMemberByName(teamProfile, win.namaCs) : null;
   const nama = win ? win.namaCs : "BELUM ADA DATA";
   const ini = nama.split(/\s+/).map(w => w[0] || "").join("").slice(0,2).toUpperCase();
   stage.innerHTML = `<div class="ppt-shell">
@@ -1311,17 +1400,24 @@ function peekDock(on) {
 }
 
 function toggleFullscreen() {
-  const entering = !document.fullscreenElement;
-  if (entering) {
+  const isCurrentlyFs = !!document.fullscreenElement || document.body.classList.contains("fs-mode");
+  if (!isCurrentlyFs) {
+    closeNoteEditor();
     try { window.parent.postMessage({ type: "TOGGLE_SIDEBAR", collapsed: true }, "*"); } catch (e) {}
-    if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
     document.body.classList.add("fs-mode");
+    document.getElementById("btnFs").innerHTML = `<i class="fas fa-compress"></i> Keluar`;
+    if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
   } else {
-    if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
     document.body.classList.remove("fs-mode");
+    document.getElementById("btnFs").innerHTML = `<i class="fas fa-expand"></i> Fullscreen`;
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
     try { window.parent.postMessage({ type: "TOGGLE_SIDEBAR", collapsed: false }, "*"); } catch (e) {}
   }
-  setTimeout(fitStage, 120);
+  scheduleFitStage();
 }
 
 document.addEventListener("fullscreenchange", () => {
@@ -1329,7 +1425,7 @@ document.addEventListener("fullscreenchange", () => {
   document.body.classList.toggle("fs-mode", isFs);
   document.getElementById("btnFs").innerHTML = isFs ? `<i class="fas fa-compress"></i> Keluar` : `<i class="fas fa-expand"></i> Fullscreen`;
   if (!isFs) { try { window.parent.postMessage({ type: "TOGGLE_SIDEBAR", collapsed: false }, "*"); } catch (e) {} }
-  setTimeout(fitStage, 120);
+  scheduleFitStage();
 });
 
 document.addEventListener("keydown", e => {
@@ -1344,7 +1440,11 @@ document.addEventListener("keydown", e => {
   else if (e.key === "l" || e.key === "L") { e.preventDefault(); toggleLaser(); }
   else if (e.key === "e" || e.key === "E") { e.preventDefault(); const dr = document.getElementById("noteDrawer"); if (dr && dr.classList.contains("open")) closeNoteEditor(); else openNoteEditor(); }
   else if (e.key === "p" || e.key === "P") { e.preventDefault(); toggleAutoPlay(); }
-  else if (e.key === "Escape") { toggleGrid(false); closeNoteEditor(); }
+  else if (e.key === "Escape") {
+    toggleGrid(false);
+    closeNoteEditor();
+    if (document.body.classList.contains("fs-mode") && !document.fullscreenElement) toggleFullscreen();
+  }
 });
 
 function renderOffscreenChartPng(width, height, builderFn) {
@@ -1566,13 +1666,20 @@ async function exportToPptx() {
 
     setProg(54, "Slide 6/14: TNPS Mobile & Fixed...");
     let s6 = pptx.addSlide();
-    addPptxChrome(s6, "service", "SERVICE PERFORMANCE — TNPS MOBILE & FIXED", "3 Bulan Terakhir", ctx);
-    addDualLineCardToSlide(s6, "tnpsMobile", 1.9, 0.9, 5.48, 4.25);
-    addDualLineCardToSlide(s6, "tnpsFix",    7.6, 0.9, 5.5,  4.25);
-    s6.addShape("roundRect", { x:1.9, y:5.3, w:5.48, h:1.95, fill:{ color:"FFFBEB" }, line:{ color:"FDE047", pt:1 }, rectRadius:0.08 });
-    s6.addText("TNPS MOBILE RESPON NOTE PELANGGAN:\n" + (n.tnpsMobileNotes || []).slice(0,4).map(x=>"• "+x).join("\n"), { x:2.02, y:5.38, w:5.25, h:1.8, fontSize:8.5, color:"1E293B", fontFace:"Arial", valign:"top" });
-    s6.addShape("roundRect", { x:7.6, y:5.3, w:5.5, h:1.95, fill:{ color:"FFF1F2" }, line:{ color:"FECDD3", pt:1 }, rectRadius:0.08 });
-    s6.addText("TNPS FIX RESPON NOTE PELANGGAN:\n" + (n.tnpsFixNotes || []).slice(0,3).map(x=>"• "+x).join("\n") + (n.tnpsAction ? "\nAction: " + n.tnpsAction : ""), { x:7.72, y:5.38, w:5.25, h:1.8, fontSize:8.5, color:"1E293B", fontFace:"Arial", valign:"top" });
+    addPptxChrome(s6, "service", "SERVICE PERFORMANCE — TNPS MOBILE & FIXED", "Tren 3 Bulan & Promoter/Detractor", ctx);
+    addDualLineCardToSlide(s6, "tnpsMobile", 1.9, 0.9, 5.48, 4.18);
+    addDualLineCardToSlide(s6, "tnpsFix",    7.6, 0.9, 5.5,  4.18);
+    const t6Ppt = getSlide6TnpsContext(ctx);
+    const mobStatTxt = t6Ppt.mobStat.total > 0
+      ? `Respon: ${t6Ppt.mobStat.total} | Promoter: ${t6Ppt.mobStat.promoter} (${t6Ppt.mobStat.pctProm}%) | Passive: ${t6Ppt.mobStat.passive} | Detractor: ${t6Ppt.mobStat.detractor}`
+      : "DATA_TNPS: 0 respon bulan ini";
+    const fixStatTxt = t6Ppt.fixStat.total > 0
+      ? `Respon: ${t6Ppt.fixStat.total} | Promoter: ${t6Ppt.fixStat.promoter} (${t6Ppt.fixStat.pctProm}%) | Passive: ${t6Ppt.fixStat.passive} | Detractor: ${t6Ppt.fixStat.detractor}`
+      : "DATA_TNPS_FIX: 0 respon bulan ini";
+    s6.addShape("roundRect", { x:1.9, y:5.22, w:5.48, h:2.04, fill:{ color:"FFFFFF" }, line:{ color:"E50914", pt:1 }, rectRadius:0.08 });
+    s6.addText("VOICE OF CUSTOMER — TNPS MOBILE\n" + mobStatTxt + "\n" + (t6Ppt.mobNotes.map(x=>"• "+x).join("\n") || "• Belum ada catatan"), { x:2.02, y:5.3, w:5.25, h:1.88, fontSize:8.5, color:"1E293B", fontFace:"Arial", valign:"top" });
+    s6.addShape("roundRect", { x:7.6, y:5.22, w:5.5, h:2.04, fill:{ color:"FFFFFF" }, line:{ color:"0F172A", pt:1 }, rectRadius:0.08 });
+    s6.addText("VOICE OF CUSTOMER — TNPS FIX & ACTION\n" + fixStatTxt + "\n" + (t6Ppt.fixNotes.slice(0,2).map(x=>"• "+x).join("\n") || "• Belum ada catatan") + (n.tnpsAction ? "\nAction: " + n.tnpsAction : ""), { x:7.72, y:5.3, w:5.25, h:1.88, fontSize:8.5, color:"1E293B", fontFace:"Arial", valign:"top" });
 
     setProg(62, "Slide 7/14: Reduce Detractor & Shifting...");
     let s7 = pptx.addSlide();
@@ -1685,7 +1792,7 @@ async function exportToPptx() {
     let s13 = pptx.addSlide();
     addPptxChrome(s13, "bestcs", `BEST CS PERIODE ${ctx.months[2].label} ${ctx.tahun}`, "Champion GraPARI Painan", ctx);
     const win = ctx.curBestCs.find(r => r.ranking === 1) || ctx.curBestCs[0] || null;
-    const tm = win ? teamProfile.find(t => t.nama.toUpperCase() === String(win.namaCs).toUpperCase()) : null;
+    const tm = win ? findTeamMemberByName(teamProfile, win.namaCs) : null;
     s13.addShape("roundRect", { x:2.1, y:1.25, w:10.8, h:5.6, fill:{ color:"FFFBEB" }, line:{ color:"FACC15", pt:2.5 }, rectRadius:0.15 });
     if (tm && tm.foto && /^data:image\//.test(tm.foto)) {
       s13.addImage({ data: tm.foto, x:2.7, y:2.4, w:2.6, h:2.6, rounding:true });
@@ -1824,9 +1931,18 @@ function renderNoteEditorFields() {
       <div><label>Highlight Service Performance (Slide 5)</label><textarea id="ne_f1" rows="4" oninput="liveApplyNote()">${escHtmlSafe(n.serviceHighlight || "")}</textarea></div>
       <div><label>Action Plan Service Performance (Slide 5)</label><textarea id="ne_f2" rows="4" oninput="liveApplyNote()">${escHtmlSafe(n.serviceAction || "")}</textarea></div>`;
   } else if (sNum === 6) {
+    const t6 = getSlide6TnpsContext(ctx);
     box.innerHTML = `
-      <div><label>TNPS Mobile — Respon Pelanggan (1 baris = 1 poin)</label><textarea id="ne_f1" rows="4" oninput="liveApplyNote()">${escHtmlSafe((n.tnpsMobileNotes || []).join("\n"))}</textarea></div>
-      <div><label>TNPS Fix — Respon Pelanggan (1 baris = 1 poin)</label><textarea id="ne_f2" rows="4" oninput="liveApplyNote()">${escHtmlSafe((n.tnpsFixNotes || []).join("\n"))}</textarea></div>
+      <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:9px 11px;font-size:11px;color:#0f172a;">
+        <div style="font-weight:900;margin-bottom:4px;"><i class="fas fa-database" style="color:#e50914"></i> Info Sheet TNPS (${ctx.months[2].labelTitle} ${ctx.tahun})</div>
+        <div style="line-height:1.45;color:#334155;">
+          <b>Mobile (DATA_TNPS):</b> ${t6.mobStat.total} respon • <span style="color:#15803d;font-weight:800;">Promoter ${t6.mobStat.promoter}</span> • <span style="color:#b45309;font-weight:800;">Passive ${t6.mobStat.passive}</span> • <span style="color:#b91c1c;font-weight:800;">Detractor ${t6.mobStat.detractor}</span><br>
+          <b>Fix (DATA_TNPS_FIX):</b> ${t6.fixStat.total} respon • <span style="color:#15803d;font-weight:800;">Promoter ${t6.fixStat.promoter}</span> • <span style="color:#b45309;font-weight:800;">Passive ${t6.fixStat.passive}</span> • <span style="color:#b91c1c;font-weight:800;">Detractor ${t6.fixStat.detractor}</span>
+        </div>
+        <button type="button" class="bg-up-btn" style="width:100%;margin-top:7px;background:#059669;" onclick="pullCuratedTnpsToDrawer()"><i class="fas fa-cloud-arrow-down"></i> Tarik Top 3 Catatan Pilihan dari Sheet TNPS</button>
+      </div>
+      <div><label>TNPS Mobile — Pilihan Respon (max 3 tampil, 1 baris = 1 poin)</label><textarea id="ne_f1" rows="4" oninput="liveApplyNote()">${escHtmlSafe((t6.mobNotes || []).join("\n"))}</textarea></div>
+      <div><label>TNPS Fix — Pilihan Respon (max 2–3 tampil, 1 baris = 1 poin)</label><textarea id="ne_f2" rows="3" oninput="liveApplyNote()">${escHtmlSafe((t6.fixNotes || []).join("\n"))}</textarea></div>
       <div><label>Action Plan TNPS</label><textarea id="ne_f3" rows="2" oninput="liveApplyNote()">${escHtmlSafe(n.tnpsAction || "")}</textarea></div>`;
   } else if (sNum === 8) {
     box.innerHTML = `
@@ -1936,6 +2052,21 @@ function onBgPresetChange() {
   applySlideTheme(document.getElementById("slideStage"), getPeriodCtx());
 }
 
+async function pullCuratedTnpsToDrawer() {
+  showToast("Menarik data terbaru dari Sheet DATA_TNPS & DATA_TNPS_FIX...");
+  const fresh = await fetchTnpsAllData();
+  if (fresh) tnpsLiveData = fresh;
+  const ctx = getPeriodCtx();
+  const rec = getOrCreateDeckEntry(ctx);
+  const mobStat = summarizeTnpsForPeriod(tnpsLiveData.mobile, ctx.tahun, ctx.bulan, 3);
+  const fixStat = summarizeTnpsForPeriod(tnpsLiveData.fix, ctx.tahun, ctx.bulan, 3);
+  if (mobStat.highlights.length) rec.deck.notes.tnpsMobileNotes = mobStat.highlights;
+  if (fixStat.highlights.length) rec.deck.notes.tnpsFixNotes = fixStat.highlights;
+  renderNoteEditorFields();
+  renderSlide();
+  showToast(`Ditarik! Mobile: ${mobStat.total} respon (${mobStat.highlights.length} dipilih) • Fix: ${fixStat.total} respon.`);
+}
+
 function runAutoAnalyzeCurrentSlide() {
   const sNum = Number(document.getElementById("neSlide").value);
   const ctx = getPeriodCtx();
@@ -1944,7 +2075,13 @@ function runAutoAnalyzeCurrentSlide() {
   const n = rec.deck.notes;
   if (sNum === 4) { n.kpiHighlight = gen.kpiHighlight; n.kpiAction = gen.kpiAction; }
   else if (sNum === 5) { n.serviceHighlight = gen.serviceHighlight; n.serviceAction = gen.serviceAction; }
-  else if (sNum === 6) { n.tnpsAction = gen.tnpsAction; }
+  else if (sNum === 6) {
+    const mobStat = summarizeTnpsForPeriod(tnpsLiveData.mobile, ctx.tahun, ctx.bulan, 3);
+    const fixStat = summarizeTnpsForPeriod(tnpsLiveData.fix, ctx.tahun, ctx.bulan, 3);
+    if (mobStat.highlights.length) n.tnpsMobileNotes = mobStat.highlights;
+    if (fixStat.highlights.length) n.tnpsFixNotes = fixStat.highlights;
+    n.tnpsAction = gen.tnpsAction;
+  }
   else if (sNum === 8) { n.haloHighlight = gen.haloHighlight; n.haloActions = gen.haloActions; }
   else if (sNum === 9) { n.fmcHighlight = gen.fmcHighlight; n.fmcAction = gen.fmcAction; }
   else if (sNum === 10) { n.churnHighlightMob = gen.churnHighlightMob; n.churnHighlightFix = gen.churnHighlightFix; n.churnAction = gen.churnAction; }
@@ -1958,10 +2095,14 @@ function runAutoAnalyzeAllSlides() {
   const ctx = getPeriodCtx();
   const gen = generateAutoSlideNotes(ctx, deckRecords);
   const rec = getOrCreateDeckEntry(ctx);
+  const mobStat = summarizeTnpsForPeriod(tnpsLiveData.mobile, ctx.tahun, ctx.bulan, 3);
+  const fixStat = summarizeTnpsForPeriod(tnpsLiveData.fix, ctx.tahun, ctx.bulan, 3);
   rec.deck.notes = Object.assign({}, rec.deck.notes || {}, gen);
+  if (mobStat.highlights.length) rec.deck.notes.tnpsMobileNotes = mobStat.highlights;
+  if (fixStat.highlights.length) rec.deck.notes.tnpsFixNotes = fixStat.highlights;
   renderNoteEditorFields();
   renderSlide();
-  showToast("Semua catatan Slide 4, 5, 6, 8, 9, 10, 11 dianalisa otomatis dari grafik! Klik Simpan ke Sheet.");
+  showToast("Semua catatan Slide 4, 5, 6, 8, 9, 10, 11 dianalisa otomatis! Klik Simpan ke Sheet.");
 }
 
 async function saveNoteEditor() {
@@ -1994,11 +2135,12 @@ async function bootAll() {
     if (sw) new ResizeObserver(() => fitStage()).observe(sw);
   }
   try {
-    const [resDeck, resInter, resBest, resRekap] = await Promise.all([
+    const [resDeck, resInter, resBest, resRekap, resTnps] = await Promise.all([
       apiGet({ action: "ambilKpiDeck" }).catch(() => ({ success: false })),
       apiGet({ action: "ambilInteraksi" }).catch(() => ({ success: false })),
       apiGet({ action: "ambilSemua" }).catch(() => ({ success: false })),
-      apiGet({ action: "ambilRekapHarian" }).catch(() => ({ success: false }))
+      apiGet({ action: "ambilRekapHarian" }).catch(() => ({ success: false })),
+      fetchTnpsAllData().catch(() => ({ mobile: [], fix: [] }))
     ]);
     if (resDeck && resDeck.success) {
       deckRecords = resDeck.records || [];
@@ -2007,6 +2149,7 @@ async function bootAll() {
     if (resInter && resInter.success) interaksiRecords = resInter.data || [];
     if (resBest && resBest.success) { bestCsRecords = resBest.records || []; hkRecords = resBest.hkList || []; }
     if (resRekap && resRekap.success) rekapHarianData = resRekap;
+    if (resTnps) tnpsLiveData = resTnps;
 
     const allKeys = [
       ...deckRecords.map(r => ({ t: r.tahun, b: r.bulan, k: r.periodeKey })),
