@@ -247,6 +247,7 @@ function makeDefaultDeckMonth() {
         { nama: "HAURA", target: 2, actual: "" }
       ]
     },
+    customKpis: [],
     notes: {
       coverBadge: "TELKOMSEL • GRAPARI PAINAN",
       coverTitle: "REVIEW\nPERFORMANCE\nGRAPARI PAINAN",
@@ -255,6 +256,10 @@ function makeDefaultDeckMonth() {
       slideBg: "",
       slideBgPreset: "crimson",
       bgOverlay: 78,
+      closingBadge: "GRAPARI PAINAN • TELKOMSEL",
+      closingTitle: "TERIMO KASIH",
+      closingSubtitle: "",
+      closingQuote: "Bersama Memberikan Layanan Terbaik untuk Pelanggan Telkomsel",
       kpiHighlight: "SECARA OVERALL SEMUA KPI TERCAPAI DIATAS TARGET YANG SUDAH DITENTUKAN",
       kpiAction: "AKAN SELALU MONITORING UNTUK SEMUA PENCAPAIAN AGAR SELALU TERCAPAI",
       serviceHighlight: "UNTUK IN WAITING TIME, FCR MOBILE DAN IN SLA MOBILE TERJADI KENAIKAN PERSENTASE",
@@ -364,20 +369,22 @@ function renderGaugeSvg(actualVal, targetVal, size, ringColor) {
   const val = hasVal ? Number(actualVal) : 0;
   const tgt = Number(targetVal || 0);
   const pct = Math.max(0, Math.min(100, val));
-  const stroke = Math.round(s * 0.165);
-  const r = (s - stroke) / 2;
+  const stroke = Math.max(6, Math.round(s * 0.132));
+  const r = (s - stroke) / 2 - 1;
   const circ = 2 * Math.PI * r;
   const dash = (pct / 100) * circ;
-  const color = ringColor || (!hasVal ? "#cbd5e1" : (val >= tgt ? "#e5191d" : "#f59e0b"));
-  const txt = hasVal ? (fmtNumClean(val, 2) + "%") : "-";
-  const fontSize = Math.round(s * (txt.length >= 6 ? 0.175 : 0.21));
+  const isOk = hasVal && val >= tgt;
+  const color = ringColor || (!hasVal ? "#cbd5e1" : (isOk ? "#10b981" : "#f59e0b"));
+  const track = !hasVal ? "#e2e8f0" : (isOk ? "#dcfce7" : "#fef3c7");
+  const txt = hasVal ? (fmtNumClean(val, val >= 100 && val % 1 === 0 ? 0 : 2) + "%") : "-";
+  const fontSize = Math.round(s * (txt.length >= 7 ? 0.165 : (txt.length >= 6 ? 0.182 : 0.215)));
   return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" style="display:block;margin:0 auto;">
-    <circle cx="${s/2}" cy="${s/2}" r="${r}" fill="none" stroke="#e5e7eb" stroke-width="${stroke}"/>
+    <circle cx="${s/2}" cy="${s/2}" r="${r}" fill="none" stroke="${track}" stroke-width="${stroke}"/>
     <circle cx="${s/2}" cy="${s/2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}"
-      stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-linecap="butt"
+      stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-linecap="round"
       transform="rotate(-90 ${s/2} ${s/2})"/>
     <text x="50%" y="52%" text-anchor="middle" dominant-baseline="middle"
-      font-family="Inter,sans-serif" font-weight="800" font-size="${fontSize}" fill="#111827">${txt}</text>
+      font-family="Inter,sans-serif" font-weight="900" font-size="${fontSize}" fill="#0f172a">${txt}</text>
   </svg>`;
 }
 
@@ -614,8 +621,9 @@ function buildPptxDualLineChart(canvas, labels, actualArr, targetArr, opts) {
     }
   }
   const suffix = o.isUnit ? "" : "%";
-  const actualColor = o.actualColor || "#111111";
-  const targetColor = o.targetColor || "#be3b36";
+  const actualColor = o.actualColor || "#0f172a";
+  const targetColor = o.targetColor || "#dc2626";
+  const areaTint = actualColor === "#0f172a" || actualColor === "#111111" ? "rgba(15,23,42,0.08)" : "rgba(229,9,20,0.09)";
   return new Chart(canvas, {
     type: "line",
     data: {
@@ -625,10 +633,14 @@ function buildPptxDualLineChart(canvas, labels, actualArr, targetArr, opts) {
           label: o.targetLabel || "Target",
           data: targets,
           borderColor: targetColor,
-          backgroundColor: targetColor,
-          borderWidth: o.borderWidth || 3.5,
-          pointRadius: o.pointRadius || 5,
-          pointHoverRadius: 7,
+          backgroundColor: "transparent",
+          borderWidth: 2.3,
+          borderDash: [6, 4],
+          pointRadius: o.showTargetLabels ? 4 : 3,
+          pointBackgroundColor: "#ffffff",
+          pointBorderColor: targetColor,
+          pointBorderWidth: 2,
+          pointHoverRadius: 6,
           tension: 0,
           spanGaps: true,
           _hideLabels: o.showTargetLabels ? false : true,
@@ -639,11 +651,15 @@ function buildPptxDualLineChart(canvas, labels, actualArr, targetArr, opts) {
           label: o.actualLabel || "Realisasi",
           data: actuals,
           borderColor: actualColor,
-          backgroundColor: actualColor,
-          borderWidth: o.borderWidth || 3.5,
+          backgroundColor: areaTint,
+          fill: "start",
+          borderWidth: o.borderWidth || 3.4,
           pointRadius: o.pointRadius || 5.5,
+          pointBackgroundColor: "#ffffff",
+          pointBorderColor: actualColor,
+          pointBorderWidth: 3,
           pointHoverRadius: 7.5,
-          tension: 0,
+          tension: 0.22,
           spanGaps: true,
           _labelPos: "top",
           _labelColor: actualColor
