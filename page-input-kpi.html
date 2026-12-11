@@ -128,6 +128,14 @@
     <div class="card-title"><i class="fas fa-arrow-trend-up" style="color:#16a34a"></i> Sales &amp; Healthy Acquisition (6 KPI)</div>
     <div class="kpi-grid" id="grid-sales"></div>
   </div>
+  <div class="card">
+    <div class="card-title" style="justify-content:space-between;flex-wrap:wrap;gap:8px;">
+      <span><i class="fas fa-plus-circle" style="color:#7c3aed"></i> Parameter KPI Tambahan (Dinamis — Sewaktu-waktu Ada Parameter Baru)</span>
+      <button type="button" class="btn btn-dark" style="padding:6px 12px;font-size:12px;" onclick="addCustomKpi()"><i class="fas fa-plus"></i> Tambah Parameter KPI</button>
+    </div>
+    <p style="font-size:12px;color:#64748b;margin-bottom:10px;">Tambahkan parameter KPI baru kapan saja tanpa perlu ubah kode. Parameter tambahan otomatis muncul di <b>Slide 4 (KPI Performance Scorecard)</b> dan ikut tersimpan di Google Sheet.</p>
+    <div class="kpi-grid" id="grid-custom-kpi"></div>
+  </div>
 </div>
 
 <div class="pane" id="pane-visit">
@@ -348,6 +356,18 @@
         </div>
         <div class="field" style="margin-top:8px;"><label>Action Plan Healthy Acquisition</label><input type="text" id="txtHealthyAction"></div>
       </div>
+
+      <div class="note-slide-card">
+        <div class="note-slide-hd"><h4><span class="note-slide-badge">SLIDE 14</span> Penutup — Terimo Kasih</h4></div>
+        <div class="note-pair">
+          <div class="field"><label>Judul Penutup (misal: TERIMO KASIH / THANK YOU)</label><input type="text" id="txtClosingTitle" placeholder="TERIMO KASIH"></div>
+          <div class="field"><label>Badge Atas Penutup</label><input type="text" id="txtClosingBadge" placeholder="GRAPARI PAINAN • TELKOMSEL"></div>
+        </div>
+        <div class="note-pair" style="margin-top:8px;">
+          <div class="field"><label>Subjudul Penutup (kosongkan = otomatis bulan &amp; tahun)</label><input type="text" id="txtClosingSubtitle" placeholder="Review Performance Periode NOVEMBER 2026"></div>
+          <div class="field"><label>Kalimat Penutup / Motivasi (opsional)</label><input type="text" id="txtClosingQuote" placeholder="Bersama Memberikan Layanan Terbaik untuk Pelanggan Telkomsel"></div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -514,6 +534,52 @@ function renderKpiGrids() {
       </div>`;
     }).join("");
   });
+  renderCustomKpis();
+}
+
+function renderCustomKpis() {
+  const el = document.getElementById("grid-custom-kpi");
+  if (!el) return;
+  currentDeck.customKpis = currentDeck.customKpis || [];
+  if (!currentDeck.customKpis.length) {
+    el.innerHTML = `<div style="grid-column:1/-1;font-size:12px;color:#64748b;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:12px 14px;">Belum ada parameter KPI tambahan bulan ini. Klik <b>+ Tambah Parameter KPI</b> di kanan atas jika sewaktu-waktu ada KPI baru dari pusat/regional.</div>`;
+    return;
+  }
+  el.innerHTML = currentDeck.customKpis.map((item, idx) => `
+    <div class="kpi-item">
+      <div id="gcprev-${idx}" style="flex-shrink:0;">${renderGaugeSvg(item.actual, item.target, 54)}</div>
+      <div class="kpi-item-info">
+        <div style="display:flex;gap:5px;align-items:center;margin-bottom:6px;">
+          <input type="text" placeholder="Nama Parameter KPI Baru" value="${escHtmlSafe(item.label || '')}" oninput="updateCustomKpi(${idx},'label',this.value)" style="flex:1;min-width:0;padding:4px 7px;font-size:12px;font-weight:800;">
+          <button type="button" class="btn btn-danger" style="padding:4px 7px;font-size:11px;flex-shrink:0;" title="Hapus parameter" onclick="removeCustomKpi(${idx})"><i class="fas fa-trash"></i></button>
+        </div>
+        <div class="kpi-inputs">
+          <div><label>Realisasi (%)</label><input type="number" step="0.01" value="${item.actual === '' || item.actual == null ? '' : item.actual}" oninput="updateCustomKpi(${idx},'actual',this.value)"></div>
+          <div><label>Target (%)</label><input type="number" step="0.01" value="${item.target === '' || item.target == null ? '' : item.target}" oninput="updateCustomKpi(${idx},'target',this.value)"></div>
+        </div>
+      </div>
+    </div>`).join("");
+}
+
+function addCustomKpi() {
+  currentDeck.customKpis = currentDeck.customKpis || [];
+  currentDeck.customKpis.push({ label: "KPI Baru " + (currentDeck.customKpis.length + 1), actual: "", target: 80 });
+  renderCustomKpis();
+}
+
+function removeCustomKpi(idx) {
+  currentDeck.customKpis = currentDeck.customKpis || [];
+  currentDeck.customKpis.splice(idx, 1);
+  renderCustomKpis();
+}
+
+function updateCustomKpi(idx, field, val) {
+  currentDeck.customKpis = currentDeck.customKpis || [];
+  if (!currentDeck.customKpis[idx]) return;
+  if (field === "label") currentDeck.customKpis[idx].label = val;
+  else currentDeck.customKpis[idx][field] = val === "" ? "" : Number(val);
+  const g = document.getElementById("gcprev-" + idx);
+  if (g) g.innerHTML = renderGaugeSvg(currentDeck.customKpis[idx].actual, currentDeck.customKpis[idx].target, 54);
 }
 
 function updateKpiVal(key, field, val) {
@@ -700,6 +766,10 @@ function renderNotesForm() {
   if (document.getElementById("txtCoverBadge")) document.getElementById("txtCoverBadge").value = n.coverBadge || "TELKOMSEL • GRAPARI PAINAN";
   if (document.getElementById("txtCoverTitle")) document.getElementById("txtCoverTitle").value = n.coverTitle || "REVIEW\nPERFORMANCE\nGRAPARI PAINAN";
   if (document.getElementById("txtCoverSubtitle")) document.getElementById("txtCoverSubtitle").value = n.coverSubtitle || "";
+  if (document.getElementById("txtClosingBadge")) document.getElementById("txtClosingBadge").value = n.closingBadge || "GRAPARI PAINAN • TELKOMSEL";
+  if (document.getElementById("txtClosingTitle")) document.getElementById("txtClosingTitle").value = n.closingTitle || "TERIMO KASIH";
+  if (document.getElementById("txtClosingSubtitle")) document.getElementById("txtClosingSubtitle").value = n.closingSubtitle || "";
+  if (document.getElementById("txtClosingQuote")) document.getElementById("txtClosingQuote").value = n.closingQuote || "";
   if (document.getElementById("selSlideBgPreset")) document.getElementById("selSlideBgPreset").value = n.slideBgPreset || ls.slideBgPreset || "crimson";
   if (document.getElementById("lblCoverBgStatus")) document.getElementById("lblCoverBgStatus").textContent = (n.coverBg || ls.coverBg) ? "✓ Foto cover terpasang" : "Tema default";
   if (document.getElementById("lblSlideBgStatus")) document.getElementById("lblSlideBgStatus").textContent = (n.slideBg || ls.slideBg) ? "✓ Foto slide terpasang" : "Gradien tema";
@@ -731,6 +801,10 @@ function collectNotesFromForm() {
     coverBadge: (document.getElementById("txtCoverBadge") ? document.getElementById("txtCoverBadge").value.trim() : ""),
     coverTitle: (document.getElementById("txtCoverTitle") ? document.getElementById("txtCoverTitle").value.trim() : ""),
     coverSubtitle: (document.getElementById("txtCoverSubtitle") ? document.getElementById("txtCoverSubtitle").value.trim() : ""),
+    closingBadge: (document.getElementById("txtClosingBadge") ? document.getElementById("txtClosingBadge").value.trim() : ""),
+    closingTitle: (document.getElementById("txtClosingTitle") ? document.getElementById("txtClosingTitle").value.trim() : ""),
+    closingSubtitle: (document.getElementById("txtClosingSubtitle") ? document.getElementById("txtClosingSubtitle").value.trim() : ""),
+    closingQuote: (document.getElementById("txtClosingQuote") ? document.getElementById("txtClosingQuote").value.trim() : ""),
     coverBg: prev.coverBg || "",
     slideBg: prev.slideBg || "",
     slideBgPreset: preset,
