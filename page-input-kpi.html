@@ -62,8 +62,17 @@
   .badge-ok { display:inline-block; padding:2px 8px; border-radius:999px; background:#dcfce7; color:#15803d; font-weight:800; font-size:11px; }
   .badge-no { display:inline-block; padding:2px 8px; border-radius:999px; background:#fee2e2; color:#b91c1c; font-weight:800; font-size:11px; }
   .info-banner { background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; padding:10px 13px; border-radius:10px; font-size:12px; font-weight:600; margin-bottom:12px; display:flex; align-items:center; gap:9px; }
+  .note-slide-grid { display:grid; grid-template-columns:1fr; gap:12px; }
+  .note-slide-card { background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px 16px; }
+  .note-slide-hd { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; gap:8px; flex-wrap:wrap; }
+  .note-slide-hd h4 { font-size:13px; font-weight:900; color:#0f172a; display:flex; align-items:center; gap:8px; }
+  .note-slide-badge { background:#0f172a; color:#fff; font-size:10px; font-weight:800; padding:2px 8px; border-radius:999px; }
+  .note-pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:860px) { .note-pair { grid-template-columns:1fr; } }
+  .btn-ai { background:linear-gradient(135deg,#7c3aed,#dc2626); color:#fff; }
+  .btn-ai:hover { filter:brightness(1.08); }
 </style>
-</head>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
 <div class="header">
   <div>
@@ -201,16 +210,53 @@
 </div>
 
 <div class="pane" id="pane-notes">
+  <div class="card" style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;border:none;">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <div>
+        <div style="font-size:15px;font-weight:900;display:flex;align-items:center;gap:8px;">
+          <i class="fas fa-wand-magic-sparkles" style="color:#fbbf24"></i> Analisa Catatan Slide Otomatis dari Grafik
+        </div>
+        <div style="font-size:12px;color:#cbd5e1;margin-top:3px;">
+          Klik tombol di kanan untuk otomatis menyusun <b>Highlight &amp; Action Plan</b> dari angka KPI, tren 3 bulan, per-CSR, dan realisasi berjalan. Atau edit langsung sambil melihat slide di <b>Slideshow Presentasi</b>!
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-ai" onclick="autoAnalyzeAllNotes()"><i class="fas fa-wand-magic-sparkles"></i> Auto-Analisa Semua Slide</button>
+        <button class="btn btn-soft" onclick="goSlideshow()"><i class="fas fa-display"></i> Edit Live di Slideshow</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="fas fa-heading" style="color:#dc2626"></i> Slide 1 — Judul Depan (Cover Presentasi)</div>
+    <div class="note-pair">
+      <div class="field">
+        <label>Judul Utama Cover (Enter = baris baru, baris ke-2 warna aksen)</label>
+        <textarea id="txtCoverTitle" rows="3" placeholder="REVIEW&#10;PERFORMANCE&#10;GRAPARI PAINAN"></textarea>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="field">
+          <label>Label Badge Atas</label>
+          <input type="text" id="txtCoverBadge" placeholder="TELKOMSEL • GRAPARI PAINAN">
+        </div>
+        <div class="field">
+          <label>Subjudul / Periode Custom (kosongkan = otomatis bulan &amp; tahun)</label>
+          <input type="text" id="txtCoverSubtitle" placeholder="Contoh: PERIODE NOVEMBER 2026 • REVIEW SPV">
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="card">
     <div class="card-title"><i class="fas fa-star" style="color:#dc2626"></i> Slide 6 — TNPS Respon Note Pelanggan &amp; Action Plan</div>
-    <div class="row-grid">
+    <div class="note-pair">
       <div class="field">
         <label>TNPS Mobile — Respon Note Pelanggan (1 baris = 1 catatan)</label>
-        <textarea id="txtTnpsMob" rows="5" placeholder="Pelayanan Pelanggan~Petugas Layanan~kakak cs nya sangat ramah..."></textarea>
+        <textarea id="txtTnpsMob" rows="4" placeholder="Pelayanan Pelanggan~Petugas Layanan~kakak cs nya sangat ramah..."></textarea>
       </div>
       <div class="field">
         <label>TNPS Fix — Respon Note Pelanggan (1 baris = 1 catatan)</label>
-        <textarea id="txtTnpsFix" rows="5" placeholder="Catatan respon pelanggan IndiHome..."></textarea>
+        <textarea id="txtTnpsFix" rows="4" placeholder="Catatan respon pelanggan IndiHome..."></textarea>
       </div>
     </div>
     <div class="field" style="margin-top:10px;">
@@ -220,22 +266,57 @@
   </div>
 
   <div class="card">
-    <div class="card-title"><i class="fas fa-bullhorn" style="color:#0f172a"></i> Highlight &amp; Action Plan per Slide (Slides 4, 5, 8, 9, 10, 11)</div>
-    <div class="row-grid">
-      <div class="field"><label>Slide 4 — Highlight KPI Overall</label><textarea id="txtKpiHighlight" rows="2"></textarea></div>
-      <div class="field"><label>Slide 4 — Action Plan KPI Overall</label><textarea id="txtKpiAction" rows="2"></textarea></div>
-      <div class="field"><label>Slide 5 — Highlight Service (Waiting/FCR/SLA)</label><textarea id="txtServiceHighlight" rows="2"></textarea></div>
-      <div class="field"><label>Slide 5 — Action Plan Service</label><textarea id="txtServiceAction" rows="2"></textarea></div>
-      <div class="field"><label>Slide 8 — Highlight Acquisition Mobile (Halo)</label><textarea id="txtHaloHighlight" rows="2"></textarea></div>
-      <div class="field"><label>Slide 8 — Action Plan Halo (1 baris = 1 poin)</label><textarea id="txtHaloActions" rows="3"></textarea></div>
-      <div class="field"><label>Slide 9 — Highlight Acquisition FMC</label><textarea id="txtFmcHighlight" rows="2"></textarea></div>
-      <div class="field"><label>Slide 9 — Action Plan FMC</label><textarea id="txtFmcAction" rows="2"></textarea></div>
-      <div class="field"><label>Slide 10 — Highlight Churn Prev Mobile</label><input type="text" id="txtChurnMob"></div>
-      <div class="field"><label>Slide 10 — Highlight Churn Prev FMC</label><input type="text" id="txtChurnFix"></div>
-      <div class="field"><label>Slide 10 — Action Plan Churn Prevention</label><input type="text" id="txtChurnAction"></div>
-      <div class="field"><label>Slide 11 — Highlight Healthy Mobile</label><input type="text" id="txtHealthyMob"></div>
-      <div class="field"><label>Slide 11 — Highlight Healthy Fix</label><input type="text" id="txtHealthyFix"></div>
-      <div class="field"><label>Slide 11 — Action Plan Healthy Acquisition</label><input type="text" id="txtHealthyAction"></div>
+    <div class="card-title"><i class="fas fa-bullhorn" style="color:#0f172a"></i> Highlight &amp; Action Plan per Slide (Terstruktur 2 Kolom)</div>
+    <div class="note-slide-grid">
+      <div class="note-slide-card">
+        <div class="note-slide-hd"><h4><span class="note-slide-badge">SLIDE 4</span> KPI Performance Overall (18 Parameter)</h4></div>
+        <div class="note-pair">
+          <div class="field"><label>Highlight KPI Overall</label><textarea id="txtKpiHighlight" rows="3"></textarea></div>
+          <div class="field"><label>Action Plan KPI Overall</label><textarea id="txtKpiAction" rows="3"></textarea></div>
+        </div>
+      </div>
+
+      <div class="note-slide-card">
+        <div class="note-slide-hd"><h4><span class="note-slide-badge">SLIDE 5</span> Service Performance (In Waiting Time, FCR, SLA)</h4></div>
+        <div class="note-pair">
+          <div class="field"><label>Highlight Service</label><textarea id="txtServiceHighlight" rows="3"></textarea></div>
+          <div class="field"><label>Action Plan Service</label><textarea id="txtServiceAction" rows="3"></textarea></div>
+        </div>
+      </div>
+
+      <div class="note-slide-card">
+        <div class="note-slide-hd"><h4><span class="note-slide-badge">SLIDE 8</span> Sales — Acquisition Mobile (Halo)</h4></div>
+        <div class="note-pair">
+          <div class="field"><label>Highlight Acquisition Mobile (Halo)</label><textarea id="txtHaloHighlight" rows="3"></textarea></div>
+          <div class="field"><label>Action Plan Halo (1 baris = 1 poin)</label><textarea id="txtHaloActions" rows="4"></textarea></div>
+        </div>
+      </div>
+
+      <div class="note-slide-card">
+        <div class="note-slide-hd"><h4><span class="note-slide-badge">SLIDE 9</span> Sales — Acquisition FMC (IndiHome &amp; Orbit)</h4></div>
+        <div class="note-pair">
+          <div class="field"><label>Highlight Acquisition FMC</label><textarea id="txtFmcHighlight" rows="3"></textarea></div>
+          <div class="field"><label>Action Plan FMC</label><textarea id="txtFmcAction" rows="3"></textarea></div>
+        </div>
+      </div>
+
+      <div class="note-slide-card">
+        <div class="note-slide-hd"><h4><span class="note-slide-badge">SLIDE 10</span> Sales — Churn Prevention (Mobile &amp; FMC)</h4></div>
+        <div class="note-pair">
+          <div class="field"><label>Highlight Churn Prev Mobile</label><textarea id="txtChurnMob" rows="2"></textarea></div>
+          <div class="field"><label>Highlight Churn Prev FMC</label><textarea id="txtChurnFix" rows="2"></textarea></div>
+        </div>
+        <div class="field" style="margin-top:8px;"><label>Action Plan Churn Prevention</label><input type="text" id="txtChurnAction"></div>
+      </div>
+
+      <div class="note-slide-card">
+        <div class="note-slide-hd"><h4><span class="note-slide-badge">SLIDE 11</span> Sales — Healthy Acquisition (Mobile &amp; Fix)</h4></div>
+        <div class="note-pair">
+          <div class="field"><label>Highlight Healthy Mobile</label><textarea id="txtHealthyMob" rows="2"></textarea></div>
+          <div class="field"><label>Highlight Healthy Fix</label><textarea id="txtHealthyFix" rows="2"></textarea></div>
+        </div>
+        <div class="field" style="margin-top:8px;"><label>Action Plan Healthy Acquisition</label><input type="text" id="txtHealthyAction"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -259,6 +340,7 @@
 let allDeckRecords = [];
 let allHkList = [];
 let allBestCsRecords = [];
+let rekapLatestMtd = null;
 let teamList = JSON.parse(JSON.stringify(DEFAULT_TEAM_PROFILE));
 let currentDeck = makeDefaultDeckMonth();
 
@@ -295,14 +377,16 @@ function goSlideshow() {
 
 async function loadAllData(silent) {
   try {
-    const [res, resSemua] = await Promise.all([
+    const [res, resSemua, resRekap] = await Promise.all([
       apiGet({ action: "ambilKpiDeck" }),
-      apiGet({ action: "ambilSemua" }).catch(() => ({ success: false }))
+      apiGet({ action: "ambilSemua" }).catch(() => ({ success: false })),
+      apiGet({ action: "ambilRekapHarian" }).catch(() => ({ success: false }))
     ]);
     if (resSemua && resSemua.success) {
       allHkList = resSemua.hkList || [];
       allBestCsRecords = resSemua.records || [];
     }
+    if (resRekap && resRekap.success) rekapLatestMtd = resRekap.latest || null;
     if (!res.success) throw new Error(res.error || "Gagal muat data");
     allDeckRecords = res.records || [];
     if (res.team && res.team.length) teamList = res.team;
@@ -534,8 +618,22 @@ function addCsSalesRow(type) {
   renderSalesTables();
 }
 
+
+function autoAnalyzeAllNotes() {
+  const y = Number(document.getElementById("selTahun").value);
+  const m = Number(document.getElementById("selBulan").value);
+  const months = getLast3Months(y, m);
+  const generated = generateAutoSlideNotes({ tahun: y, bulan: m, months, curDeck: currentDeck, rekapMtd: rekapLatestMtd }, allDeckRecords);
+  currentDeck.notes = Object.assign({}, currentDeck.notes || {}, generated);
+  renderNotesForm();
+  showToast("Highlight & Action Plan semua slide berhasil dianalisa otomatis dari data grafik! Silakan edit jika perlu lalu klik Simpan.");
+}
+
 function renderNotesForm() {
   const n = currentDeck.notes;
+  if (document.getElementById("txtCoverBadge")) document.getElementById("txtCoverBadge").value = n.coverBadge || "TELKOMSEL • GRAPARI PAINAN";
+  if (document.getElementById("txtCoverTitle")) document.getElementById("txtCoverTitle").value = n.coverTitle || "REVIEW\nPERFORMANCE\nGRAPARI PAINAN";
+  if (document.getElementById("txtCoverSubtitle")) document.getElementById("txtCoverSubtitle").value = n.coverSubtitle || "";
   document.getElementById("txtTnpsMob").value = (n.tnpsMobileNotes || []).join("\n");
   document.getElementById("txtTnpsFix").value = (n.tnpsFixNotes || []).join("\n");
   document.getElementById("txtTnpsAction").value = n.tnpsAction || "";
@@ -558,6 +656,9 @@ function renderNotesForm() {
 function collectNotesFromForm() {
   const splitLines = id => document.getElementById(id).value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   currentDeck.notes = {
+    coverBadge: (document.getElementById("txtCoverBadge") ? document.getElementById("txtCoverBadge").value.trim() : ""),
+    coverTitle: (document.getElementById("txtCoverTitle") ? document.getElementById("txtCoverTitle").value.trim() : ""),
+    coverSubtitle: (document.getElementById("txtCoverSubtitle") ? document.getElementById("txtCoverSubtitle").value.trim() : ""),
     tnpsMobileNotes: splitLines("txtTnpsMob"),
     tnpsFixNotes: splitLines("txtTnpsFix"),
     tnpsAction: document.getElementById("txtTnpsAction").value.trim(),
