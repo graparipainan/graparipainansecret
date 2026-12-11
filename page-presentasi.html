@@ -255,6 +255,73 @@
   .bg-prev { width:100%; height:64px; border-radius:8px; border:1px solid #cbd5e1; margin-top:5px; background-size:cover; background-position:center; display:flex; align-items:center; justify-content:center; font-size:11px; color:#64748b; font-weight:700; overflow:hidden; }
   .s2-card { border-top:4px solid #e50914 !important; box-shadow:0 8px 22px rgba(15,23,42,.07) !important; }
   .s2-card.top { border-top:4px solid #0f172a !important; background:linear-gradient(180deg,#fff,#f8fafc) !important; }
+
+  /* SLIDE 4 EXECUTIVE SUMMARY & SEMANTIC KPI CARDS */
+  .s4-sum { display:grid; grid-template-columns:1.25fr 1fr 1fr; gap:10px; margin-bottom:9px; flex-shrink:0; }
+  .s4-sum-card { background:rgba(15,23,42,.92); color:#fff; border-radius:11px; padding:8px 13px; display:flex; align-items:center; justify-content:space-between; gap:10px; box-shadow:0 6px 16px rgba(15,23,42,.15); border-left:4px solid #10b981; }
+  .s4-sum-card.best { background:rgba(255,255,255,.94); color:#0f172a; border:1px solid #e2e8f0; border-left:4px solid #0ea5e9; }
+  .s4-sum-card.focus { background:rgba(255,255,255,.94); color:#0f172a; border:1px solid #fde68a; border-left:4px solid #f59e0b; }
+  .s4-sum-lbl { font-size:9px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; opacity:.75; }
+  .s4-sum-val { font-size:14.5px; font-weight:900; line-height:1.15; margin-top:1px; }
+  .s4-sum-bar { height:5px; width:100%; background:rgba(255,255,255,.18); border-radius:99px; overflow:hidden; margin-top:5px; }
+  .s4-sum-bar > div { height:100%; background:linear-gradient(90deg,#10b981,#34d399); border-radius:99px; }
+  .s4-grid { gap:8px !important; align-content:stretch !important; min-height:0; }
+  .s4-g { padding:6px 5px 7px !important; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; }
+  .s4-gl { font-size:9.8px !important; min-height:22px !important; margin-top:3px !important; }
+  .s4-meta { display:flex; align-items:center; justify-content:center; gap:4px; margin-top:2px; flex-wrap:wrap; }
+  .s4-gt { font-size:8.8px !important; color:#64748b !important; font-weight:700 !important; }
+  .s4-gap { font-size:8.5px; font-weight:900; padding:1px 5px; border-radius:99px; }
+  .s4-gap.ok { background:#dcfce7; color:#15803d; }
+  .s4-gap.low { background:#fef3c7; color:#b45309; }
+
+  /* SLIDE 5-11 EXECUTIVE METRIC HERO STRIP & QUOTE CARDS */
+  .s-panel { padding:11px 13px !important; }
+  .s-panel-hd h3 { font-size:13px !important; letter-spacing:-.01em; }
+  .sp-hero { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 11px; margin-top:7px; border-radius:11px; background:linear-gradient(135deg,#f8fafc,#f1f5f9); border:1px solid #e2e8f0; flex-shrink:0; }
+  .sp-hero.ok { background:linear-gradient(135deg,#f0fdf4,#f8fafc); border-color:#bbf7d0; }
+  .sp-hero.low { background:linear-gradient(135deg,#fffbeb,#fff7ed); border-color:#fde68a; }
+  .sp-hero-left { display:flex; align-items:center; gap:10px; min-width:0; }
+  .sp-hero-num { font-size:21px; font-weight:900; color:#0f172a; line-height:1.05; letter-spacing:-.02em; }
+  .sp-hero-sub { font-size:9.5px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:.4px; }
+  .sp-badges { display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+  .sp-pill { font-size:9.5px; font-weight:900; padding:2.5px 8px; border-radius:99px; white-space:nowrap; }
+  .sp-pill.ok { background:#10b981; color:#fff; }
+  .sp-pill.low { background:#f59e0b; color:#fff; }
+  .sp-pill.up { background:#dcfce7; color:#15803d; }
+  .sp-pill.dn { background:#fee2e2; color:#b91c1c; }
+  .sp-pill.flat { background:#e2e8f0; color:#475569; }
+  .s6-notes { height:164px !important; margin-top:9px !important; }
+  .s6-nbox { background:rgba(255,255,255,.94) !important; border:1px solid #e2e8f0 !important; border-top:3.5px solid #e50914 !important; border-radius:12px !important; padding:10px 13px !important; box-shadow:0 4px 14px rgba(15,23,42,.06); display:flex; flex-direction:column; }
+  .s6-nbox.fix { border-top-color:#0f172a !important; }
+  .s6-nbox ul { list-style:none !important; margin-left:0 !important; display:flex; flex-direction:column; gap:4px; }
+  .s6-nbox li { background:#f8fafc; border-left:3px solid #fca5a5; padding:4px 8px; border-radius:0 6px 6px 0; font-size:10.3px; color:#1e293b; font-weight:600; margin-bottom:0 !important; }
+  .s6-nbox.fix li { border-left-color:#94a3b8; }
+
+  /* SLIDE 12 EXECUTIVE PODIUM & LEADERBOARD */
+  .s12-podium { display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-bottom:12px; flex-shrink:0; }
+  .s12-pod { background:rgba(255,255,255,.95); border:1px solid #e2e8f0; border-radius:14px; padding:11px 14px; display:flex; align-items:center; gap:12px; box-shadow:0 8px 22px rgba(15,23,42,.07); position:relative; overflow:hidden; }
+  .s12-pod.r1 { background:linear-gradient(135deg,#fffbeb,#ffffff); border-color:#facc15; border-top:4px solid #eab308; box-shadow:0 10px 26px rgba(234,179,8,.18); }
+  .s12-pod.r2 { border-top:4px solid #94a3b8; }
+  .s12-pod.r3 { border-top:4px solid #d97706; }
+  .s12-ava { width:48px; height:48px; border-radius:50%; background:linear-gradient(135deg,#0f172a,#334155); color:#fff; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:900; overflow:hidden; flex-shrink:0; border:2.5px solid #fff; box-shadow:0 4px 10px rgba(0,0,0,.15); }
+  .s12-pod.r1 .s12-ava { background:linear-gradient(135deg,#e50914,#f97316); border-color:#facc15; }
+  .s12-ava img { width:100%; height:100%; object-fit:cover; }
+  .s12-rank-badge { display:inline-flex; align-items:center; gap:4px; font-size:9.5px; font-weight:900; padding:2px 7px; border-radius:99px; background:#f1f5f9; color:#334155; }
+  .s12-pod.r1 .s12-rank-badge { background:#fef08a; color:#854d0e; }
+  .s12-tbl-wrap { background:rgba(255,255,255,.95); border:1px solid #e2e8f0; border-radius:14px; overflow:hidden; box-shadow:0 8px 24px rgba(15,23,42,.07); flex:1; display:flex; flex-direction:column; }
+  .s12-tbl { width:100%; border-collapse:collapse; font-size:13px; }
+  .s12-tbl th { background:linear-gradient(90deg,#0f172a,#1e293b); color:#f8fafc; padding:11px 12px; font-weight:800; font-size:11px; letter-spacing:.4px; text-align:center; }
+  .s12-tbl th:first-child { text-align:left; padding-left:16px; }
+  .s12-tbl td { padding:10px 12px; border-bottom:1px solid #e2e8f0; text-align:center; font-weight:700; color:#0f172a; }
+  .s12-tbl td:first-child { text-align:left; padding-left:16px; }
+  .s12-tbl tr.r1 td { background:#fefce8; }
+  .s12-bar { width:76px; height:5px; background:#e2e8f0; border-radius:99px; overflow:hidden; margin:4px auto 0; }
+  .s12-bar > div { height:100%; border-radius:99px; background:linear-gradient(90deg,#0ea5e9,#2563eb); }
+  .s12-bar.tot > div { background:linear-gradient(90deg,#e50914,#f97316); }
+  .s12-medal { width:30px; height:30px; border-radius:9px; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:13px; background:#f1f5f9; color:#334155; }
+  .s12-medal.m1 { background:linear-gradient(135deg,#facc15,#eab308); color:#713f12; box-shadow:0 4px 10px rgba(234,179,8,.35); }
+  .s12-medal.m2 { background:linear-gradient(135deg,#cbd5e1,#94a3b8); color:#0f172a; }
+  .s12-medal.m3 { background:linear-gradient(135deg,#fdba74,#ea580c); color:#fff; }
 </style>
 <script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
@@ -311,6 +378,7 @@
           <option value="9">Slide 9 — Sales: Acquisition FMC (IndiHome &amp; Orbit)</option>
           <option value="10">Slide 10 — Sales: Churn Prevention</option>
           <option value="11">Slide 11 — Sales: Healthy Acquisition</option>
+          <option value="14">Slide 14 — Penutup / Terimo Kasih</option>
         </select>
       </div>
       <div class="nd-ai-row">
@@ -480,7 +548,7 @@ function goSlide(n) {
   renderSlide();
   toggleGrid(false);
   const dr = document.getElementById("noteDrawer");
-  if (dr && dr.classList.contains("open") && [1,4,5,6,8,9,10,11].includes(currentSlide)) {
+  if (dr && dr.classList.contains("open") && [1,4,5,6,8,9,10,11,14].includes(currentSlide)) {
     document.getElementById("neSlide").value = String(currentSlide);
     renderNoteEditorFields();
   }
@@ -723,17 +791,64 @@ function renderSlide3(stage, ctx) {
 function renderSlide4(stage, ctx) {
   const d = ctx.curDeck;
   const n = d.notes || {};
+  const extras = (d.customKpis || []).filter(x => x && x.label);
+  const allItems = [
+    ...KPI_DECK_ITEMS.map(item => {
+      const v = (d.kpi && d.kpi[item.key]) ? d.kpi[item.key] : { actual: "", target: item.defaultTarget };
+      return { label: item.label, actual: v.actual, target: v.target !== "" && v.target != null ? v.target : item.defaultTarget };
+    }),
+    ...extras.map(ex => ({ label: ex.label, actual: ex.actual, target: ex.target !== "" && ex.target != null ? ex.target : 80 }))
+  ];
+  const scored = allItems.filter(it => it.actual !== "" && it.actual != null && !isNaN(Number(it.actual)));
+  const okItems = scored.filter(it => Number(it.actual) >= Number(it.target || 0));
+  const missItems = scored.filter(it => Number(it.actual) < Number(it.target || 0))
+    .sort((a, b) => (Number(a.actual) - Number(a.target)) - (Number(b.actual) - Number(b.target)));
+  const topItem = scored.slice().sort((a, b) => Number(b.actual) - Number(a.actual))[0];
+  const achRate = scored.length ? (okItems.length / scored.length * 100) : 0;
+
+  const totalCount = allItems.length;
+  const cols = totalCount <= 18 ? 6 : (totalCount <= 21 ? 7 : 8);
+  const gSize = totalCount <= 18 ? 62 : (totalCount <= 21 ? 56 : 50);
+
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("kpi", ctx)}
     <div class="ppt-body">
-      <div class="ppt-hd"><h1>KPI PERFORMANCE</h1><span class="sub-tag">Periode ${ctx.months[2].label} ${ctx.tahun} • 18 KPI</span></div>
-      <div class="s4-grid">
-        ${KPI_DECK_ITEMS.map(item => {
-          const v = d.kpi && d.kpi[item.key] ? d.kpi[item.key] : { actual: "", target: item.defaultTarget };
-          return `<div class="s4-g">
-            ${renderGaugeSvg(v.actual, v.target, 74)}
+      <div class="ppt-hd"><h1>KPI PERFORMANCE SCORECARD</h1><span class="sub-tag">Periode ${ctx.months[2].label} ${ctx.tahun} • ${totalCount} KPI</span></div>
+      <div class="s4-sum">
+        <div class="s4-sum-card">
+          <div style="flex:1;">
+            <div class="s4-sum-lbl">Pencapaian Target KPI</div>
+            <div class="s4-sum-val">${scored.length ? `${okItems.length} / ${scored.length} KPI Tercapai` : "Belum ada data"}</div>
+            <div class="s4-sum-bar"><div style="width:${achRate.toFixed(0)}%"></div></div>
+          </div>
+          <div style="font-size:22px;font-weight:900;color:#34d399;">${scored.length ? achRate.toFixed(0) + "%" : "-"}</div>
+        </div>
+        <div class="s4-sum-card best">
+          <div style="min-width:0;">
+            <div class="s4-sum-lbl">Performa Tertinggi</div>
+            <div class="s4-sum-val" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${topItem ? escHtmlSafe(topItem.label) : "-"}</div>
+          </div>
+          <div style="font-size:17px;font-weight:900;color:#0284c7;flex-shrink:0;">${topItem ? fmtNumClean(topItem.actual, 1) + "%" : "-"}</div>
+        </div>
+        <div class="s4-sum-card focus">
+          <div style="min-width:0;">
+            <div class="s4-sum-lbl">${missItems.length ? `Perlu Fokus (${missItems.length} KPI)` : "Status Target"}</div>
+            <div class="s4-sum-val" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${missItems.length ? "#b45309" : "#15803d"};">${missItems.length ? escHtmlSafe(missItems[0].label) : "Semua KPI Tercapai!"}</div>
+          </div>
+          <div style="font-size:16px;font-weight:900;color:${missItems.length ? "#d97706" : "#10b981"};flex-shrink:0;">${missItems.length ? fmtNumClean(missItems[0].actual, 1) + "%" : "100%"}</div>
+        </div>
+      </div>
+      <div class="s4-grid" style="grid-template-columns:repeat(${cols}, 1fr);">
+        ${allItems.map(item => {
+          const hasV = item.actual !== "" && item.actual != null && !isNaN(Number(item.actual));
+          const diff = hasV ? (Number(item.actual) - Number(item.target || 0)) : null;
+          const isOk = hasV && diff >= 0;
+          const cls = hasV ? (isOk ? "ach-ok" : "ach-low") : "";
+          const gapHtml = hasV ? `<span class="s4-gap ${isOk ? "ok" : "low"}">${diff >= 0 ? "+" : ""}${diff.toFixed(1)}%</span>` : "";
+          return `<div class="s4-g ${cls}">
+            ${renderGaugeSvg(item.actual, item.target, gSize)}
             <div class="s4-gl">${escHtmlSafe(item.label)}</div>
-            <div class="s4-gt">Target ${fmtNumClean(v.target, 0)}%</div>
+            <div class="s4-meta"><span class="s4-gt">Tgt ${fmtNumClean(item.target, 0)}%</span>${gapHtml}</div>
           </div>`;
         }).join("")}
       </div>
@@ -745,17 +860,31 @@ function renderSlide4(stage, ctx) {
   </div>`;
 }
 
-function slideLinePanelHtml(canvasId, title, actual, target, months) {
+function slideLinePanelHtml(canvasId, title, actual, target, months, prevActual) {
+  const hasVal = actual !== "" && actual != null && !isNaN(Number(actual));
+  const valNum = hasVal ? Number(actual) : null;
+  const tgtNum = Number(target || 0);
+  const isOk = hasVal && valNum >= tgtNum;
+  const gap = hasVal ? (valNum - tgtNum) : null;
+  const hasPrev = prevActual !== "" && prevActual != null && !isNaN(Number(prevActual));
+  const mom = (hasVal && hasPrev) ? (valNum - Number(prevActual)) : null;
+  const momCls = mom == null ? "flat" : (mom > 0.05 ? "up" : (mom < -0.05 ? "dn" : "flat"));
+  const momTxt = mom == null ? "" : (mom > 0.05 ? `▲ +${mom.toFixed(1)}% vs ${months[1].label.slice(0,3)}` : (mom < -0.05 ? `▼ ${mom.toFixed(1)}% vs ${months[1].label.slice(0,3)}` : `● Stabil vs ${months[1].label.slice(0,3)}`));
   return `<div class="s-panel">
     <div class="s-panel-hd"><h3>${escHtmlSafe(title)}</h3><span>Target ${fmtNumClean(target, 0)}%</span></div>
     ${rangeRibbonHtml(months)}
     <div class="s-chart-area"><canvas id="${canvasId}"></canvas></div>
-    <div class="s-gauge-row">
-      ${renderGaugeSvg(actual, target, 76)}
-      <div style="text-align:left;">
-        <div style="font-size:11px;font-weight:800;color:#64748b;">CAPAIAN ${months[2].label}</div>
-        <div style="font-size:20px;font-weight:900;color:#111827;">${actual === "" || actual == null ? "-" : fmtNumClean(actual, 2) + "%"}</div>
-        <div style="font-size:11px;font-weight:800;color:#be3b36;">Target ${fmtNumClean(target, 0)}%</div>
+    <div class="sp-hero ${hasVal ? (isOk ? "ok" : "low") : ""}">
+      <div class="sp-hero-left">
+        ${renderGaugeSvg(actual, target, 58)}
+        <div>
+          <div class="sp-hero-sub">Capaian ${months[2].label}</div>
+          <div class="sp-hero-num">${hasVal ? fmtNumClean(actual, 2) + "%" : "-"}</div>
+        </div>
+      </div>
+      <div class="sp-badges">
+        ${hasVal ? `<span class="sp-pill ${isOk ? "ok" : "low"}">${isOk ? "✓ ACHIEVED" : "! BELOW"} (${gap >= 0 ? "+" : ""}${gap.toFixed(1)}%)</span>` : ""}
+        ${momTxt ? `<span class="sp-pill ${momCls}">${momTxt}</span>` : ""}
       </div>
     </div>
   </div>`;
@@ -764,6 +893,11 @@ function slideLinePanelHtml(canvasId, title, actual, target, months) {
 function renderSlide5(stage, ctx) {
   const keys = ["inWaitingTime", "fcrMobile", "inSlaMobile"];
   const n = ctx.curDeck.notes || {};
+  const seriesMap = {};
+  keys.forEach(k => {
+    const m = KPI_DECK_ITEMS.find(x => x.key === k);
+    seriesMap[k] = get3MSeries(ctx.months, k, m.defaultTarget);
+  });
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("service", ctx)}
     <div class="ppt-body">
@@ -772,7 +906,7 @@ function renderSlide5(stage, ctx) {
         ${keys.map(k => {
           const m = KPI_DECK_ITEMS.find(x => x.key === k);
           const v = (ctx.curDeck.kpi && ctx.curDeck.kpi[k]) || { actual:"", target:m.defaultTarget };
-          return slideLinePanelHtml("s5_" + k, m.shortLabel, v.actual, v.target, ctx.months);
+          return slideLinePanelHtml("s5_" + k, m.shortLabel, v.actual, v.target, ctx.months, seriesMap[k].actuals[1]);
         }).join("")}
       </div>
       <div class="s4-notes">
@@ -783,7 +917,7 @@ function renderSlide5(stage, ctx) {
   </div>`;
   keys.forEach(k => {
     const m = KPI_DECK_ITEMS.find(x => x.key === k);
-    const s = get3MSeries(ctx.months, k, m.defaultTarget);
+    const s = seriesMap[k];
     slideCharts.push(buildPptxDualLineChart(document.getElementById("s5_" + k), ctx.labels, s.actuals, s.targets, { actualColor: m.lineColor }));
   });
 }
@@ -791,55 +925,65 @@ function renderSlide5(stage, ctx) {
 function renderSlide6(stage, ctx) {
   const keys = ["tnpsMobile", "tnpsFix"];
   const n = ctx.curDeck.notes || {};
+  const seriesMap = {};
+  keys.forEach(k => {
+    const m = KPI_DECK_ITEMS.find(x => x.key === k);
+    seriesMap[k] = get3MSeries(ctx.months, k, m.defaultTarget);
+  });
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("service", ctx)}
     <div class="ppt-body">
-      <div class="ppt-hd"><h1>SERVICE PERFORMANCE — TNPS MOBILE &amp; FIXED</h1><span class="sub-tag">3 Bulan Terakhir &amp; Respon Pelanggan</span></div>
+      <div class="ppt-hd"><h1>SERVICE PERFORMANCE — TNPS MOBILE &amp; FIXED</h1><span class="sub-tag">3 Bulan Terakhir &amp; Voice of Customer</span></div>
       <div class="s-cols-2">
         ${keys.map(k => {
           const m = KPI_DECK_ITEMS.find(x => x.key === k);
           const v = (ctx.curDeck.kpi && ctx.curDeck.kpi[k]) || { actual:"", target:m.defaultTarget };
-          return slideLinePanelHtml("s6_" + k, m.shortLabel, v.actual, v.target, ctx.months);
+          return slideLinePanelHtml("s6_" + k, m.shortLabel, v.actual, v.target, ctx.months, seriesMap[k].actuals[1]);
         }).join("")}
       </div>
       <div class="s6-notes">
         <div class="s6-nbox">
-          <h4><i class="fas fa-comment-dots"></i> TNPS MOBILE RESPON NOTE PELANGGAN :</h4>
-          <ul>${(n.tnpsMobileNotes || []).slice(0,4).map(t => `<li>${escHtmlSafe(t)}</li>`).join("") || "<li>Belum ada catatan respon.</li>"}</ul>
+          <h4><i class="fas fa-comment-dots"></i> VOICE OF CUSTOMER — TNPS MOBILE</h4>
+          <ul>${(n.tnpsMobileNotes || []).slice(0,4).map(t => `<li>“${escHtmlSafe(t)}”</li>`).join("") || "<li>Belum ada catatan respon.</li>"}</ul>
         </div>
         <div class="s6-nbox fix">
-          <h4><i class="fas fa-comment-dots"></i> TNPS FIX RESPON NOTE PELANGGAN :</h4>
-          <ul>${(n.tnpsFixNotes || []).slice(0,3).map(t => `<li>${escHtmlSafe(t)}</li>`).join("") || "<li>Belum ada catatan respon.</li>"}</ul>
-          ${n.tnpsAction ? `<div style="margin-top:6px;padding-top:5px;border-top:1px dashed #fca5a5;font-size:10.5px;font-weight:800;color:#0f172a;">Action: ${escHtmlSafe(n.tnpsAction)}</div>` : ""}
+          <h4><i class="fas fa-comment-dots" style="color:#0f172a"></i> VOICE OF CUSTOMER — TNPS FIX &amp; ACTION</h4>
+          <ul>${(n.tnpsFixNotes || []).slice(0,3).map(t => `<li>“${escHtmlSafe(t)}”</li>`).join("") || "<li>Belum ada catatan respon.</li>"}</ul>
+          ${n.tnpsAction ? `<div style="margin-top:auto;padding-top:6px;border-top:1px dashed #cbd5e1;font-size:10.5px;font-weight:800;color:#0f172a;"><span class="co-lbl ap">Action</span>${escHtmlSafe(n.tnpsAction)}</div>` : ""}
         </div>
       </div>
     </div>
   </div>`;
   keys.forEach(k => {
     const m = KPI_DECK_ITEMS.find(x => x.key === k);
-    const s = get3MSeries(ctx.months, k, m.defaultTarget);
+    const s = seriesMap[k];
     slideCharts.push(buildPptxDualLineChart(document.getElementById("s6_" + k), ctx.labels, s.actuals, s.targets, { actualColor: m.lineColor }));
   });
 }
 
 function renderSlide7(stage, ctx) {
   const keys = ["reduceDetractor", "shiftingSelfcare"];
+  const seriesMap = {};
+  keys.forEach(k => {
+    const m = KPI_DECK_ITEMS.find(x => x.key === k);
+    seriesMap[k] = get3MSeries(ctx.months, k, m.defaultTarget);
+  });
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("service", ctx)}
     <div class="ppt-body">
-      <div class="ppt-hd"><h1>SERVICE PERFORMANCE — DETRACTOR &amp; SELFCARE</h1><span class="sub-tag">3 Bulan Terakhir</span></div>
+      <div class="ppt-hd"><h1>SERVICE PERFORMANCE — DETRACTOR &amp; SELFCARE</h1><span class="sub-tag">Tren 3 Bulan Terakhir</span></div>
       <div class="s-cols-2">
         ${keys.map(k => {
           const m = KPI_DECK_ITEMS.find(x => x.key === k);
           const v = (ctx.curDeck.kpi && ctx.curDeck.kpi[k]) || { actual:"", target:m.defaultTarget };
-          return slideLinePanelHtml("s7_" + k, m.shortLabel, v.actual, v.target, ctx.months);
+          return slideLinePanelHtml("s7_" + k, m.shortLabel, v.actual, v.target, ctx.months, seriesMap[k].actuals[1]);
         }).join("")}
       </div>
     </div>
   </div>`;
   keys.forEach(k => {
     const m = KPI_DECK_ITEMS.find(x => x.key === k);
-    const s = get3MSeries(ctx.months, k, m.defaultTarget);
+    const s = seriesMap[k];
     slideCharts.push(buildPptxDualLineChart(document.getElementById("s7_" + k), ctx.labels, s.actuals, s.targets, { actualColor: m.lineColor }));
   });
 }
@@ -848,12 +992,13 @@ function renderSlide8(stage, ctx) {
   const v = (ctx.curDeck.kpi && ctx.curDeck.kpi.acqMobile) || { actual:"", target:80 };
   const n = ctx.curDeck.notes || {};
   const haloCs = (ctx.curDeck.salesHalo && ctx.curDeck.salesHalo.perCs) || [];
+  const s = get3MSeries(ctx.months, "acqMobile", 80);
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("sales", ctx)}
     <div class="ppt-body">
       <div class="ppt-hd"><h1>SALES PERFORMANCE — ACQUISITION MOBILE (HALO)</h1><span class="sub-tag">Target ${fmtNumClean(v.target,0)}%</span></div>
       <div class="s-cols-2">
-        ${slideLinePanelHtml("s8_mob", "TREN 3 BULAN ACQUISITION MOBILE", v.actual, v.target, ctx.months, "#111111")}
+        ${slideLinePanelHtml("s8_mob", "TREN 3 BULAN ACQUISITION MOBILE", v.actual, v.target, ctx.months, s.actuals[1])}
         <div class="s-panel" style="gap:7px;">
           ${ctx.rekapMtd ? (() => {
             const mtd = ctx.rekapMtd;
@@ -871,7 +1016,7 @@ function renderSlide8(stage, ctx) {
               </div>
             </div>`;
           })() : ""}
-          <div class="s-panel-hd" style="margin-bottom:2px;"><h3>HALO PER CSR — ${ctx.months[2].label}</h3><span>Realisasi (Hitam) vs Target (Merah)</span></div>
+          <div class="s-panel-hd" style="margin-bottom:2px;"><h3>HALO PER CSR — ${ctx.months[2].label}</h3><span>Realisasi vs Target</span></div>
           <div class="s-chart-area"><canvas id="s8_cs"></canvas></div>
           <div class="s-callout" style="margin-top:2px;"><span class="co-lbl hl">Highlight</span> ${escHtmlSafe(n.haloHighlight || "")}</div>
           <div class="s-callout dark" style="margin-top:2px;">
@@ -881,7 +1026,6 @@ function renderSlide8(stage, ctx) {
       </div>
     </div>
   </div>`;
-  const s = get3MSeries(ctx.months, "acqMobile", 80);
   slideCharts.push(buildPptxDualLineChart(document.getElementById("s8_mob"), ctx.labels, s.actuals, s.targets));
   slideCharts.push(buildPptxDualLineChart(document.getElementById("s8_cs"), haloCs.map(c=>c.nama), haloCs.map(c=>c.actual), haloCs.map(c=>c.target), { isUnit:true, showTargetLabels:true }));
 }
@@ -891,6 +1035,7 @@ function renderSlide9(stage, ctx) {
   const n = ctx.curDeck.notes || {};
   const ihCs  = (ctx.curDeck.salesFmc && ctx.curDeck.salesFmc.indihomePerCs) || [];
   const orbCs = (ctx.curDeck.salesFmc && ctx.curDeck.salesFmc.orbitPerCs) || [];
+  const s = get3MSeries(ctx.months, "acqFmc", 85);
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("sales", ctx)}
     <div class="ppt-body">
@@ -914,7 +1059,7 @@ function renderSlide9(stage, ctx) {
         </div>`;
       })() : ""}
       <div class="s-cols-2">
-        ${slideLinePanelHtml("s9_fmc", "TREN 3 BULAN ACQUISITION FMC", v.actual, v.target, ctx.months, "#111111")}
+        ${slideLinePanelHtml("s9_fmc", "TREN 3 BULAN ACQUISITION FMC", v.actual, v.target, ctx.months, s.actuals[1])}
         <div style="display:flex;flex-direction:column;gap:8px;min-height:0;">
           <div class="s-panel" style="flex:1;">
             <div class="s-panel-hd"><h3>INDIHOME PER CSR</h3><span>Unit Realisasi vs Target</span></div>
@@ -932,15 +1077,19 @@ function renderSlide9(stage, ctx) {
       </div>
     </div>
   </div>`;
-  const s = get3MSeries(ctx.months, "acqFmc", 85);
   slideCharts.push(buildPptxDualLineChart(document.getElementById("s9_fmc"), ctx.labels, s.actuals, s.targets));
   slideCharts.push(buildPptxDualLineChart(document.getElementById("s9_ih"),  ihCs.map(c=>c.nama),  ihCs.map(c=>c.actual),  ihCs.map(c=>c.target),  { isUnit:true, showTargetLabels:true }));
   slideCharts.push(buildPptxDualLineChart(document.getElementById("s9_orb"), orbCs.map(c=>c.nama), orbCs.map(c=>c.actual), orbCs.map(c=>c.target), { isUnit:true, showTargetLabels:true }));
 }
-  
+
 function renderSlide10(stage, ctx) {
   const keys = ["churnPrevMobile", "churnPrevFix"];
   const n = ctx.curDeck.notes || {};
+  const seriesMap = {};
+  keys.forEach(k => {
+    const m = KPI_DECK_ITEMS.find(x => x.key === k);
+    seriesMap[k] = get3MSeries(ctx.months, k, m.defaultTarget);
+  });
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("sales", ctx)}
     <div class="ppt-body">
@@ -949,18 +1098,17 @@ function renderSlide10(stage, ctx) {
         ${keys.map(k => {
           const m = KPI_DECK_ITEMS.find(x => x.key === k);
           const v = (ctx.curDeck.kpi && ctx.curDeck.kpi[k]) || { actual:"", target:m.defaultTarget };
-          return slideLinePanelHtml("s10_" + k, m.shortLabel, v.actual, v.target, ctx.months);
+          return slideLinePanelHtml("s10_" + k, m.shortLabel, v.actual, v.target, ctx.months, seriesMap[k].actuals[1]);
         }).join("")}
       </div>
       <div class="s4-notes">
-        <div class="s-callout"><div>• ${escHtmlSafe(n.churnHighlightMob || "")}</div><div>• ${escHtmlSafe(n.churnHighlightFix || "")}</div></div>
-        <div class="s-callout dark">${escHtmlSafe(n.churnAction || "")}</div>
+        <div class="s-callout"><span class="co-lbl hl">Highlight</span> <div>• ${escHtmlSafe(n.churnHighlightMob || "")}</div><div>• ${escHtmlSafe(n.churnHighlightFix || "")}</div></div>
+        <div class="s-callout dark"><span class="co-lbl ap">Action Plan</span> ${escHtmlSafe(n.churnAction || "")}</div>
       </div>
     </div>
   </div>`;
   keys.forEach(k => {
-    const m = KPI_DECK_ITEMS.find(x => x.key === k);
-    const s = get3MSeries(ctx.months, k, m.defaultTarget);
+    const s = seriesMap[k];
     slideCharts.push(buildPptxDualLineChart(document.getElementById("s10_" + k), ctx.labels, s.actuals, s.targets));
   });
 }
@@ -968,6 +1116,11 @@ function renderSlide10(stage, ctx) {
 function renderSlide11(stage, ctx) {
   const keys = ["healthyAcqMobile", "healthyAcqFix"];
   const n = ctx.curDeck.notes || {};
+  const seriesMap = {};
+  keys.forEach(k => {
+    const m = KPI_DECK_ITEMS.find(x => x.key === k);
+    seriesMap[k] = get3MSeries(ctx.months, k, m.defaultTarget);
+  });
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("sales", ctx)}
     <div class="ppt-body">
@@ -976,43 +1129,76 @@ function renderSlide11(stage, ctx) {
         ${keys.map(k => {
           const m = KPI_DECK_ITEMS.find(x => x.key === k);
           const v = (ctx.curDeck.kpi && ctx.curDeck.kpi[k]) || { actual:"", target:m.defaultTarget };
-          return slideLinePanelHtml("s11_" + k, m.shortLabel, v.actual, v.target, ctx.months);
+          return slideLinePanelHtml("s11_" + k, m.shortLabel, v.actual, v.target, ctx.months, seriesMap[k].actuals[1]);
         }).join("")}
       </div>
       <div class="s4-notes">
-        <div class="s-callout"><div>• ${escHtmlSafe(n.healthyHighlightMob || "")}</div><div>• ${escHtmlSafe(n.healthyHighlightFix || "")}</div></div>
-        <div class="s-callout dark">${escHtmlSafe(n.healthyAction || "")}</div>
+        <div class="s-callout"><span class="co-lbl hl">Highlight</span> <div>• ${escHtmlSafe(n.healthyHighlightMob || "")}</div><div>• ${escHtmlSafe(n.healthyHighlightFix || "")}</div></div>
+        <div class="s-callout dark"><span class="co-lbl ap">Action Plan</span> ${escHtmlSafe(n.healthyAction || "")}</div>
       </div>
     </div>
   </div>`;
   keys.forEach(k => {
-    const m = KPI_DECK_ITEMS.find(x => x.key === k);
-    const s = get3MSeries(ctx.months, k, m.defaultTarget);
+    const s = seriesMap[k];
     slideCharts.push(buildPptxDualLineChart(document.getElementById("s11_" + k), ctx.labels, s.actuals, s.targets));
   });
 }
 
 function renderSlide12(stage, ctx) {
-  const rows = ctx.curBestCs;
+  const rows = ctx.curBestCs || [];
+  const findPhoto = (nm) => {
+    const t = teamProfile.find(x => x.nama && x.nama.toUpperCase() === String(nm || "").toUpperCase());
+    return t && t.foto ? t.foto : "";
+  };
+  const iniOf = (nm) => String(nm || "?").split(/\s+/).map(w => w[0] || "").join("").slice(0, 2).toUpperCase();
+  const barW = (v, max) => Math.max(4, Math.min(100, (Number(v || 0) / (max || 100)) * 100)).toFixed(0);
+  const top3 = rows.slice(0, 3);
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("bestcs", ctx)}
     <div class="ppt-body">
-      <div class="ppt-hd"><h1>PARAMETER BEST CS</h1><span class="sub-tag">Periode ${ctx.months[2].label} ${ctx.tahun} (Auto dari Best CS)</span></div>
-      <div style="flex:1;display:flex;flex-direction:column;justify-content:center;">
-        <table class="bcs-tbl">
+      <div class="ppt-hd"><h1>PARAMETER BEST CS — LEADERBOARD</h1><span class="sub-tag">Periode ${ctx.months[2].label} ${ctx.tahun} • ${rows.length} CSR</span></div>
+      ${top3.length ? `<div class="s12-podium">
+        ${top3.map((r, idx) => {
+          const rk = r.ranking || (idx + 1);
+          const photo = findPhoto(r.namaCs);
+          return `<div class="s12-pod r${rk}">
+            <div class="s12-ava">${photo ? `<img src="${escHtmlSafe(photo)}" alt="">` : iniOf(r.namaCs)}</div>
+            <div style="flex:1;min-width:0;">
+              <span class="s12-rank-badge">${rk === 1 ? "👑 RANK #1 CHAMPION" : "RANK #" + rk}</span>
+              <div style="font-size:14px;font-weight:900;color:#0f172a;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtmlSafe(r.namaCs)}</div>
+              <div style="font-size:10px;color:#64748b;font-weight:700;margin-top:1px;">Comp ${fmtPct(r.compliance,0)} • Svc ${fmtPct(r.service,0)} • Sls ${fmtPct(r.sales,0)}</div>
+            </div>
+            <div style="text-align:right;flex-shrink:0;">
+              <div style="font-size:9px;font-weight:800;color:#64748b;">TOTAL</div>
+              <div style="font-size:21px;font-weight:900;color:${rk===1?"#e50914":"#0f172a"};">${fmtPct(r.total, 1)}</div>
+            </div>
+          </div>`;
+        }).join("")}
+      </div>` : ""}
+      <div class="s12-tbl-wrap">
+        <table class="s12-tbl">
           <thead>
-            <tr><th>Nama CS</th><th>COMPLIANCE<br><small style="font-weight:600;font-size:11px;">(20%)</small></th><th>SERVICE<br><small style="font-weight:600;font-size:11px;">(35%)</small></th><th>SALES<br><small style="font-weight:600;font-size:11px;">(25%)</small></th><th>HEALTHY<br><small style="font-weight:600;font-size:11px;">(20%)</small></th><th>TOTAL</th><th>RANGKING</th></tr>
+            <tr><th>NAMA CSR</th><th>COMPLIANCE (20%)</th><th>SERVICE (35%)</th><th>SALES (25%)</th><th>HEALTHY (20%)</th><th>TOTAL SKOR</th><th>RANK</th></tr>
           </thead>
           <tbody>
-            ${rows.length ? rows.map(r => `<tr class="${r.ranking===1?'rank1':''}">
-              <td>${escHtmlSafe(r.namaCs)}</td>
-              <td>${fmtPct(r.compliance, 1)}</td>
-              <td>${fmtPct(r.service, 1)}</td>
-              <td>${fmtPct(r.sales, 1)}</td>
-              <td>${fmtPct(r.healthy, 1)}</td>
-              <td style="font-size:18px;color:#e50914;">${fmtPct(r.total, 1)}</td>
-              <td class="rank-cell">${r.ranking}</td>
-            </tr>`).join("") : `<tr><td colspan="7" style="padding:36px;color:#64748b;">Belum ada data penilaian Best CS untuk periode ${ctx.months[2].label} ${ctx.tahun}. Input melalui menu <b>Input Best CS</b>.</td></tr>`}
+            ${rows.length ? rows.map((r, idx) => {
+              const rk = r.ranking || (idx + 1);
+              const photo = findPhoto(r.namaCs);
+              return `<tr class="${rk===1?'r1':''}">
+                <td>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <div class="s12-ava" style="width:34px;height:34px;font-size:12px;">${photo ? `<img src="${escHtmlSafe(photo)}" alt="">` : iniOf(r.namaCs)}</div>
+                    <span style="font-weight:900;font-size:13.5px;">${escHtmlSafe(r.namaCs)}</span>
+                  </div>
+                </td>
+                <td><div>${fmtPct(r.compliance, 1)}</div><div class="s12-bar"><div style="width:${barW(r.compliance, 25)}%"></div></div></td>
+                <td><div>${fmtPct(r.service, 1)}</div><div class="s12-bar"><div style="width:${barW(r.service, 40)}%"></div></div></td>
+                <td><div>${fmtPct(r.sales, 1)}</div><div class="s12-bar"><div style="width:${barW(r.sales, 35)}%"></div></div></td>
+                <td><div>${fmtPct(r.healthy, 1)}</div><div class="s12-bar"><div style="width:${barW(r.healthy, 25)}%"></div></div></td>
+                <td><div style="font-size:16px;font-weight:900;color:#e50914;">${fmtPct(r.total, 1)}</div><div class="s12-bar tot"><div style="width:${barW(r.total, 110)}%"></div></div></td>
+                <td><span class="s12-medal m${rk <= 3 ? rk : 0}">${rk}</span></td>
+              </tr>`;
+            }).join("") : `<tr><td colspan="7" style="padding:36px;color:#64748b;">Belum ada data penilaian Best CS untuk periode ${ctx.months[2].label} ${ctx.tahun}. Input melalui menu <b>Input Best CS</b>.</td></tr>`}
           </tbody>
         </table>
       </div>
@@ -1050,16 +1236,24 @@ function renderSlide13(stage, ctx) {
 }
 
 function renderSlide14(stage, ctx) {
+  const n = ctx.curDeck.notes || {};
+  const cBadge = (n.closingBadge && n.closingBadge.trim()) ? n.closingBadge.trim() : "GRAPARI PAINAN • TELKOMSEL";
+  const rawTitle = (n.closingTitle && n.closingTitle.trim()) ? n.closingTitle.trim() : "TERIMO KASIH";
+  const words = rawTitle.split(/\s+/);
+  const titleHtml = words.length >= 2
+    ? `${escHtmlSafe(words.slice(0, -1).join(" "))} <span>${escHtmlSafe(words[words.length - 1])}</span>`
+    : escHtmlSafe(rawTitle);
+  const cSub = (n.closingSubtitle && n.closingSubtitle.trim()) ? n.closingSubtitle.trim() : `Review Performance Periode ${ctx.months[2].label} ${ctx.tahun}`;
+  const cQuote = (n.closingQuote && n.closingQuote.trim()) ? n.closingQuote.trim() : "";
   stage.innerHTML = `<div class="cover-wrap">
     ${railHtml("closing", ctx)}
     <div class="cover-hero" style="align-items:center;text-align:center;">
       <div class="cover-swoosh" style="right:-220px;opacity:.9;"></div>
-      <div class="cover-badge"><i class="fas fa-heart"></i> GRAPARI PAINAN</div>
-      <div class="cover-title" style="font-size:74px;max-width:none;">TERIMO <span>KASIH</span></div>
-      <div class="cover-period" style="justify-content:center;font-size:20px;">Review Performance Periode ${ctx.months[2].label} ${ctx.tahun}</div>
-      <div class="cover-cta" style="justify-content:center;">
-        <button class="cover-start-btn" onclick="goSlide(1)"><i class="fas fa-rotate-left"></i> Kembali ke Slide 1</button>
-      </div>
+      <div class="cover-swoosh2"></div>
+      <div class="cover-badge"><i class="fas fa-heart"></i> ${escHtmlSafe(cBadge)}</div>
+      <div class="cover-title" style="font-size:74px;max-width:none;">${titleHtml}</div>
+      <div class="cover-period" style="justify-content:center;font-size:21px;">${escHtmlSafe(cSub)}</div>
+      ${cQuote ? `<div style="margin-top:16px;max-width:680px;font-size:15px;font-weight:600;color:#cbd5e1;line-height:1.5;position:relative;z-index:2;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);backdrop-filter:blur(6px);padding:10px 20px;border-radius:999px;">“${escHtmlSafe(cQuote)}”</div>` : ""}
     </div>
   </div>`;
 }
@@ -1507,12 +1701,25 @@ async function exportToPptx() {
       s13.addText(`TOTAL SKOR: ${fmtPct(win.total,1)}   |   Compliance ${fmtPct(win.compliance,1)} • Service ${fmtPct(win.service,1)} • Sales ${fmtPct(win.sales,1)} • Healthy ${fmtPct(win.healthy,1)}`, { x:5.7, y:4.5, w:6.8, h:0.75, bold:true, fontSize:12, color:"334155", fontFace:"Arial" });
     }
 
-    setProg(99, "Slide 14/14: Terimo Kasih...");
+    setProg(99, "Slide 14/14: Penutup...");
     let s14 = pptx.addSlide();
-    addPptxChrome(s14, "closing", "", "", ctx);
-    s14.addShape("rect", { x:11.6, y:0, w:1.75, h:7.5, fill:{ color:"E50914" } });
-    s14.addText("TERIMO KASIH", { x:2.0, y:2.6, w:9.3, h:1.4, align:"center", bold:true, fontSize:56, color:"E50914", fontFace:"Arial" });
-    s14.addText(`Review Performance GraPARI Painan • Periode ${ctx.months[2].label} ${ctx.tahun}`, { x:2.0, y:4.15, w:9.3, h:0.6, align:"center", bold:true, fontSize:18, color:"334155", fontFace:"Arial" });
+    const clTitle = (n.closingTitle && n.closingTitle.trim()) ? n.closingTitle.trim() : "TERIMO KASIH";
+    const clSub   = (n.closingSubtitle && n.closingSubtitle.trim()) ? n.closingSubtitle.trim() : `Review Performance GraPARI Painan • Periode ${ctx.months[2].label} ${ctx.tahun}`;
+    const clQuote = (n.closingQuote && n.closingQuote.trim()) ? n.closingQuote.trim() : "";
+    if (thPptx.coverBg && /^data:image\//.test(thPptx.coverBg)) {
+      s14.addImage({ data: thPptx.coverBg, x:1.75, y:0, w:11.58, h:7.5 });
+      s14.addShape("rect", { x:1.75, y:0, w:11.58, h:7.5, fill:{ color:"090D16", transparency:30 } });
+      addPptxChrome(s14, "closing", "", "", ctx);
+      s14.addText(clTitle, { x:2.0, y:2.4, w:10.9, h:1.4, align:"center", bold:true, fontSize:56, color:"FFFFFF", fontFace:"Arial" });
+      s14.addText(clSub, { x:2.0, y:3.95, w:10.9, h:0.55, align:"center", bold:true, fontSize:18, color:"FECACA", fontFace:"Arial" });
+      if (clQuote) s14.addText(`"${clQuote}"`, { x:2.4, y:4.65, w:10.1, h:0.6, align:"center", italic:true, fontSize:13, color:"E2E8F0", fontFace:"Arial" });
+    } else {
+      addPptxChrome(s14, "closing", "", "", ctx);
+      s14.addShape("rect", { x:11.6, y:0, w:1.75, h:7.5, fill:{ color:"E50914" } });
+      s14.addText(clTitle, { x:2.0, y:2.5, w:9.3, h:1.4, align:"center", bold:true, fontSize:56, color:"E50914", fontFace:"Arial" });
+      s14.addText(clSub, { x:2.0, y:4.05, w:9.3, h:0.6, align:"center", bold:true, fontSize:18, color:"334155", fontFace:"Arial" });
+      if (clQuote) s14.addText(`"${clQuote}"`, { x:2.2, y:4.75, w:8.9, h:0.6, align:"center", italic:true, fontSize:13, color:"64748B", fontFace:"Arial" });
+    }
 
     setProg(100, "Mengunduh file .PPTX...");
     const fname = `Review_Performance_GraPARI_Painan_${ctx.months[2].label}_${ctx.tahun}.pptx`;
@@ -1547,7 +1754,7 @@ function getOrCreateDeckEntry(ctx) {
 }
 
 function openNoteEditor(forceSlide) {
-  const editable = [1, 4, 5, 6, 8, 9, 10, 11];
+  const editable = [1, 4, 5, 6, 8, 9, 10, 11, 14];
   const targetSlide = (forceSlide && editable.includes(Number(forceSlide))) ? Number(forceSlide) : (editable.includes(currentSlide) ? currentSlide : 4);
   document.getElementById("neSlide").value = String(targetSlide);
   if (currentSlide !== targetSlide) { currentSlide = targetSlide; renderSlide(); }
@@ -1639,6 +1846,12 @@ function renderNoteEditorFields() {
       <div><label>Highlight Healthy Acquisition Mobile</label><textarea id="ne_f1" rows="2" oninput="liveApplyNote()">${escHtmlSafe(n.healthyHighlightMob || "")}</textarea></div>
       <div><label>Highlight Healthy Acquisition Fix</label><textarea id="ne_f2" rows="2" oninput="liveApplyNote()">${escHtmlSafe(n.healthyHighlightFix || "")}</textarea></div>
       <div><label>Action Plan Healthy Acquisition</label><textarea id="ne_f3" rows="3" oninput="liveApplyNote()">${escHtmlSafe(n.healthyAction || "")}</textarea></div>`;
+  } else if (sNum === 14) {
+    box.innerHTML = `
+      <div><label>Badge Atas Penutup</label><input type="text" id="ne_f1" value="${escHtmlSafe(n.closingBadge || "GRAPARI PAINAN • TELKOMSEL")}" oninput="liveApplyNote()"></div>
+      <div><label>Judul Penutup (misal: TERIMO KASIH / THANK YOU)</label><input type="text" id="ne_f2" value="${escHtmlSafe(n.closingTitle || "TERIMO KASIH")}" oninput="liveApplyNote()"></div>
+      <div><label>Subjudul Penutup (kosongkan = otomatis bulan &amp; tahun)</label><input type="text" id="ne_f3" placeholder="Review Performance Periode ${ctx.months[2].label} ${ctx.tahun}" value="${escHtmlSafe(n.closingSubtitle || "")}" oninput="liveApplyNote()"></div>
+      <div><label>Kalimat Penutup / Motivasi (opsional)</label><textarea id="ne_f4" rows="2" oninput="liveApplyNote()">${escHtmlSafe(n.closingQuote || "")}</textarea></div>`;
   }
 }
 
@@ -1651,6 +1864,7 @@ function liveApplyNote() {
   const v1 = (document.getElementById("ne_f1") || {}).value || "";
   const v2 = (document.getElementById("ne_f2") || {}).value || "";
   const v3 = (document.getElementById("ne_f3") || {}).value || "";
+  const v4 = (document.getElementById("ne_f4") || {}).value || "";
   if (sNum === 1) { deck.notes.coverBadge = v1; deck.notes.coverTitle = v2; deck.notes.coverSubtitle = v3; }
   else if (sNum === 4) { deck.notes.kpiHighlight = v1; deck.notes.kpiAction = v2; }
   else if (sNum === 5) { deck.notes.serviceHighlight = v1; deck.notes.serviceAction = v2; }
@@ -1666,6 +1880,7 @@ function liveApplyNote() {
   else if (sNum === 9) { deck.notes.fmcHighlight = v1; deck.notes.fmcAction = v2; }
   else if (sNum === 10) { deck.notes.churnHighlightMob = v1; deck.notes.churnHighlightFix = v2; deck.notes.churnAction = v3; }
   else if (sNum === 11) { deck.notes.healthyHighlightMob = v1; deck.notes.healthyHighlightFix = v2; deck.notes.healthyAction = v3; }
+  else if (sNum === 14) { deck.notes.closingBadge = v1; deck.notes.closingTitle = v2; deck.notes.closingSubtitle = v3; deck.notes.closingQuote = v4; }
   clearTimeout(liveTimer);
   liveTimer = setTimeout(() => renderSlide(), 140);
 }
