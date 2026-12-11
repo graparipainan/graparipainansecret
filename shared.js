@@ -248,6 +248,9 @@ function makeDefaultDeckMonth() {
       ]
     },
     notes: {
+      coverBadge: "TELKOMSEL • GRAPARI PAINAN",
+      coverTitle: "REVIEW\nPERFORMANCE\nGRAPARI PAINAN",
+      coverSubtitle: "",
       kpiHighlight: "SECARA OVERALL SEMUA KPI TERCAPAI DIATAS TARGET YANG SUDAH DITENTUKAN",
       kpiAction: "AKAN SELALU MONITORING UNTUK SEMUA PENCAPAIAN AGAR SELALU TERCAPAI",
       serviceHighlight: "UNTUK IN WAITING TIME, FCR MOBILE DAN IN SLA MOBILE TERJADI KENAIKAN PERSENTASE",
@@ -330,47 +333,157 @@ function renderGaugeSvg(actualVal, targetVal, size, ringColor) {
   </svg>`;
 }
 
-// Custom Chart.js plugin untuk menulis data label di atas garis / di dalam bar (persis PPTX)
+// Custom Chart.js plugin untuk menulis data label anti tumpang tindih (collision-avoidance + pill halo)
 const PPTX_DATALABEL_PLUGIN = {
   id: "pptxDataLabels",
   afterDatasetsDraw(chart) {
-    const { ctx } = chart;
+    const { ctx, chartArea } = chart;
+    if (!chartArea) return;
     const cfg = chart.options && chart.options.plugins && chart.options.plugins.pptxDataLabels;
     if (!cfg || cfg.enabled === false) return;
-    ctx.save();
+
+    const formatVal = (val) => {
+      if (val === null || val === undefined || isNaN(Number(val))) return "";
+      if (cfg.mode === "visit") return Number(val) > 0 ? Math.round(Number(val)).toLocaleString("id-ID") : "";
+      if (cfg.mode === "unit")  return fmtNumClean(val, 0);
+      if (cfg.mode === "pct")   return fmtNumClean(val, 1) + "%";
+      return String(val);
+    };
+
+    const items = [];
+    const byXIndex = {};
+
     chart.data.datasets.forEach((ds, dsIdx) => {
       if (ds._hideLabels) return;
       const meta = chart.getDatasetMeta(dsIdx);
-      if (meta.hidden) return;
+      if (!meta || meta.hidden) return;
+      const isBar = meta.type === "bar" || chart.config.type === "bar";
+      const fs = cfg.fontSize || (isBar ? 13 : 10.5);
+      ctx.font = "800 " + fs + "px Inter, sans-serif";
+
       meta.data.forEach((pt, i) => {
         const val = ds.data[i];
-        if (val === null || val === undefined || isNaN(Number(val))) return;
-        let txt = "";
-        if (cfg.mode === "visit") {
-          txt = Number(val) > 0 ? Math.round(Number(val)).toLocaleString("id-ID") : "";
-        } else if (cfg.mode === "unit") {
-          txt = fmtNumClean(val, 0);
-        } else if (cfg.mode === "pct") {
-          txt = fmtNumClean(val, 1) + "%";
-        } else {
-          txt = String(val);
+        const txt = formatVal(val);
+        if (!txt || pt.x == null || pt.y == null || isNaN(pt.x) || isNaN(pt.y)) return;
+        const tw = ctx.measureText(txt).width;
+        const padX = isBar ? 2 : 4;
+        const w = tw + padX * 2;
+        const h = fs + 4;
+        const entry = {
+          dsIdx, i, isBar, pt, txt, fs, w, h,
+          x: pt.x,
+          y: pt.y,
+          color: isBar ? (ds._labelColor || "#ffffff") : (ds._labelColor || ds.borderColor || "#111111"),
+          insideBar: false,
+          pref: ds._labelPos || "top"
+        };
+        if (isBar) {
+          const barH = Math.abs(chartArea.bottom - pt.y);
+          if (barH >= h + 10) {
+            entry.insideBar = true;
+            entry.y = Math.min(pt.y + 8 + h / 2, chartArea.bottom - h / 2 - 4);
+          } else {
+            entry.insideBar = false;
+            entry.color = "#0f172a";
+            entry.y = pt.y - h / 2 - 5;
+          }
         }
-        if (!txt) return;
-        ctx.textAlign = "center";
-        if (chart.config.type === "bar") {
-          ctx.fillStyle = ds._labelColor || "#ffffff";
-          ctx.font = "800 " + (cfg.fontSize || 13) + "px Inter, sans-serif";
-          ctx.textBaseline = "top";
-          const yPos = Math.min(pt.y + 8, chart.chartArea.bottom - 16);
-          ctx.fillText(txt, pt.x, yPos);
-        } else {
-          ctx.fillStyle = ds._labelColor || ds.borderColor || "#111111";
-          ctx.font = "800 " + (cfg.fontSize || 11) + "px Inter, sans-serif";
-          ctx.textBaseline = ds._labelPos === "bottom" ? "top" : "bottom";
-          const dy = ds._labelPos === "bottom" ? 9 : -9;
-          ctx.fillText(txt, pt.x, pt.y + dy);
+        items.push(entry);
+        if (!isBar) {
+          if (!byXIndex[i]) byXIndex[i] = [];
+          byXIndex[i].push(entry);
         }
       });
+    });
+
+    // Untuk line chart: pisahkan titik di x-index yang sama secara cerdas (yang lebih tinggi di atas, yang lebih rendah di bawah)
+    Object.values(byXIndex).forEach(group => {
+      group.sort((a, b) => a.pt.y - b.pt.y);
+      if (group.length === 1) {
+        const it = group[0];
+        const gap = it.h / 2 + 8;
+        it.y = it.pref === "bottom" ? (it.pt.y + gap) : (it.pt.y - gap);
+        if (it.y - it.h / 2 < chartArea.top + 1) it.y = it.pt.y + gap;
+        if (it.y + it.h / 2 > chartArea.bottom - 1) it.y = it.pt.y - gap;
+      } else {
+        const topItem = group[0];
+        const botItem = group[group.length - 1];
+        const gapT = topItem.h / 2 + 8;
+        const gapB = botItem.h / 2 + 9;
+        topItem.y = topItem.pt.y - gapT;
+        botItem.y = botItem.pt.y + gapB;
+        if (botItem.y - topItem.y < (topItem.h + botItem.h) / 2 + 4) {
+          const mid = (topItem.pt.y + botItem.pt.y) / 2;
+          const sep = (topItem.h + botItem.h) / 2 + 5;
+          topItem.y = mid - sep / 2 - 2;
+          botItem.y = mid + sep / 2 + 2;
+        }
+        for (let k = 1; k < group.length - 1; k++) {
+          group[k].y = group[k].pt.y - group[k].h / 2 - 8;
+        }
+      }
+    });
+
+    // Clamp & 2D collision resolver agar label tidak pernah bertumpuk atau terpotong tepi chart
+    const placed = [];
+    const minY = Math.max(8, chartArea.top - 12);
+    const maxY = chartArea.bottom - 2;
+
+    items.forEach(it => {
+      const halfW = it.w / 2;
+      const halfH = it.h / 2;
+      it.x = Math.max(chartArea.left + halfW + 2, Math.min(chartArea.right - halfW - 2, it.x));
+      if (!it.insideBar) {
+        it.y = Math.max(minY + halfH, Math.min(maxY - halfH, it.y));
+        for (let iter = 0; iter < 8; iter++) {
+          let hit = null;
+          for (const p of placed) {
+            const dx = Math.abs(it.x - p.x);
+            const dy = Math.abs(it.y - p.y);
+            if (dx < (it.w + p.w) / 2 + 4 && dy < (it.h + p.h) / 2 + 2) {
+              hit = p;
+              break;
+            }
+          }
+          if (!hit) break;
+          const pushDown = it.pt.y >= hit.pt.y;
+          const nextY = pushDown ? (hit.y + (it.h + hit.h) / 2 + 3) : (hit.y - (it.h + hit.h) / 2 - 3);
+          if (nextY - halfH >= minY && nextY + halfH <= maxY) {
+            it.y = nextY;
+          } else {
+            const altY = pushDown ? (hit.y - (it.h + hit.h) / 2 - 3) : (hit.y + (it.h + hit.h) / 2 + 3);
+            it.y = Math.max(minY + halfH, Math.min(maxY - halfH, altY));
+          }
+        }
+      }
+      placed.push(it);
+    });
+
+    ctx.save();
+    placed.forEach(it => {
+      ctx.font = "800 " + it.fs + "px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      if (!it.insideBar) {
+        const rx = it.x - it.w / 2;
+        const ry = it.y - it.h / 2;
+        const r = 4;
+        ctx.fillStyle = "rgba(255,255,255,0.92)";
+        ctx.beginPath();
+        ctx.moveTo(rx + r, ry);
+        ctx.lineTo(rx + it.w - r, ry);
+        ctx.quadraticCurveTo(rx + it.w, ry, rx + it.w, ry + r);
+        ctx.lineTo(rx + it.w, ry + it.h - r);
+        ctx.quadraticCurveTo(rx + it.w, ry + it.h, rx + it.w - r, ry + it.h);
+        ctx.lineTo(rx + r, ry + it.h);
+        ctx.quadraticCurveTo(rx, ry + it.h, rx, ry + it.h - r);
+        ctx.lineTo(rx, ry + r);
+        ctx.quadraticCurveTo(rx, ry, rx + r, ry);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = it.color;
+      ctx.fillText(it.txt, it.x, it.y + 0.5);
     });
     ctx.restore();
   }
@@ -444,11 +557,12 @@ function buildPptxDualLineChart(canvas, labels, actualArr, targetArr, opts) {
     const mn = Math.min(...allNums);
     const mx = Math.max(...allNums);
     if (o.isUnit) {
-      yMin = Math.max(0, Math.floor((mn * 0.6) / 5) * 5);
-      yMax = Math.ceil((mx * 1.25) / 5) * 5 || 20;
+      const span = Math.max(4, mx - mn);
+      yMin = Math.max(0, Math.floor((mn - span * 0.25) / 2) * 2);
+      yMax = Math.ceil((mx + Math.max(2, span * 0.28)) / 2) * 2 || 10;
     } else {
-      yMin = mn >= 70 ? 60 : (mn >= 45 ? 30 : 0);
-      yMax = mx > 100 ? Math.ceil((mx + 8) / 10) * 10 : 105;
+      yMin = mn >= 75 ? 60 : (mn >= 45 ? 30 : 0);
+      yMax = mx > 100 ? Math.ceil((mx + 12) / 10) * 10 : (mx >= 92 ? 110 : 105);
     }
   }
   const suffix = o.isUnit ? "" : "%";
@@ -492,7 +606,7 @@ function buildPptxDualLineChart(canvas, labels, actualArr, targetArr, opts) {
       responsive: true,
       maintainAspectRatio: false,
       animation: { duration: 400 },
-      layout: { padding: { top: 20, right: 16, left: 6, bottom: 0 } },
+      layout: { padding: { top: 24, right: 20, left: 10, bottom: 8 } },
       plugins: {
         legend: {
           display: o.showLegend === true,
@@ -531,3 +645,139 @@ function buildPptxDualLineChart(canvas, labels, actualArr, targetArr, opts) {
 }
 
 const PPTX_DONUT_PALETTE = ["#be3b36", "#999999", "#ff6b00", "#4b6b94", "#5e548e"];
+
+/* ==================== AUTO-ANALISA GRAFIK OTOMATIS (SLIDE 4, 5, 6, 8, 9, 10, 11) ==================== */
+function generateAutoSlideNotes(ctx, deckRecords) {
+  const d = (ctx && ctx.curDeck) || makeDefaultDeckMonth();
+  const months = (ctx && ctx.months) || getLast3Months(ctx && ctx.tahun || 2026, ctx && ctx.bulan || 11);
+  const curLabel = months[2] ? (months[2].labelTitle + " " + months[2].tahun) : "";
+  const prevLabel = months[1] ? months[1].labelTitle : "bulan lalu";
+  const getDeck = key => {
+    const f = (deckRecords || []).find(r => r.periodeKey === key);
+    return f ? f.deck : null;
+  };
+  const prevDeck = months[1] ? getDeck(months[1].periodeKey) : null;
+  const kpiVal = (deck, k) => {
+    const item = deck && deck.kpi && deck.kpi[k];
+    const a = item && item.actual !== "" && item.actual != null && !isNaN(Number(item.actual)) ? Number(item.actual) : null;
+    const def = (KPI_DECK_ITEMS.find(x => x.key === k) || {}).defaultTarget || 0;
+    const t = item && item.target !== "" && item.target != null && !isNaN(Number(item.target)) ? Number(item.target) : def;
+    return { actual: a, target: t };
+  };
+  const momStr = (cur, prev) => {
+    if (cur == null || prev == null) return "";
+    const diff = cur - prev;
+    if (Math.abs(diff) < 0.05) return " (stabil MoM)";
+    return diff > 0 ? ` (naik +${diff.toFixed(1)}% vs ${prevLabel})` : ` (turun ${diff.toFixed(1)}% vs ${prevLabel})`;
+  };
+  const fmtP = v => v == null ? "-" : (Number(v).toFixed(2).replace(/\.00$/, "") + "%");
+
+  // --- SLIDE 4: KPI OVERALL (18 PARAMETER) ---
+  const filled = [], achieved = [], missed = [];
+  KPI_DECK_ITEMS.forEach(item => {
+    const v = kpiVal(d, item.key);
+    if (v.actual != null) {
+      const rec = { label: item.label, actual: v.actual, target: v.target, gap: v.actual - v.target };
+      filled.push(rec);
+      if (v.actual >= v.target) achieved.push(rec);
+      else missed.push(rec);
+    }
+  });
+  let kpiHighlight = "", kpiAction = "";
+  if (!filled.length) {
+    kpiHighlight = `Data KPI ${curLabel} belum terisi lengkap. Tarik data dari Sheet KPI atau isi nilai realisasi terlebih dahulu.`;
+    kpiAction = "Melengkapi seluruh realisasi 18 parameter KPI GraPARI dan melakukan review rutin mingguan bersama CSR.";
+  } else if (!missed.length) {
+    const top2 = achieved.slice().sort((a,b) => b.actual - a.actual).slice(0,2).map(x => `${x.label} (${fmtP(x.actual)})`).join(" & ");
+    kpiHighlight = `Luar biasa! Seluruh ${achieved.length} dari ${filled.length} KPI terisi pada ${curLabel} berhasil melampaui target, dipimpin ${top2}.`;
+    kpiAction = "Mempertahankan konsistensi seluruh parameter service & sales melalui briefing pagi harian dan monitoring capaian real-time.";
+  } else {
+    const missTxt = missed.slice().sort((a,b) => a.gap - b.gap).slice(0,3).map(x => `${x.label} (${fmtP(x.actual)} vs ${fmtP(x.target)})`).join(", ");
+    kpiHighlight = `Pada ${curLabel}, ${achieved.length} dari ${filled.length} KPI tercapai di atas target (${Math.round(achieved.length/filled.length*100)}%). Parameter di bawah target: ${missTxt}.`;
+    kpiAction = `Fokus perbaikan pada ${missed.slice(0,3).map(x => x.label).join(", ")} melalui coaching harian CSR, evaluasi penyebab gap, dan tracking harian.`;
+  }
+
+  // --- SLIDE 5: SERVICE (WAITING TIME, FCR, SLA) ---
+  const wC = kpiVal(d, "inWaitingTime"), wP = kpiVal(prevDeck, "inWaitingTime");
+  const fC = kpiVal(d, "fcrMobile"),     fP = kpiVal(prevDeck, "fcrMobile");
+  const sC = kpiVal(d, "inSlaMobile"),   sP = kpiVal(prevDeck, "inSlaMobile");
+  const svcParts = [];
+  if (wC.actual != null) svcParts.push(`In Waiting Time ${fmtP(wC.actual)}${momStr(wC.actual, wP.actual)}`);
+  if (fC.actual != null) svcParts.push(`FCR Mobile ${fmtP(fC.actual)}${momStr(fC.actual, fP.actual)}`);
+  if (sC.actual != null) svcParts.push(`In SLA Mobile ${fmtP(sC.actual)}${momStr(sC.actual, sP.actual)}`);
+  const svcMiss = [];
+  if (wC.actual != null && wC.actual < wC.target) svcMiss.push("In Waiting Time");
+  if (fC.actual != null && fC.actual < fC.target) svcMiss.push("FCR Mobile");
+  if (sC.actual != null && sC.actual < sC.target) svcMiss.push("In SLA Mobile");
+  const serviceHighlight = svcParts.length
+    ? `Realisasi Service ${curLabel}: ${svcParts.join("; ")}. ${svcMiss.length ? "Perlu peningkatan pada " + svcMiss.join(" & ") + "." : "Seluruh parameter Service melampaui target."}`
+    : `Belum ada data realisasi Service (Waiting Time, FCR, SLA) untuk ${curLabel}.`;
+  const serviceAction = svcMiss.length
+    ? `Mengoptimalkan manajemen antrian di jam puncak & memastikan penyelesaian tuntas di frontliner untuk mengejar target ${svcMiss.join(" & ")}.`
+    : "Menjaga kecepatan layanan di bawah batas waiting time, meminimalkan eskalasi tiket berulang, dan monitoring SLA tiket harian.";
+
+  // --- SLIDE 6: TNPS ---
+  const tmC = kpiVal(d, "tnpsMobile"), tfC = kpiVal(d, "tnpsFix");
+  const tnpsAction = (tmC.actual != null && tmC.actual < tmC.target) || (tfC.actual != null && tfC.actual < tfC.target)
+    ? `Meningkatkan edukasi pengisian survei SMS/WA secara personal & menindaklanjuti seluruh feedback pasif/detractor dalam 1x24 jam (TNPS Mob ${fmtP(tmC.actual)}, Fix ${fmtP(tfC.actual)}).`
+    : `Mempertahankan performa TNPS di atas target (Mobile ${fmtP(tmC.actual)}, Fix ${fmtP(tfC.actual)}) dengan edukasi ramah & konsisten di akhir transaksi.`;
+
+  // --- SLIDE 8: SALES HALO ---
+  const hmC = kpiVal(d, "acqMobile"), hmP = kpiVal(prevDeck, "acqMobile");
+  const haloCs = (d.salesHalo && d.salesHalo.perCs) || [];
+  const haloSorted = haloCs.slice().filter(c => c.nama).sort((a,b) => Number(b.actual||0) - Number(a.actual||0));
+  const topH = haloSorted[0], lowH = haloSorted[haloSorted.length - 1];
+  const mtd = ctx && ctx.rekapMtd;
+  const hTgtUnit = Number((d.salesHalo && d.salesHalo.unitTarget) || 90);
+  const hAchUnit = Number((d.salesHalo && d.salesHalo.unitActual) || haloCs.reduce((s,c)=>s+Number(c.actual||0), 0));
+  let haloHighlight = `Acquisition Mobile (Halo) ${curLabel} mencapai ${fmtP(hmC.actual)} (target ${fmtP(hmC.target)})${momStr(hmC.actual, hmP.actual)} dengan realisasi ${hAchUnit}/${hTgtUnit} unit.`;
+  if (topH && Number(topH.actual) > 0) haloHighlight += ` Kontributor tertinggi: ${topH.nama} (${topH.actual}/${topH.target} unit).`;
+  if (mtd) haloHighlight += ` Realisasi berjalan ${BULAN_ID[mtd.bulan]} s/d ${mtd.lastDate}: ${mtd.halo} Halo (${(mtd.halo/hTgtUnit*100).toFixed(1)}%).`;
+  const haloBelow = haloCs.filter(c => Number(c.actual||0) < Number(c.target||0));
+  const haloActions = [
+    "Konsisten melakukan offering & cross-selling migrasi Halo pada setiap pelanggan walk-in potensial (ganti kartu, upgrade, komplain jaringan).",
+    haloBelow.length
+      ? `Coaching intensif & pendampingan script offering untuk ${haloBelow.map(c => c.nama + " (" + c.actual + "/" + c.target + ")").join(", ")}.`
+      : "Mempertahankan ritme closing harian seluruh CSR & memaksimalkan paket Halo+ ber-ARPU tinggi.",
+    mtd
+      ? `Akselerasi sisa hari ${BULAN_ID[mtd.bulan]} (kekurangan ${Math.max(0, hTgtUnit - mtd.halo)} unit Halo lagi untuk mencapai 100% target ${hTgtUnit} unit).`
+      : "Monitoring harian pencapaian Halo per CSR setiap akhir shift dan evaluasi konversi penawaran."
+  ];
+
+  // --- SLIDE 9: SALES FMC (INDIHOME & ORBIT) ---
+  const fmC = kpiVal(d, "acqFmc"), fmP = kpiVal(prevDeck, "acqFmc");
+  const ihCs = (d.salesFmc && d.salesFmc.indihomePerCs) || [];
+  const orbCs = (d.salesFmc && d.salesFmc.orbitPerCs) || [];
+  const sumIh = ihCs.reduce((s,c)=>s+Number(c.actual||0),0);
+  const sumOrb = orbCs.reduce((s,c)=>s+Number(c.actual||0),0);
+  const fTgtUnit = Number((d.salesFmc && d.salesFmc.unitTarget) || 39);
+  let fmcHighlight = `Acquisition FMC ${curLabel} mencapai ${fmtP(fmC.actual)} (target ${fmtP(fmC.target)})${momStr(fmC.actual, fmP.actual)} — terdiri dari IndiHome ${sumIh} unit & Orbit ${sumOrb} unit.`;
+  if (mtd) fmcHighlight += ` Realisasi berjalan ${BULAN_ID[mtd.bulan]} s/d ${mtd.lastDate}: IndiHome ${mtd.indihome} & Orbit ${mtd.orbit} (Total ${mtd.fmc}/${fTgtUnit} • ${(mtd.fmc/fTgtUnit*100).toFixed(1)}%).`;
+  const fmcAction = (mtd && mtd.orbit === 0) || sumOrb === 0
+    ? "Mendorong offering Orbit khususnya bagi pelanggan di area non-ODP IndiHome serta mempercepat follow-up leads IndiHome hingga PS/aktif."
+    : "Konsisten menggali kebutuhan internet rumah (IndiHome & Orbit) setiap interaksi walk-in dan memantau progres instalasi hingga aktif.";
+
+  // --- SLIDE 10: CHURN PREVENTION ---
+  const cmC = kpiVal(d, "churnPrevMobile"), cmP = kpiVal(prevDeck, "churnPrevMobile");
+  const cfC = kpiVal(d, "churnPrevFix"),    cfP = kpiVal(prevDeck, "churnPrevFix");
+  const churnHighlightMob = `Churn Prevention Mobile ${curLabel}: ${fmtP(cmC.actual)} (target ${fmtP(cmC.target)})${momStr(cmC.actual, cmP.actual)} — ${cmC.actual != null && cmC.actual >= cmC.target ? "tercapai di atas target" : "perlu penguatan retensi"}.`;
+  const churnHighlightFix = `Churn Prevention FMC ${curLabel}: ${fmtP(cfC.actual)} (target ${fmtP(cfC.target)})${momStr(cfC.actual, cfP.actual)} — ${cfC.actual != null && cfC.actual >= cfC.target ? "tercapai di atas target" : "perlu penguatan retensi"}.`;
+  const churnAction = "Menggali akar alasan berhenti/CAPS setiap pelanggan dan menawarkan paket retensi, diskon loyalitas, atau downgrade paket sesuai kebutuhan.";
+
+  // --- SLIDE 11: HEALTHY ACQUISITION ---
+  const hmAC = kpiVal(d, "healthyAcqMobile"), hmAP = kpiVal(prevDeck, "healthyAcqMobile");
+  const hfAC = kpiVal(d, "healthyAcqFix"),    hfAP = kpiVal(prevDeck, "healthyAcqFix");
+  const healthyHighlightMob = `Healthy Acquisition Mobile (Halo M4) ${curLabel}: ${fmtP(hmAC.actual)} (target ${fmtP(hmAC.target)})${momStr(hmAC.actual, hmAP.actual)}.`;
+  const healthyHighlightFix = `Healthy Acquisition Fix (IndiHome M4) ${curLabel}: ${fmtP(hfAC.actual)} (target ${fmtP(hfAC.target)})${momStr(hfAC.actual, hfAP.actual)}.`;
+  const healthyAction = "Melakukan proactive reminder pembayaran & edukasi jatuh tempo billing kepada pelanggan baru PSB selama periode M1–M4 agar tetap aktif.";
+
+  return {
+    kpiHighlight, kpiAction,
+    serviceHighlight, serviceAction,
+    tnpsAction,
+    haloHighlight, haloActions,
+    fmcHighlight, fmcAction,
+    churnHighlightMob, churnHighlightFix, churnAction,
+    healthyHighlightMob, healthyHighlightFix, healthyAction
+  };
+}
