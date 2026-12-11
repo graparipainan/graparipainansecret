@@ -153,6 +153,25 @@
   .exp-box { background:#fff; color:#0f172a; border-radius:16px; padding:24px 28px; width:380px; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.4); }
   .exp-bar { height:10px; background:#e2e8f0; border-radius:999px; overflow:hidden; margin:14px 0 8px; }
   .exp-bar-in { height:100%; background:linear-gradient(90deg,#e50914,#f97316); width:0%; transition:width .25s; }
+  .mtd-bar { background:linear-gradient(135deg,#0f172a,#1e293b); color:#fff; border-radius:10px; padding:7px 12px; border-left:4px solid #e50914; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-shrink:0; }
+  .mtd-badge { background:#e50914; color:#fff; font-size:9px; font-weight:900; padding:2px 7px; border-radius:999px; letter-spacing:.5px; white-space:nowrap; }
+  .mtd-title { font-size:10.5px; font-weight:900; color:#f8fafc; letter-spacing:.2px; }
+  .mtd-sub { font-size:9.5px; color:#cbd5e1; font-weight:600; }
+  .mtd-metrics { display:flex; align-items:center; gap:8px; }
+  .mtd-pill { background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.15); border-radius:8px; padding:4px 10px; text-align:center; min-width:74px; }
+  .mtd-pill .ml { font-size:8.5px; font-weight:800; color:#cbd5e1; text-transform:uppercase; }
+  .mtd-pill .mv { font-size:15px; font-weight:900; color:#fff; line-height:1.15; }
+  .mtd-pill.hi { background:rgba(229,9,20,.28); border-color:rgba(248,113,113,.55); }
+  .mtd-pill.hi .mv { color:#fecaca; }
+  .note-modal { display:none; position:fixed; inset:0; background:rgba(9,14,26,.82); z-index:115; align-items:center; justify-content:center; padding:20px; backdrop-filter:blur(5px); }
+  .note-modal.show { display:flex; }
+  .note-box { background:#fff; color:#0f172a; border-radius:16px; width:100%; max-width:640px; max-height:88vh; overflow:auto; box-shadow:0 24px 60px rgba(0,0,0,.45); }
+  .note-hd { padding:16px 20px; background:#0f172a; color:#fff; display:flex; align-items:center; justify-content:space-between; }
+  .note-bd { padding:18px 20px; display:flex; flex-direction:column; gap:12px; }
+  .note-bd label { display:block; font-size:12px; font-weight:800; color:#334155; margin-bottom:4px; }
+  .note-bd textarea, .note-bd input, .note-bd select { width:100%; border:1px solid #cbd5e1; border-radius:9px; padding:9px 11px; font-family:inherit; font-size:13px; color:#0f172a; }
+  .note-bd textarea:focus, .note-bd input:focus { outline:none; border-color:#e50914; box-shadow:0 0 0 3px rgba(229,9,20,.12); }
+  .note-ft { padding:12px 20px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:8px; }
 </style>
 </head>
 <body>
@@ -167,6 +186,7 @@
     <div class="slide-counter" id="slideCounter">1 / 14</div>
     <button class="dbtn" onclick="nextSlide()" title="Slide Berikutnya (→ / Spasi)"><i class="fas fa-chevron-right"></i></button>
     <button class="dbtn" onclick="toggleGrid(true)" title="Daftar 14 Slide (G)"><i class="fas fa-grip"></i> Daftar Slide</button>
+    <button class="dbtn" onclick="openNoteEditor()" title="Edit Highlight & Action Plan Slide Ini"><i class="fas fa-pen-to-square"></i> Edit Catatan</button>
   </div>
   <div class="dock-grp">
     <select id="selAnim" title="Efek Transisi Slide">
@@ -191,7 +211,33 @@
   <div class="auto-bar" id="autoBar"></div>
   <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
 </main>
-
+<div class="note-modal" id="noteModal" onclick="if(event.target===this)closeNoteEditor()">
+  <div class="note-box">
+    <div class="note-hd">
+      <div style="font-weight:900;font-size:15px;"><i class="fas fa-pen-to-square" style="color:#f87171;margin-right:6px;"></i> Edit Highlight &amp; Action Plan</div>
+      <button class="dbtn" onclick="closeNoteEditor()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="note-bd">
+      <div>
+        <label>Pilih Slide yang Ingin Diedit</label>
+        <select id="neSlide" onchange="renderNoteEditorFields()">
+          <option value="4">Slide 4 — KPI Performance (Highlight &amp; Action Plan)</option>
+          <option value="5">Slide 5 — Service: Waiting / FCR / SLA</option>
+          <option value="6">Slide 6 — Service: TNPS &amp; Respon Pelanggan</option>
+          <option value="8">Slide 8 — Sales: Acquisition Mobile (Halo)</option>
+          <option value="9">Slide 9 — Sales: Acquisition FMC (IndiHome &amp; Orbit)</option>
+          <option value="10">Slide 10 — Sales: Churn Prevention</option>
+          <option value="11">Slide 11 — Sales: Healthy Acquisition</option>
+        </select>
+      </div>
+      <div id="neFields" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+    <div class="note-ft">
+      <button class="dbtn" style="background:#e2e8f0;color:#0f172a;" onclick="closeNoteEditor()">Batal</button>
+      <button class="dbtn pptx" id="btnSaveNoteModal" onclick="saveNoteEditor()"><i class="fas fa-floppy-disk"></i> Simpan ke Sheet</button>
+    </div>
+  </div>
+</div>
 <div class="grid-modal" id="gridModal" onclick="if(event.target===this)toggleGrid(false)">
   <div class="gm-head">
     <h3 style="font-size:18px;font-weight:900;"><i class="fas fa-layer-group" style="color:#e50914"></i> Pilih Slide Presentasi (14 Slide)</h3>
@@ -241,6 +287,7 @@ const RAIL_ITEMS = [
 let deckRecords = [];
 let interaksiRecords = [];
 let bestCsRecords = [];
+let rekapHarianData = { months: [], latest: null };
 let teamProfile = JSON.parse(JSON.stringify(DEFAULT_TEAM_PROFILE));
 let currentSlide = 1;
 let slideCharts = [];
@@ -287,13 +334,19 @@ function getPeriodCtx() {
   const key = months[2].periodeKey;
   const curRec = deckRecords.find(r => r.periodeKey === key);
   const curDeck = curRec ? curRec.deck : makeDefaultDeckMonth();
-  const curInteraksi = interaksiRecords.find(r => r.periodeKey === key) || null;
+  let curInteraksi = interaksiRecords.find(r => r.periodeKey === key) || null;
+  let interaksiFallback = false;
+  if (!curInteraksi && interaksiRecords.length) {
+    const sortedInter = interaksiRecords.slice().sort((a, b) => String(b.periodeKey || "").localeCompare(String(a.periodeKey || "")));
+    curInteraksi = sortedInter[0] || null;
+    interaksiFallback = !!curInteraksi;
+  }
+  const rekapMtd = (rekapHarianData && rekapHarianData.latest) || null;
   const curBestCs = bestCsRecords
     .filter(r => r.periodeKey === key)
     .sort((a, b) => (a.ranking || 99) - (b.ranking || 99));
-  return { tahun, bulan, months, labels: months.map(m => m.label), key, curDeck, curInteraksi, curBestCs };
+  return { tahun, bulan, months, labels: months.map(m => m.label), key, curDeck, curInteraksi, interaksiFallback, curBestCs, rekapMtd };
 }
-
 function getDeckFor(key) {
   const f = deckRecords.find(r => r.periodeKey === key);
   return f ? f.deck : null;
@@ -443,7 +496,7 @@ function renderSlide3(stage, ctx) {
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("interaction", ctx)}
     <div class="ppt-body">
-      <div class="ppt-hd"><h1>INTERACTION PERFORMANCE — VISIT &amp; PRODUKTIVITY</h1><span class="sub-tag">${ctx.months[0].label} – ${ctx.months[2].label} ${ctx.tahun}</span></div>
+      <div class="ppt-hd"><h1>INTERACTION PERFORMANCE — VISIT &amp; PRODUKTIVITY</h1><div style="display:flex;gap:6px;align-items:center;">${ctx.interaksiFallback && inter ? `<span class="sub-tag" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;">Data KIP: ${BULAN_UPPER[inter.bulan] || ""} ${inter.tahun || ""}</span>` : ""}<span class="sub-tag">${ctx.months[0].label} – ${ctx.months[2].label} ${ctx.tahun}</span></div></div>
       <div class="s3-top">
         <div class="s3-box">
           ${rangeRibbonHtml(ctx.months)}
@@ -479,7 +532,9 @@ function renderSlide3(stage, ctx) {
 
   const visitVals = ctx.months.map(mm => {
     const dd = getDeckFor(mm.periodeKey);
-    return dd && dd.visitTotal !== "" && dd.visitTotal != null ? Number(dd.visitTotal) : 0;
+    if (dd && dd.visitTotal !== "" && dd.visitTotal != null && Number(dd.visitTotal) > 0) return Number(dd.visitTotal);
+    const rh = (rekapHarianData.months || []).find(r => r.periodeKey === mm.periodeKey);
+    return rh ? Number(rh.visit || 0) : 0;
   });
   slideCharts.push(buildPptxVisitBarChart(document.getElementById("s3_visit"), ctx.labels, visitVals, 12));
 
@@ -632,12 +687,28 @@ function renderSlide8(stage, ctx) {
     <div class="ppt-body">
       <div class="ppt-hd"><h1>SALES PERFORMANCE — ACQUISITION MOBILE (HALO)</h1><span class="sub-tag">Target ${fmtNumClean(v.target,0)}%</span></div>
       <div class="s-cols-2">
-        ${slideLinePanelHtml("s8_mob", "TREN 3 BULAN ACQUISITION MOBILE", v.actual, v.target, ctx.months)}
-        <div class="s-panel">
-          <div class="s-panel-hd"><h3>HALO PER CSR — ${ctx.months[2].label}</h3><span>Realisasi (Hitam) vs Target (Merah)</span></div>
+        ${slideLinePanelHtml("s8_mob", "TREN 3 BULAN ACQUISITION MOBILE", v.actual, v.target, ctx.months, "#111111")}
+        <div class="s-panel" style="gap:7px;">
+          ${ctx.rekapMtd ? (() => {
+            const mtd = ctx.rekapMtd;
+            const tgt = Number((ctx.curDeck.salesHalo && ctx.curDeck.salesHalo.unitTarget) || 90);
+            const pct = tgt > 0 ? (mtd.halo / tgt * 100) : 0;
+            return `<div class="mtd-bar">
+              <div>
+                <div style="display:flex;align-items:center;gap:6px;"><span class="mtd-badge">REALISASI BERJALAN</span><span class="mtd-title">HALO — ${BULAN_UPPER[mtd.bulan]} ${mtd.tahun}</span></div>
+                <div class="mtd-sub">Sumber: Sheet Rekap Harian • s/d ${escHtmlSafe(mtd.lastDate)} (${mtd.activeDays} hari) • Rev Rp ${Number(mtd.revenueHalo||0).toLocaleString("id-ID")}</div>
+              </div>
+              <div class="mtd-metrics">
+                <div class="mtd-pill hi"><div class="ml">Halo MTD</div><div class="mv">${mtd.halo}</div></div>
+                <div class="mtd-pill"><div class="ml">Target</div><div class="mv">${tgt}</div></div>
+                <div class="mtd-pill"><div class="ml">% Ach</div><div class="mv">${pct.toFixed(1)}%</div></div>
+              </div>
+            </div>`;
+          })() : ""}
+          <div class="s-panel-hd" style="margin-bottom:2px;"><h3>HALO PER CSR — ${ctx.months[2].label}</h3><span>Realisasi (Hitam) vs Target (Merah)</span></div>
           <div class="s-chart-area"><canvas id="s8_cs"></canvas></div>
-          <div class="s-callout" style="margin-top:8px;">${escHtmlSafe(n.haloHighlight || "")}</div>
-          <div class="s-callout dark" style="margin-top:6px;">
+          <div class="s-callout" style="margin-top:2px;">${escHtmlSafe(n.haloHighlight || "")}</div>
+          <div class="s-callout dark" style="margin-top:2px;">
             ${(n.haloActions || []).map(a => `<div>• ${escHtmlSafe(a)}</div>`).join("")}
           </div>
         </div>
@@ -658,9 +729,27 @@ function renderSlide9(stage, ctx) {
     ${railHtml("sales", ctx)}
     <div class="ppt-body">
       <div class="ppt-hd"><h1>SALES PERFORMANCE — ACQUISITION FMC (INDIHOME &amp; ORBIT)</h1><span class="sub-tag">Target ${fmtNumClean(v.target,0)}%</span></div>
+      ${ctx.rekapMtd ? (() => {
+        const mtd = ctx.rekapMtd;
+        const tgt = Number((ctx.curDeck.salesFmc && ctx.curDeck.salesFmc.unitTarget) || 39);
+        const pct = tgt > 0 ? (mtd.fmc / tgt * 100) : 0;
+        return `<div class="mtd-bar" style="margin-bottom:8px;">
+          <div>
+            <div style="display:flex;align-items:center;gap:6px;"><span class="mtd-badge">REALISASI BERJALAN</span><span class="mtd-title">INDIHOME &amp; ORBIT (FMC) — ${BULAN_UPPER[mtd.bulan]} ${mtd.tahun}</span></div>
+            <div class="mtd-sub">Sumber: Sheet Rekap Harian • Update s/d ${escHtmlSafe(mtd.lastDate)} (${mtd.activeDays} hari aktif)</div>
+          </div>
+          <div class="mtd-metrics">
+            <div class="mtd-pill"><div class="ml">IndiHome</div><div class="mv">${mtd.indihome}</div></div>
+            <div class="mtd-pill"><div class="ml">Orbit</div><div class="mv">${mtd.orbit}</div></div>
+            <div class="mtd-pill hi"><div class="ml">Total FMC</div><div class="mv">${mtd.fmc}</div></div>
+            <div class="mtd-pill"><div class="ml">Target</div><div class="mv">${tgt}</div></div>
+            <div class="mtd-pill"><div class="ml">% Ach</div><div class="mv">${pct.toFixed(1)}%</div></div>
+          </div>
+        </div>`;
+      })() : ""}
       <div class="s-cols-2">
-        ${slideLinePanelHtml("s9_fmc", "TREN 3 BULAN ACQUISITION FMC", v.actual, v.target, ctx.months)}
-        <div style="display:flex;flex-direction:column;gap:10px;min-height:0;">
+        ${slideLinePanelHtml("s9_fmc", "TREN 3 BULAN ACQUISITION FMC", v.actual, v.target, ctx.months, "#111111")}
+        <div style="display:flex;flex-direction:column;gap:8px;min-height:0;">
           <div class="s-panel" style="flex:1;">
             <div class="s-panel-hd"><h3>INDIHOME PER CSR</h3><span>Unit Realisasi vs Target</span></div>
             <div class="s-chart-area"><canvas id="s9_ih"></canvas></div>
@@ -682,7 +771,7 @@ function renderSlide9(stage, ctx) {
   slideCharts.push(buildPptxDualLineChart(document.getElementById("s9_ih"),  ihCs.map(c=>c.nama),  ihCs.map(c=>c.actual),  ihCs.map(c=>c.target),  { isUnit:true, showTargetLabels:true }));
   slideCharts.push(buildPptxDualLineChart(document.getElementById("s9_orb"), orbCs.map(c=>c.nama), orbCs.map(c=>c.actual), orbCs.map(c=>c.target), { isUnit:true, showTargetLabels:true }));
 }
-
+  
 function renderSlide10(stage, ctx) {
   const keys = ["churnPrevMobile", "churnPrevFix"];
   const n = ctx.curDeck.notes || {};
@@ -884,6 +973,7 @@ document.addEventListener("fullscreenchange", () => {
 });
 
 document.addEventListener("keydown", e => {
+  if (["INPUT","TEXTAREA","SELECT"].includes((document.activeElement && document.activeElement.tagName) || "")) return;
   if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); nextSlide(); }
   else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); prevSlide(); }
@@ -1125,9 +1215,20 @@ async function exportToPptx() {
     addDualLineCardToSlide(s8, "acqMobile", 1.9, 0.95, 5.48, 6.2);
     const haloCs = (d.salesHalo && d.salesHalo.perCs) || [];
     const haloCsPng = renderOffscreenChartPng(620, 320, c => buildPptxDualLineChart(c, haloCs.map(x=>x.nama), haloCs.map(x=>x.actual), haloCs.map(x=>x.target), { isUnit:true, showTargetLabels:true, fontSize:16, tickSize:15 }));
-    s8.addShape("roundRect", { x:7.6, y:0.95, w:5.5, h:3.8, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:1 }, rectRadius:0.1 });
-    s8.addText(`HALO PER CSR — ${ctx.months[2].label}`, { x:7.75, y:1.05, w:5.2, h:0.32, bold:true, fontSize:11, color:"111827", fontFace:"Arial" });
-    s8.addImage({ data: haloCsPng, x:7.72, y:1.4, w:5.25, h:3.2 });
+    if (ctx.rekapMtd) {
+      const mtd = ctx.rekapMtd;
+      const hTgt = Number((d.salesHalo && d.salesHalo.unitTarget) || 90);
+      const hPct = hTgt > 0 ? (mtd.halo / hTgt * 100).toFixed(1) : "0.0";
+      s8.addShape("roundRect", { x:7.6, y:0.92, w:5.5, h:0.78, fill:{ color:"0F172A" }, line:{ color:"E50914", pt:1.5 }, rectRadius:0.08 });
+      s8.addText(`REALISASI BERJALAN HALO (${BULAN_UPPER[mtd.bulan]} ${mtd.tahun} s/d ${mtd.lastDate})`, { x:7.74, y:0.98, w:3.6, h:0.28, bold:true, fontSize:8.5, color:"FCA5A5", fontFace:"Arial" });
+      s8.addText(`Rev Halo: Rp ${Number(mtd.revenueHalo||0).toLocaleString("id-ID")} • ${mtd.activeDays} hari aktif`, { x:7.74, y:1.30, w:3.6, h:0.26, fontSize:8, color:"CBD5E1", fontFace:"Arial" });
+      s8.addText(`${mtd.halo} / ${hTgt} (${hPct}%)`, { x:11.2, y:1.03, w:1.8, h:0.52, align:"right", valign:"middle", bold:true, fontSize:13, color:"FFFFFF", fontFace:"Arial" });
+    }
+    const s8BoxY = ctx.rekapMtd ? 1.80 : 0.95;
+    const s8BoxH = ctx.rekapMtd ? 2.98 : 3.80;
+    s8.addShape("roundRect", { x:7.6, y:s8BoxY, w:5.5, h:s8BoxH, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:1 }, rectRadius:0.1 });
+    s8.addText(`HALO PER CSR — ${ctx.months[2].label}`, { x:7.75, y:s8BoxY + 0.08, w:5.2, h:0.28, bold:true, fontSize:10.5, color:"111827", fontFace:"Arial" });
+    s8.addImage({ data: haloCsPng, x:7.72, y:s8BoxY + 0.38, w:5.25, h:s8BoxH - 0.46 });
     s8.addShape("rect", { x:7.6, y:4.92, w:5.5, h:0.95, fill:{ color:"FEF2F2" }, line:{ color:"E50914", pt:1 } });
     s8.addText(n.haloHighlight || "", { x:7.72, y:4.98, w:5.26, h:0.84, valign:"middle", bold:true, fontSize:9.5, color:"111827", fontFace:"Arial" });
     s8.addShape("rect", { x:7.6, y:5.98, w:5.5, h:1.18, fill:{ color:"F1F5F9" }, line:{ color:"0F172A", pt:1 } });
@@ -1136,22 +1237,33 @@ async function exportToPptx() {
     setProg(78, "Slide 9/14: Acquisition FMC...");
     let s9 = pptx.addSlide();
     addPptxChrome(s9, "sales", "SALES PERFORMANCE — ACQUISITION FMC (INDIHOME & ORBIT)", "3 Bulan & Per CSR", ctx);
-    addDualLineCardToSlide(s9, "acqFmc", 1.9, 0.9, 5.48, 5.4);
+    if (ctx.rekapMtd) {
+      const mtd = ctx.rekapMtd;
+      const fTgt = Number((d.salesFmc && d.salesFmc.unitTarget) || 39);
+      const fPct = fTgt > 0 ? (mtd.fmc / fTgt * 100).toFixed(1) : "0.0";
+      s9.addShape("roundRect", { x:1.9, y:0.86, w:11.2, h:0.62, fill:{ color:"0F172A" }, line:{ color:"E50914", pt:1.5 }, rectRadius:0.08 });
+      s9.addText(`REALISASI BERJALAN INDIHOME & ORBIT — ${BULAN_UPPER[mtd.bulan]} ${mtd.tahun} (s/d ${mtd.lastDate})`, { x:2.08, y:0.95, w:5.5, h:0.42, valign:"middle", bold:true, fontSize:9.5, color:"FCA5A5", fontFace:"Arial" });
+      s9.addText(`IndiHome: ${mtd.indihome}   |   Orbit: ${mtd.orbit}   |   Total FMC: ${mtd.fmc} / ${fTgt} (${fPct}%)`, { x:7.6, y:0.95, w:5.3, h:0.42, align:"right", valign:"middle", bold:true, fontSize:11, color:"FFFFFF", fontFace:"Arial" });
+    }
+    const s9Y = ctx.rekapMtd ? 1.56 : 0.90;
+    const s9H = ctx.rekapMtd ? 4.78 : 5.40;
+    const s9Half = ctx.rekapMtd ? 2.33 : 2.62;
+    addDualLineCardToSlide(s9, "acqFmc", 1.9, s9Y, 5.48, s9H);
     const ihCs  = (d.salesFmc && d.salesFmc.indihomePerCs) || [];
     const orbCs = (d.salesFmc && d.salesFmc.orbitPerCs) || [];
-    const ihPng  = renderOffscreenChartPng(620, 260, c => buildPptxDualLineChart(c, ihCs.map(x=>x.nama),  ihCs.map(x=>x.actual),  ihCs.map(x=>x.target),  { isUnit:true, showTargetLabels:true, fontSize:16, tickSize:15 }));
-    const orbPng = renderOffscreenChartPng(620, 260, c => buildPptxDualLineChart(c, orbCs.map(x=>x.nama), orbCs.map(x=>x.actual), orbCs.map(x=>x.target), { isUnit:true, showTargetLabels:true, fontSize:16, tickSize:15 }));
-    s9.addShape("roundRect", { x:7.6, y:0.9, w:5.5, h:2.62, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:1 }, rectRadius:0.08 });
-    s9.addText("INDIHOME PER CSR", { x:7.75, y:0.96, w:5.2, h:0.28, bold:true, fontSize:10.5, color:"111827", fontFace:"Arial" });
-    s9.addImage({ data: ihPng, x:7.72, y:1.25, w:5.25, h:2.2 });
-    s9.addShape("roundRect", { x:7.6, y:3.68, w:5.5, h:2.62, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:1 }, rectRadius:0.08 });
-    s9.addText("ORBIT PER CSR", { x:7.75, y:3.74, w:5.2, h:0.28, bold:true, fontSize:10.5, color:"111827", fontFace:"Arial" });
-    s9.addImage({ data: orbPng, x:7.72, y:4.03, w:5.25, h:2.2 });
+    const ihPng  = renderOffscreenChartPng(620, 240, c => buildPptxDualLineChart(c, ihCs.map(x=>x.nama),  ihCs.map(x=>x.actual),  ihCs.map(x=>x.target),  { isUnit:true, showTargetLabels:true, fontSize:16, tickSize:15 }));
+    const orbPng = renderOffscreenChartPng(620, 240, c => buildPptxDualLineChart(c, orbCs.map(x=>x.nama), orbCs.map(x=>x.actual), orbCs.map(x=>x.target), { isUnit:true, showTargetLabels:true, fontSize:16, tickSize:15 }));
+    s9.addShape("roundRect", { x:7.6, y:s9Y, w:5.5, h:s9Half, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:1 }, rectRadius:0.08 });
+    s9.addText("INDIHOME PER CSR", { x:7.75, y:s9Y + 0.05, w:5.2, h:0.25, bold:true, fontSize:10, color:"111827", fontFace:"Arial" });
+    s9.addImage({ data: ihPng, x:7.72, y:s9Y + 0.30, w:5.25, h:s9Half - 0.36 });
+    s9.addShape("roundRect", { x:7.6, y:s9Y + s9Half + 0.12, w:5.5, h:s9Half, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:1 }, rectRadius:0.08 });
+    s9.addText("ORBIT PER CSR", { x:7.75, y:s9Y + s9Half + 0.17, w:5.2, h:0.25, bold:true, fontSize:10, color:"111827", fontFace:"Arial" });
+    s9.addImage({ data: orbPng, x:7.72, y:s9Y + s9Half + 0.42, w:5.25, h:s9Half - 0.36 });
     s9.addShape("rect", { x:1.9, y:6.45, w:5.5, h:0.78, fill:{ color:"FEF2F2" }, line:{ color:"E50914", pt:1 } });
     s9.addText(n.fmcHighlight || "", { x:2.0, y:6.5, w:5.3, h:0.68, valign:"middle", bold:true, fontSize:9.5, color:"111827", fontFace:"Arial" });
     s9.addShape("rect", { x:7.6, y:6.45, w:5.5, h:0.78, fill:{ color:"F1F5F9" }, line:{ color:"0F172A", pt:1 } });
     s9.addText(n.fmcAction || "", { x:7.7, y:6.5, w:5.3, h:0.68, valign:"middle", bold:true, fontSize:9.5, color:"111827", fontFace:"Arial" });
-
+    
     setProg(84, "Slide 10/14: Churn Prevention...");
     let s10 = pptx.addSlide();
     addPptxChrome(s10, "sales", "SALES PERFORMANCE — CHURN PREVENTION", "Mobile & FMC", ctx);
@@ -1236,15 +1348,107 @@ async function exportToPptx() {
   }
 }
 
+function openNoteEditor() {
+  const editable = [4, 5, 6, 8, 9, 10, 11];
+  const targetSlide = editable.includes(currentSlide) ? currentSlide : 4;
+  document.getElementById("neSlide").value = String(targetSlide);
+  renderNoteEditorFields();
+  document.getElementById("noteModal").classList.add("show");
+}
+function closeNoteEditor() {
+  document.getElementById("noteModal").classList.remove("show");
+}
+function renderNoteEditorFields() {
+  const sNum = Number(document.getElementById("neSlide").value);
+  const ctx = getPeriodCtx();
+  const n = ctx.curDeck.notes || {};
+  const box = document.getElementById("neFields");
+  if (sNum === 4) {
+    box.innerHTML = `
+      <div><label>Highlight KPI Performance (Slide 4)</label><textarea id="ne_f1" rows="3">${escHtmlSafe(n.kpiHighlight || "")}</textarea></div>
+      <div><label>Action Plan KPI Performance (Slide 4)</label><textarea id="ne_f2" rows="3">${escHtmlSafe(n.kpiAction || "")}</textarea></div>`;
+  } else if (sNum === 5) {
+    box.innerHTML = `
+      <div><label>Highlight Service Performance (Slide 5)</label><textarea id="ne_f1" rows="3">${escHtmlSafe(n.serviceHighlight || "")}</textarea></div>
+      <div><label>Action Plan Service Performance (Slide 5)</label><textarea id="ne_f2" rows="3">${escHtmlSafe(n.serviceAction || "")}</textarea></div>`;
+  } else if (sNum === 6) {
+    box.innerHTML = `
+      <div><label>TNPS Mobile — Respon Note Pelanggan (1 baris = 1 catatan)</label><textarea id="ne_f1" rows="4">${escHtmlSafe((ctx.curDeck.tnpsMobileNotes || []).join("\n"))}</textarea></div>
+      <div><label>TNPS Fix — Respon Note Pelanggan (1 baris = 1 catatan)</label><textarea id="ne_f2" rows="4">${escHtmlSafe((ctx.curDeck.tnpsFixNotes || []).join("\n"))}</textarea></div>
+      <div><label>Action Plan TNPS</label><input id="ne_f3" type="text" value="${escHtmlSafe(n.tnpsAction || "")}"></div>`;
+  } else if (sNum === 8) {
+    box.innerHTML = `
+      <div><label>Highlight Acquisition Mobile / Halo (Slide 8)</label><textarea id="ne_f1" rows="3">${escHtmlSafe(n.haloHighlight || "")}</textarea></div>
+      <div><label>Action Plan Halo (1 baris = 1 poin)</label><textarea id="ne_f2" rows="4">${escHtmlSafe((n.haloActions || []).join("\n"))}</textarea></div>`;
+  } else if (sNum === 9) {
+    box.innerHTML = `
+      <div><label>Highlight Acquisition FMC (Slide 9)</label><textarea id="ne_f1" rows="3">${escHtmlSafe(n.fmcHighlight || "")}</textarea></div>
+      <div><label>Action Plan FMC (Slide 9)</label><textarea id="ne_f2" rows="3">${escHtmlSafe(n.fmcAction || "")}</textarea></div>`;
+  } else if (sNum === 10) {
+    box.innerHTML = `
+      <div><label>Highlight Churn Prevention Mobile</label><input id="ne_f1" type="text" value="${escHtmlSafe(n.churnHighlightMob || "")}"></div>
+      <div><label>Highlight Churn Prevention FMC</label><input id="ne_f2" type="text" value="${escHtmlSafe(n.churnHighlightFix || "")}"></div>
+      <div><label>Action Plan Churn Prevention</label><textarea id="ne_f3" rows="2">${escHtmlSafe(n.churnAction || "")}</textarea></div>`;
+  } else if (sNum === 11) {
+    box.innerHTML = `
+      <div><label>Highlight Healthy Acquisition Mobile</label><input id="ne_f1" type="text" value="${escHtmlSafe(n.healthyHighlightMob || "")}"></div>
+      <div><label>Highlight Healthy Acquisition Fix</label><input id="ne_f2" type="text" value="${escHtmlSafe(n.healthyHighlightFix || "")}"></div>
+      <div><label>Action Plan Healthy Acquisition</label><textarea id="ne_f3" rows="2">${escHtmlSafe(n.healthyAction || "")}</textarea></div>`;
+  }
+}
+async function saveNoteEditor() {
+  const sNum = Number(document.getElementById("neSlide").value);
+  const ctx = getPeriodCtx();
+  const deck = JSON.parse(JSON.stringify(ctx.curDeck));
+  deck.notes = deck.notes || {};
+  const v1 = (document.getElementById("ne_f1") || {}).value || "";
+  const v2 = (document.getElementById("ne_f2") || {}).value || "";
+  const v3 = (document.getElementById("ne_f3") || {}).value || "";
+  if (sNum === 4) { deck.notes.kpiHighlight = v1.trim(); deck.notes.kpiAction = v2.trim(); }
+  else if (sNum === 5) { deck.notes.serviceHighlight = v1.trim(); deck.notes.serviceAction = v2.trim(); }
+  else if (sNum === 6) {
+    deck.tnpsMobileNotes = v1.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    deck.tnpsFixNotes    = v2.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    deck.notes.tnpsAction = v3.trim();
+  }
+  else if (sNum === 8) {
+    deck.notes.haloHighlight = v1.trim();
+    deck.notes.haloActions = v2.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  }
+  else if (sNum === 9) { deck.notes.fmcHighlight = v1.trim(); deck.notes.fmcAction = v2.trim(); }
+  else if (sNum === 10) { deck.notes.churnHighlightMob = v1.trim(); deck.notes.churnHighlightFix = v2.trim(); deck.notes.churnAction = v3.trim(); }
+  else if (sNum === 11) { deck.notes.healthyHighlightMob = v1.trim(); deck.notes.healthyHighlightFix = v2.trim(); deck.notes.healthyAction = v3.trim(); }
+
+  const btn = document.getElementById("btnSaveNoteModal");
+  btn.disabled = true;
+  btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Menyimpan...`;
+  try {
+    const res = await apiPost({ action: "simpanKpiDeck", tahun: ctx.tahun, bulan: ctx.bulan, deck: deck });
+    if (!res.success) throw new Error(res.error || "Gagal simpan catatan");
+    const idx = deckRecords.findIndex(r => r.periodeKey === ctx.key);
+    if (idx >= 0) deckRecords[idx].deck = deck;
+    else deckRecords.push({ periodeKey: ctx.key, tahun: ctx.tahun, bulan: ctx.bulan, deck: deck });
+    closeNoteEditor();
+    renderSlide();
+    showToast("Highlight & Action Plan Slide " + sNum + " tersimpan di Sheet!");
+  } catch (err) {
+    showToast("Gagal simpan: " + err.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<i class="fas fa-floppy-disk"></i> Simpan ke Sheet`;
+  }
+}
+
 async function bootAll() {
   initSelectors();
   fitStage();
   window.addEventListener("resize", fitStage);
   try {
-    const [resDeck, resInter, resBest] = await Promise.all([
+    const [resDeck, resInter, resBest, resRekap] = await Promise.all([
       apiGet({ action: "ambilKpiDeck" }).catch(() => ({ success: false })),
       apiGet({ action: "ambilInteraksi" }).catch(() => ({ success: false })),
-      apiGet({ action: "ambilSemua" }).catch(() => ({ success: false }))
+      apiGet({ action: "ambilSemua" }).catch(() => ({ success: false })),
+      apiGet({ action: "ambilRekapHarian" }).catch(() => ({ success: false }))
     ]);
     if (resDeck && resDeck.success) {
       deckRecords = resDeck.records || [];
@@ -1252,6 +1456,7 @@ async function bootAll() {
     }
     if (resInter && resInter.success) interaksiRecords = resInter.data || [];
     if (resBest && resBest.success) bestCsRecords = resBest.records || [];
+    if (resRekap && resRekap.success) rekapHarianData = resRekap;
 
     const allKeys = [
       ...deckRecords.map(r => ({ t: r.tahun, b: r.bulan, k: r.periodeKey })),
