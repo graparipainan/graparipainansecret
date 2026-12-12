@@ -54,8 +54,8 @@
   .ppt-shell { display:flex; width:1280px; height:720px; background:#fff; position:relative; }
   .ppt-rail { width:168px; background:linear-gradient(180deg,#f8fafc 0%, #e2e8f0 100%); border-right:3px solid #e50914; display:flex; flex-direction:column; padding:18px 10px 14px; flex-shrink:0; position:relative; }
   .ppt-rail-brand { text-align:center; padding-bottom:12px; margin-bottom:10px; border-bottom:2px solid #cbd5e1; }
-  .ppt-rail-logo { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:12px; background:#ffffff; margin-bottom:6px; padding:4px; }
-  .ppt-rail-logo svg { width:100%; height:100%; display:block; }
+  .ppt-rail-logo { display:inline-flex; align-items:center; justify-content:center; width:46px; height:46px; border-radius:11px; background:transparent; margin-bottom:6px; padding:0; overflow:hidden; }
+  .ppt-rail-logo svg, .ppt-rail-logo img { width:100%; height:100%; display:block; object-fit:contain; border-radius:11px; }
   .ppt-rail-menu-lbl { font-size:11px; font-weight:900; color:#0f172a; letter-spacing:.12em; }
   .ppt-rail-btn { width:100%; border:none; background:transparent; text-align:left; padding:10px 9px; border-radius:8px; margin-bottom:5px; font-family:'Inter',sans-serif; font-size:10.5px; font-weight:800; color:#334155; cursor:pointer; display:flex; align-items:center; justify-content:space-between; line-height:1.25; transition:.15s; border-left:3px solid transparent; }
   .ppt-rail-btn:hover { background:rgba(229,9,20,.08); color:#e50914; }
@@ -224,7 +224,7 @@
   .ppt-rail { background:linear-gradient(180deg,#090d16 0%,#131c2e 65%,#1e1018 100%) !important; border-right:2px solid rgba(229,9,20,.45); }
   .ppt-rail-brand { border-bottom-color:rgba(255,255,255,.12) !important; }
   .ppt-rail-menu-lbl { color:#94a3b8 !important; }
-  .ppt-rail-logo { background:linear-gradient(145deg,#ffffff 0%,#f8fafc 100%) !important; box-shadow:0 6px 18px rgba(255,0,37,.42), inset 0 0 0 1px rgba(255,255,255,.9); }
+  .ppt-rail-logo { background:transparent !important; box-shadow:0 6px 18px rgba(255,0,37,.42); }
   .ppt-rail-btn { border-radius:8px !important; transition:.15s; color:#cbd5e1 !important; }
   .ppt-rail-btn:hover { background:rgba(255,255,255,.09) !important; color:#ffffff !important; }
   .ppt-rail-btn.active { background:linear-gradient(90deg,#e50914,#b91c1c) !important; box-shadow:0 6px 16px rgba(229,9,20,.38); color:#fff !important; }
@@ -906,36 +906,28 @@ function get3MSeries(months, kpiKey, defTarget) {
 
 const TELKOMSEL_T_SVG = `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-label="Telkomsel">
   <defs>
-    <linearGradient id="tselRedMain" x1="8" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FF3B1F"/>
-      <stop offset="48%" stop-color="#FF0025"/>
-      <stop offset="100%" stop-color="#C4001D"/>
-    </linearGradient>
-    <linearGradient id="tselDeep" x1="32" y1="20" x2="44" y2="56" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#B0001A"/>
-      <stop offset="100%" stop-color="#780012"/>
-    </linearGradient>
-    <linearGradient id="tselHi" x1="12" y1="10" x2="52" y2="22" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FF5E2B"/>
-      <stop offset="100%" stop-color="#FF0025"/>
+    <linearGradient id="tselBgGrad" x1="0" y1="64" x2="64" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#CC001D"/>
+      <stop offset="52%" stop-color="#FF0025"/>
+      <stop offset="82%" stop-color="#FF3B1F"/>
+      <stop offset="100%" stop-color="#FF8C1A"/>
     </linearGradient>
   </defs>
-  <!-- Lower/Right sculpted portal stem facet -->
-  <path d="M26 23 H50 C52.2 23 53.6 21.4 53.8 19.2 L54.4 14.2 C54.6 12.1 53 10.5 50.9 10.5 H31 L26 23 Z" fill="url(#tselDeep)"/>
-  <path d="M25.5 34.5 L39.2 23.8 V50.2 C39.2 53.1 36.8 55.2 33.9 55.2 H29.5 C27.2 55.2 25.5 53.5 25.5 51.2 V34.5 Z" fill="url(#tselDeep)"/>
-  <!-- Primary Telkomsel T sweeping portal crossbar + stem -->
-  <path d="M10.2 18.8 C10.2 13.8 14.2 10.5 19.4 10.5 H50.8 C53.1 10.5 54.6 12.3 54.1 14.6 L52.9 19.6 C52.4 21.7 50.6 23.2 48.4 23.2 H39.2 V32.2 C39.2 34.3 38.2 36.2 36.5 37.4 L25.5 45.2 V23.2 H14.8 C12.1 23.2 10.2 21.3 10.2 18.8 Z" fill="url(#tselRedMain)"/>
-  <!-- Subtle luminous top-left batik curve highlight -->
-  <path d="M11.6 17.5 C12.1 13.8 15.2 11.6 19.4 11.6 H49.6 C44.2 13.2 35.8 15.6 24.4 17.4 C19.2 18.2 14.6 18.4 11.6 17.5 Z" fill="url(#tselHi)" opacity="0.55"/>
-  <!-- Crisp bottom stem extension -->
-  <path d="M25.5 41.8 L39.2 32.0 V49.8 C39.2 52.8 36.8 55.2 33.8 55.2 H29.6 C27.3 55.2 25.5 53.4 25.5 51.1 V41.8 Z" fill="url(#tselRedMain)" opacity="0.32"/>
+  <rect width="64" height="64" rx="13" fill="url(#tselBgGrad)"/>
+  <path d="M29.4 4.2 C30.4 7.8 27.6 10.6 24.0 14.8 L15.2 25.0 C10.4 30.8 10.0 39.2 14.8 45.2 C19.0 50.4 27.8 54.6 34.4 59.8 C34.8 60.1 35.2 59.7 35.0 59.2 C33.9 55.6 36.6 52.8 40.2 48.6 L48.8 38.6 C53.6 32.8 54.0 24.4 49.2 18.4 C45.0 13.2 36.2 9.0 29.8 3.9 C29.5 3.6 29.2 3.9 29.4 4.2 Z" fill="#FFFFFF"/>
+  <path d="M22.5 26.8 V24.5 C22.5 22.9 23.8 21.8 25.5 21.8 H29.5 C32.4 21.8 34.4 23.8 34.4 26.8 V42.4 C34.4 43.9 34.8 45.0 35.3 45.9 C34.3 46.3 33.4 46.5 32.5 46.5 C30.7 46.5 29.6 45.3 29.6 43.2 V26.8 H22.5 Z" fill="#FF0025"/>
+  <path d="M32.9 21.8 H41.5 V25.1 C41.5 26.1 40.8 26.8 39.8 26.8 H36.4 C35.7 26.8 35.2 26.3 35.0 25.6 C34.6 24.1 33.9 22.8 32.9 21.8 Z" fill="#FF0025"/>
 </svg>`;
 
 function railHtml(activeSec, ctx) {
+  const th = resolveSlideTheme(ctx);
   const footPeriod = ctx.isYearly ? `FULL YEAR ${ctx.tahun}` : `${ctx.months[ctx.months.length - 1].label} ${ctx.tahun}`;
+  const logoInner = (th.railLogo && /^data:image\//.test(th.railLogo))
+    ? `<img src="${th.railLogo}" alt="Logo">`
+    : TELKOMSEL_T_SVG;
   return `<aside class="ppt-rail">
-    <div class="ppt-rail-brand" onclick="goSlide(1)" style="cursor:pointer;" title="Telkomsel — GraPARI Painan">
-      <div class="ppt-rail-logo">${TELKOMSEL_T_SVG}</div>
+    <div class="ppt-rail-brand" onclick="goSlide(1)" style="cursor:pointer;" title="Telkomsel — GraPARI Painan (Klik untuk ke Cover)">
+      <div class="ppt-rail-logo">${logoInner}</div>
       <div class="ppt-rail-menu-lbl">MENU</div>
     </div>
     ${RAIL_ITEMS.map(it => `<button class="ppt-rail-btn ${it.sec === activeSec ? 'active' : ''}" onclick="goSlide(${it.slide})">
@@ -1009,6 +1001,7 @@ function resolveSlideTheme(ctx) {
   const n = (ctx && ctx.curDeck && ctx.curDeck.notes) || {};
   const ls = getStoredSlideTheme();
   return {
+    railLogo: (n.railLogo !== undefined && n.railLogo !== "") ? n.railLogo : (ls.railLogo || ""),
     coverBg: (n.coverBg !== undefined && n.coverBg !== "") ? n.coverBg : (ls.coverBg || ""),
     slideBg: (n.slideBg !== undefined && n.slideBg !== "") ? n.slideBg : (ls.slideBg || ""),
     slideBgPreset: n.slideBgPreset || ls.slideBgPreset || "crimson",
@@ -1984,48 +1977,37 @@ function getTelkomselLogoPptxPng() {
     const c = document.createElement("canvas");
     c.width = s; c.height = s;
     const ctx = c.getContext("2d");
-    // Rounded white tile background
-    const r = 46;
+    const r = 52;
     ctx.beginPath();
-    ctx.moveTo(r, 8);
-    ctx.lineTo(s - r, 8);
-    ctx.quadraticCurveTo(s - 8, 8, s - 8, r);
-    ctx.lineTo(s - 8, s - r);
-    ctx.quadraticCurveTo(s - 8, s - 8, s - r, s - 8);
-    ctx.lineTo(r, s - 8);
-    ctx.quadraticCurveTo(8, s - 8, 8, s - r);
-    ctx.lineTo(8, r);
-    ctx.quadraticCurveTo(8, 8, r, 8);
+    ctx.moveTo(r, 0);
+    ctx.lineTo(s - r, 0);
+    ctx.quadraticCurveTo(s, 0, s, r);
+    ctx.lineTo(s, s - r);
+    ctx.quadraticCurveTo(s, s, s - r, s);
+    ctx.lineTo(r, s);
+    ctx.quadraticCurveTo(0, s, 0, s - r);
+    ctx.lineTo(0, r);
+    ctx.quadraticCurveTo(0, 0, r, 0);
     ctx.closePath();
-    const bgGrad = ctx.createLinearGradient(0, 0, s, s);
-    bgGrad.addColorStop(0, "#FFFFFF");
-    bgGrad.addColorStop(1, "#F8FAFC");
+    const bgGrad = ctx.createLinearGradient(0, s, s, 0);
+    bgGrad.addColorStop(0, "#CC001D");
+    bgGrad.addColorStop(0.52, "#FF0025");
+    bgGrad.addColorStop(0.82, "#FF3B1F");
+    bgGrad.addColorStop(1, "#FF8C1A");
     ctx.fillStyle = bgGrad;
     ctx.fill();
 
     if (typeof Path2D !== "undefined") {
       ctx.save();
-      ctx.translate(20, 20);
-      ctx.scale((s - 40) / 64, (s - 40) / 64);
-
-      const gMain = ctx.createLinearGradient(8, 10, 54, 54);
-      gMain.addColorStop(0, "#FF3B1F");
-      gMain.addColorStop(0.48, "#FF0025");
-      gMain.addColorStop(1, "#C4001D");
-
-      const gDeep = ctx.createLinearGradient(32, 20, 44, 56);
-      gDeep.addColorStop(0, "#B0001A");
-      gDeep.addColorStop(1, "#780012");
-
-      ctx.fillStyle = gDeep;
-      ctx.fill(new Path2D("M26 23 H50 C52.2 23 53.6 21.4 53.8 19.2 L54.4 14.2 C54.6 12.1 53 10.5 50.9 10.5 H31 L26 23 Z"));
-      ctx.fill(new Path2D("M25.5 34.5 L39.2 23.8 V50.2 C39.2 53.1 36.8 55.2 33.9 55.2 H29.5 C27.2 55.2 25.5 53.5 25.5 51.2 V34.5 Z"));
-
-      ctx.fillStyle = gMain;
-      ctx.fill(new Path2D("M10.2 18.8 C10.2 13.8 14.2 10.5 19.4 10.5 H50.8 C53.1 10.5 54.6 12.3 54.1 14.6 L52.9 19.6 C52.4 21.7 50.6 23.2 48.4 23.2 H39.2 V32.2 C39.2 34.3 38.2 36.2 36.5 37.4 L25.5 45.2 V23.2 H14.8 C12.1 23.2 10.2 21.3 10.2 18.8 Z"));
+      ctx.scale(s / 64, s / 64);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill(new Path2D("M29.4 4.2 C30.4 7.8 27.6 10.6 24.0 14.8 L15.2 25.0 C10.4 30.8 10.0 39.2 14.8 45.2 C19.0 50.4 27.8 54.6 34.4 59.8 C34.8 60.1 35.2 59.7 35.0 59.2 C33.9 55.6 36.6 52.8 40.2 48.6 L48.8 38.6 C53.6 32.8 54.0 24.4 49.2 18.4 C45.0 13.2 36.2 9.0 29.8 3.9 C29.5 3.6 29.2 3.9 29.4 4.2 Z"));
+      ctx.fillStyle = "#FF0025";
+      ctx.fill(new Path2D("M22.5 26.8 V24.5 C22.5 22.9 23.8 21.8 25.5 21.8 H29.5 C32.4 21.8 34.4 23.8 34.4 26.8 V42.4 C34.4 43.9 34.8 45.0 35.3 45.9 C34.3 46.3 33.4 46.5 32.5 46.5 C30.7 46.5 29.6 45.3 29.6 43.2 V26.8 H22.5 Z"));
+      ctx.fill(new Path2D("M32.9 21.8 H41.5 V25.1 C41.5 26.1 40.8 26.8 39.8 26.8 H36.4 C35.7 26.8 35.2 26.3 35.0 25.6 C34.6 24.1 33.9 22.8 32.9 21.8 Z"));
       ctx.restore();
     } else {
-      ctx.fillStyle = "#FF0025";
+      ctx.fillStyle = "#FFFFFF";
       ctx.font = "900 156px Inter, Arial, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -2060,12 +2042,12 @@ function addPptxChrome(slide, activeSec, title, subTag, ctx, thPptx) {
   // Dark Executive Sidebar (matching web slideshow .ppt-rail)
   slide.addShape("rect", { x:0, y:0, w:1.70, h:7.5, fill:{ color:"0B1120" }, line:{ type:"none" } });
   slide.addShape("rect", { x:1.69, y:0, w:0.03, h:7.5, fill:{ color:"E50914" }, line:{ type:"none" } });
-  const tselLogoPng = getTelkomselLogoPptxPng();
-  if (tselLogoPng) {
-    slide.addImage({ data: tselLogoPng, x:0.57, y:0.20, w:0.56, h:0.56 });
+  const logoPng = (th.railLogo && /^data:image\//.test(th.railLogo)) ? th.railLogo : getTelkomselLogoPptxPng();
+  if (logoPng) {
+    slide.addImage({ data: logoPng, x:0.57, y:0.20, w:0.56, h:0.56 });
   } else {
-    slide.addShape("roundRect", { x:0.59, y:0.22, w:0.52, h:0.52, fill:{ color:"FFFFFF" }, line:{ type:"none" }, rectRadius:0.12 });
-    slide.addText("T", { x:0.59, y:0.22, w:0.52, h:0.52, align:"center", valign:"middle", bold:true, fontSize:20, color:"FF0025", fontFace:"Arial" });
+    slide.addShape("roundRect", { x:0.59, y:0.22, w:0.52, h:0.52, fill:{ color:"FF0025" }, line:{ type:"none" }, rectRadius:0.12 });
+    slide.addText("T", { x:0.59, y:0.22, w:0.52, h:0.52, align:"center", valign:"middle", bold:true, fontSize:20, color:"FFFFFF", fontFace:"Arial" });
   }
   slide.addText("MENU", { x:0.1, y:0.80, w:1.5, h:0.24, align:"center", bold:true, fontSize:9, color:"94A3B8", fontFace:"Arial" });
   slide.addShape("rect", { x:0.18, y:1.09, w:1.34, h:0.015, fill:{ color:"1E293B" }, line:{ type:"none" } });
@@ -2856,6 +2838,23 @@ function renderNoteEditorFields() {
       <div><label>Subjudul / Periode (kosongkan = otomatis)</label><input type="text" id="ne_f3" placeholder="${ctx.isYearly ? `FULL YEAR ${ctx.tahun} (JANUARI – DESEMBER)` : `PERIODE ${endM.label} ${ctx.tahun}`}" value="${escHtmlSafe(n.coverSubtitle || "")}" oninput="liveApplyNote()"></div>
       <hr style="border:none;border-top:1px solid #e2e8f0;margin:4px 0;">
       <div>
+        <label><i class="fas fa-shield-halved" style="color:#e50914"></i> Logo Sidebar Atas (Slide 1–14 &amp; PPTX)</label>
+        <input type="file" id="ne_logoFile" accept="image/*" style="display:none" onchange="handleBgUpload('logo', this)">
+        <div class="bg-up-row">
+          <button type="button" class="bg-up-btn" onclick="document.getElementById('ne_logoFile').click()"><i class="fas fa-upload"></i> Upload Logo (PNG/JPG)</button>
+          <button type="button" class="bg-clr-btn" onclick="clearBgImage('logo')" title="Kembalikan ke Logo Default Telkomsel"><i class="fas fa-trash"></i></button>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:6px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:9px;background:#0f172a;">
+          <div style="width:42px;height:42px;border-radius:10px;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
+            ${th.railLogo ? `<img src="${th.railLogo}" alt="Logo" style="width:100%;height:100%;object-fit:contain;border-radius:10px;">` : TELKOMSEL_T_SVG}
+          </div>
+          <div style="font-size:11px;color:#cbd5e1;line-height:1.35;">
+            <b style="color:#fff;">${th.railLogo ? "Logo Custom Terpasang" : "Logo Default Telkomsel"}</b><br>
+            <span>Otomatis tampil di seluruh 14 slide &amp; Export .PPTX</span>
+          </div>
+        </div>
+      </div>
+      <div>
         <label><i class="fas fa-image" style="color:#e50914"></i> Foto Background Cover (Foto GraPARI / Lainnya)</label>
         <input type="file" id="ne_covFile" accept="image/*" style="display:none" onchange="handleBgUpload('cover', this)">
         <div class="bg-up-row">
@@ -2963,15 +2962,59 @@ function liveApplyNote() {
   liveTimer = setTimeout(() => renderSlide(), 140);
 }
 
+function compressLogoImageFile(file, maxDim, maxChars) {
+  return new Promise((resolve, reject) => {
+    if (!file) return reject(new Error("File logo tidak ditemukan"));
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Gagal membaca file logo"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Format gambar logo tidak valid"));
+      img.onload = () => {
+        const limitChars = maxChars || 14000;
+        let dim = maxDim || 200;
+        const canvas = document.createElement("canvas");
+        const cctx = canvas.getContext("2d");
+        let out = "";
+        for (let attempt = 0; attempt < 6; attempt++) {
+          const scale = Math.min(1, dim / Math.max(img.width, img.height));
+          const w = Math.max(64, Math.round(img.width * scale));
+          const h = Math.max(64, Math.round(img.height * scale));
+          canvas.width = w;
+          canvas.height = h;
+          cctx.clearRect(0, 0, w, h);
+          cctx.drawImage(img, 0, 0, w, h);
+          // Coba PNG dulu agar transparansi logo tetap terjaga
+          out = canvas.toDataURL("image/png");
+          if (out.length <= limitChars) break;
+          // Jika PNG terlalu besar, coba JPEG kualitas tinggi
+          const jpg = canvas.toDataURL("image/jpeg", 0.85);
+          if (jpg.length <= limitChars) { out = jpg; break; }
+          dim = Math.round(dim * 0.78);
+        }
+        resolve(out);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 async function handleBgUpload(kind, inputEl) {
   const file = inputEl && inputEl.files && inputEl.files[0];
   if (!file) return;
   try {
-    showToast("Mengompres foto background agar ringan disimpan ke Sheet...");
-    const dataUrl = await compressBgImageFile(file, 960, 17500);
+    const isLogo = kind === "logo";
+    showToast(isLogo ? "Mengompres logo agar tajam & ringan disimpan ke Sheet..." : "Mengompres foto background agar ringan disimpan ke Sheet...");
+    const dataUrl = isLogo
+      ? await compressLogoImageFile(file, 200, 14000)
+      : await compressBgImageFile(file, 960, 17500);
     const ctx = getPeriodCtx();
     const rec = getOrCreateDeckEntry(ctx);
-    if (kind === "cover") {
+    if (isLogo) {
+      rec.deck.notes.railLogo = dataUrl;
+      saveStoredSlideTheme({ railLogo: dataUrl });
+    } else if (kind === "cover") {
       rec.deck.notes.coverBg = dataUrl;
       saveStoredSlideTheme({ coverBg: dataUrl });
     } else {
@@ -2980,16 +3023,19 @@ async function handleBgUpload(kind, inputEl) {
     }
     renderNoteEditorFields();
     renderSlide();
-    showToast("Foto background terpasang! Klik 'Simpan ke Sheet' agar permanen di semua perangkat.");
+    showToast(isLogo ? "Logo terpasang di semua slide! Klik 'Simpan ke Sheet' agar permanen di semua perangkat." : "Foto background terpasang! Klik 'Simpan ke Sheet' agar permanen di semua perangkat.");
   } catch (err) {
-    showToast("Gagal upload foto: " + err.message, "error");
+    showToast("Gagal upload gambar: " + err.message, "error");
   }
 }
 
 function clearBgImage(kind) {
   const ctx = getPeriodCtx();
   const rec = getOrCreateDeckEntry(ctx);
-  if (kind === "cover") {
+  if (kind === "logo") {
+    rec.deck.notes.railLogo = "";
+    saveStoredSlideTheme({ railLogo: "" });
+  } else if (kind === "cover") {
     rec.deck.notes.coverBg = "";
     saveStoredSlideTheme({ coverBg: "" });
   } else {
@@ -2998,7 +3044,7 @@ function clearBgImage(kind) {
   }
   renderNoteEditorFields();
   renderSlide();
-  showToast("Foto background dihapus (kembali ke tema default).");
+  showToast(kind === "logo" ? "Logo dikembalikan ke Logo Default Telkomsel." : "Foto background dihapus (kembali ke tema default).");
 }
 
 function onBgPresetChange() {
