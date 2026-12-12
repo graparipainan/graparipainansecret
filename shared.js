@@ -1155,6 +1155,21 @@ function findTeamMemberByName(teamList, nama) {
 
   const DAILY_GAS_COOKIE_NAME = "gp_portal_daily_v1";
 
+  function checkAndConsumeForceLogin() {
+    try {
+      const qs = new URLSearchParams(window.location.search || "");
+      if (qs.get("forceLogin") === "1" || qs.get("reauth") === "1") {
+        qs.delete("forceLogin");
+        qs.delete("reauth");
+        const nextUrl = window.location.pathname + (qs.toString() ? "?" + qs.toString() : "") + (window.location.hash || "");
+        try { window.history.replaceState(null, "", nextUrl); } catch (e) {}
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+  let forceFreshLogin = checkAndConsumeForceLogin();
+
   function getTodayWibKey() {
     const d = new Date(Date.now() + 7 * 60 * 60 * 1000);
     const m = String(d.getUTCMonth() + 1).padStart(2, "0");
