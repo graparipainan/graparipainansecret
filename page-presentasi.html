@@ -54,7 +54,8 @@
   .ppt-shell { display:flex; width:1280px; height:720px; background:#fff; position:relative; }
   .ppt-rail { width:168px; background:linear-gradient(180deg,#f8fafc 0%, #e2e8f0 100%); border-right:3px solid #e50914; display:flex; flex-direction:column; padding:18px 10px 14px; flex-shrink:0; position:relative; }
   .ppt-rail-brand { text-align:center; padding-bottom:12px; margin-bottom:10px; border-bottom:2px solid #cbd5e1; }
-  .ppt-rail-logo { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:10px; background:#e50914; color:#fff; font-size:18px; font-weight:900; margin-bottom:5px; }
+  .ppt-rail-logo { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:12px; background:#ffffff; margin-bottom:6px; padding:4px; }
+  .ppt-rail-logo svg { width:100%; height:100%; display:block; }
   .ppt-rail-menu-lbl { font-size:11px; font-weight:900; color:#0f172a; letter-spacing:.12em; }
   .ppt-rail-btn { width:100%; border:none; background:transparent; text-align:left; padding:10px 9px; border-radius:8px; margin-bottom:5px; font-family:'Inter',sans-serif; font-size:10.5px; font-weight:800; color:#334155; cursor:pointer; display:flex; align-items:center; justify-content:space-between; line-height:1.25; transition:.15s; border-left:3px solid transparent; }
   .ppt-rail-btn:hover { background:rgba(229,9,20,.08); color:#e50914; }
@@ -223,7 +224,7 @@
   .ppt-rail { background:linear-gradient(180deg,#090d16 0%,#131c2e 65%,#1e1018 100%) !important; border-right:2px solid rgba(229,9,20,.45); }
   .ppt-rail-brand { border-bottom-color:rgba(255,255,255,.12) !important; }
   .ppt-rail-menu-lbl { color:#94a3b8 !important; }
-  .ppt-rail-logo { background:linear-gradient(135deg,#e50914,#f97316) !important; box-shadow:0 6px 18px rgba(229,9,20,.45); }
+  .ppt-rail-logo { background:linear-gradient(145deg,#ffffff 0%,#f8fafc 100%) !important; box-shadow:0 6px 18px rgba(255,0,37,.42), inset 0 0 0 1px rgba(255,255,255,.9); }
   .ppt-rail-btn { border-radius:8px !important; transition:.15s; color:#cbd5e1 !important; }
   .ppt-rail-btn:hover { background:rgba(255,255,255,.09) !important; color:#ffffff !important; }
   .ppt-rail-btn.active { background:linear-gradient(90deg,#e50914,#b91c1c) !important; box-shadow:0 6px 16px rgba(229,9,20,.38); color:#fff !important; }
@@ -903,11 +904,38 @@ function get3MSeries(months, kpiKey, defTarget) {
   return { actuals, targets };
 }
 
+const TELKOMSEL_T_SVG = `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-label="Telkomsel">
+  <defs>
+    <linearGradient id="tselRedMain" x1="8" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF3B1F"/>
+      <stop offset="48%" stop-color="#FF0025"/>
+      <stop offset="100%" stop-color="#C4001D"/>
+    </linearGradient>
+    <linearGradient id="tselDeep" x1="32" y1="20" x2="44" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B0001A"/>
+      <stop offset="100%" stop-color="#780012"/>
+    </linearGradient>
+    <linearGradient id="tselHi" x1="12" y1="10" x2="52" y2="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF5E2B"/>
+      <stop offset="100%" stop-color="#FF0025"/>
+    </linearGradient>
+  </defs>
+  <!-- Lower/Right sculpted portal stem facet -->
+  <path d="M26 23 H50 C52.2 23 53.6 21.4 53.8 19.2 L54.4 14.2 C54.6 12.1 53 10.5 50.9 10.5 H31 L26 23 Z" fill="url(#tselDeep)"/>
+  <path d="M25.5 34.5 L39.2 23.8 V50.2 C39.2 53.1 36.8 55.2 33.9 55.2 H29.5 C27.2 55.2 25.5 53.5 25.5 51.2 V34.5 Z" fill="url(#tselDeep)"/>
+  <!-- Primary Telkomsel T sweeping portal crossbar + stem -->
+  <path d="M10.2 18.8 C10.2 13.8 14.2 10.5 19.4 10.5 H50.8 C53.1 10.5 54.6 12.3 54.1 14.6 L52.9 19.6 C52.4 21.7 50.6 23.2 48.4 23.2 H39.2 V32.2 C39.2 34.3 38.2 36.2 36.5 37.4 L25.5 45.2 V23.2 H14.8 C12.1 23.2 10.2 21.3 10.2 18.8 Z" fill="url(#tselRedMain)"/>
+  <!-- Subtle luminous top-left batik curve highlight -->
+  <path d="M11.6 17.5 C12.1 13.8 15.2 11.6 19.4 11.6 H49.6 C44.2 13.2 35.8 15.6 24.4 17.4 C19.2 18.2 14.6 18.4 11.6 17.5 Z" fill="url(#tselHi)" opacity="0.55"/>
+  <!-- Crisp bottom stem extension -->
+  <path d="M25.5 41.8 L39.2 32.0 V49.8 C39.2 52.8 36.8 55.2 33.8 55.2 H29.6 C27.3 55.2 25.5 53.4 25.5 51.1 V41.8 Z" fill="url(#tselRedMain)" opacity="0.32"/>
+</svg>`;
+
 function railHtml(activeSec, ctx) {
   const footPeriod = ctx.isYearly ? `FULL YEAR ${ctx.tahun}` : `${ctx.months[ctx.months.length - 1].label} ${ctx.tahun}`;
   return `<aside class="ppt-rail">
-    <div class="ppt-rail-brand" onclick="goSlide(1)" style="cursor:pointer;">
-      <div class="ppt-rail-logo">GP</div>
+    <div class="ppt-rail-brand" onclick="goSlide(1)" style="cursor:pointer;" title="Telkomsel — GraPARI Painan">
+      <div class="ppt-rail-logo">${TELKOMSEL_T_SVG}</div>
       <div class="ppt-rail-menu-lbl">MENU</div>
     </div>
     ${RAIL_ITEMS.map(it => `<button class="ppt-rail-btn ${it.sec === activeSec ? 'active' : ''}" onclick="goSlide(${it.slide})">
@@ -1948,6 +1976,68 @@ async function resolvePptxPhotoData(src) {
   }
 }
 
+let _tselLogoPngCache = null;
+function getTelkomselLogoPptxPng() {
+  if (_tselLogoPngCache) return _tselLogoPngCache;
+  try {
+    const s = 256;
+    const c = document.createElement("canvas");
+    c.width = s; c.height = s;
+    const ctx = c.getContext("2d");
+    // Rounded white tile background
+    const r = 46;
+    ctx.beginPath();
+    ctx.moveTo(r, 8);
+    ctx.lineTo(s - r, 8);
+    ctx.quadraticCurveTo(s - 8, 8, s - 8, r);
+    ctx.lineTo(s - 8, s - r);
+    ctx.quadraticCurveTo(s - 8, s - 8, s - r, s - 8);
+    ctx.lineTo(r, s - 8);
+    ctx.quadraticCurveTo(8, s - 8, 8, s - r);
+    ctx.lineTo(8, r);
+    ctx.quadraticCurveTo(8, 8, r, 8);
+    ctx.closePath();
+    const bgGrad = ctx.createLinearGradient(0, 0, s, s);
+    bgGrad.addColorStop(0, "#FFFFFF");
+    bgGrad.addColorStop(1, "#F8FAFC");
+    ctx.fillStyle = bgGrad;
+    ctx.fill();
+
+    if (typeof Path2D !== "undefined") {
+      ctx.save();
+      ctx.translate(20, 20);
+      ctx.scale((s - 40) / 64, (s - 40) / 64);
+
+      const gMain = ctx.createLinearGradient(8, 10, 54, 54);
+      gMain.addColorStop(0, "#FF3B1F");
+      gMain.addColorStop(0.48, "#FF0025");
+      gMain.addColorStop(1, "#C4001D");
+
+      const gDeep = ctx.createLinearGradient(32, 20, 44, 56);
+      gDeep.addColorStop(0, "#B0001A");
+      gDeep.addColorStop(1, "#780012");
+
+      ctx.fillStyle = gDeep;
+      ctx.fill(new Path2D("M26 23 H50 C52.2 23 53.6 21.4 53.8 19.2 L54.4 14.2 C54.6 12.1 53 10.5 50.9 10.5 H31 L26 23 Z"));
+      ctx.fill(new Path2D("M25.5 34.5 L39.2 23.8 V50.2 C39.2 53.1 36.8 55.2 33.9 55.2 H29.5 C27.2 55.2 25.5 53.5 25.5 51.2 V34.5 Z"));
+
+      ctx.fillStyle = gMain;
+      ctx.fill(new Path2D("M10.2 18.8 C10.2 13.8 14.2 10.5 19.4 10.5 H50.8 C53.1 10.5 54.6 12.3 54.1 14.6 L52.9 19.6 C52.4 21.7 50.6 23.2 48.4 23.2 H39.2 V32.2 C39.2 34.3 38.2 36.2 36.5 37.4 L25.5 45.2 V23.2 H14.8 C12.1 23.2 10.2 21.3 10.2 18.8 Z"));
+      ctx.restore();
+    } else {
+      ctx.fillStyle = "#FF0025";
+      ctx.font = "900 156px Inter, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("T", s / 2, s / 2 + 10);
+    }
+    _tselLogoPngCache = c.toDataURL("image/png");
+    return _tselLogoPngCache;
+  } catch (e) {
+    return null;
+  }
+}
+
 function addPptxChrome(slide, activeSec, title, subTag, ctx, thPptx) {
   const th = thPptx || resolveSlideTheme(ctx);
   const presetBg = {
@@ -1970,8 +2060,13 @@ function addPptxChrome(slide, activeSec, title, subTag, ctx, thPptx) {
   // Dark Executive Sidebar (matching web slideshow .ppt-rail)
   slide.addShape("rect", { x:0, y:0, w:1.70, h:7.5, fill:{ color:"0B1120" }, line:{ type:"none" } });
   slide.addShape("rect", { x:1.69, y:0, w:0.03, h:7.5, fill:{ color:"E50914" }, line:{ type:"none" } });
-  slide.addShape("roundRect", { x:0.59, y:0.22, w:0.52, h:0.52, fill:{ color:"E50914" }, line:{ type:"none" }, rectRadius:0.12 });
-  slide.addText("GP", { x:0.59, y:0.22, w:0.52, h:0.52, align:"center", valign:"middle", bold:true, fontSize:14, color:"FFFFFF", fontFace:"Arial" });
+  const tselLogoPng = getTelkomselLogoPptxPng();
+  if (tselLogoPng) {
+    slide.addImage({ data: tselLogoPng, x:0.57, y:0.20, w:0.56, h:0.56 });
+  } else {
+    slide.addShape("roundRect", { x:0.59, y:0.22, w:0.52, h:0.52, fill:{ color:"FFFFFF" }, line:{ type:"none" }, rectRadius:0.12 });
+    slide.addText("T", { x:0.59, y:0.22, w:0.52, h:0.52, align:"center", valign:"middle", bold:true, fontSize:20, color:"FF0025", fontFace:"Arial" });
+  }
   slide.addText("MENU", { x:0.1, y:0.80, w:1.5, h:0.24, align:"center", bold:true, fontSize:9, color:"94A3B8", fontFace:"Arial" });
   slide.addShape("rect", { x:0.18, y:1.09, w:1.34, h:0.015, fill:{ color:"1E293B" }, line:{ type:"none" } });
 
