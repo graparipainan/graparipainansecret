@@ -21,6 +21,10 @@
   .dbtn.pptx { background:linear-gradient(135deg,#ea580c,#dc2626); border-color:transparent; color:#fff; box-shadow:0 4px 12px rgba(220,38,38,.35); }
   .dbtn.pptx:hover { filter:brightness(1.08); }
   .dbtn:disabled { opacity:.5; cursor:not-allowed; }
+  .mode-seg { display:inline-flex; align-items:center; background:#0f172a; border:1px solid #334155; border-radius:9px; padding:2.5px; gap:2px; }
+  .mseg-btn { border:none; background:transparent; color:#94a3b8; padding:4.5px 10px; border-radius:6.5px; font-size:11.5px; font-weight:800; font-family:'Inter',sans-serif; cursor:pointer; transition:.15s; white-space:nowrap; display:inline-flex; align-items:center; gap:5px; }
+  .mseg-btn:hover { color:#f8fafc; }
+  .mseg-btn.active { background:linear-gradient(135deg,#e50914,#dc2626); color:#fff; box-shadow:0 2px 8px rgba(229,9,20,.38); }
   .slide-counter { font-size:12.5px; font-weight:800; color:#f8fafc; min-width:58px; text-align:center; background:#1e293b; padding:5px 9px; border-radius:7px; border:1px solid #334155; }
   .stage-wrap { position:relative; width:100%; height:calc(100vh - 54px); overflow:hidden; background:radial-gradient(circle at 50% 35%, #1e293b 0%, #090e1a 100%); }
   body.fs-mode .dock { position:fixed; top:0; left:0; right:0; transform:translateY(-100%); }
@@ -316,6 +320,7 @@
   .s6-nbox.fix li:not(.is-detr):not(.is-pass) { border-left-color:#64748b; }
   .s6-act { margin-top:auto; padding-top:6px; border-top:1px dashed #cbd5e1; display:flex; align-items:flex-start; gap:7px; font-size:10px; font-weight:800; color:#0f172a; line-height:1.38; white-space:normal; word-break:break-word; flex-shrink:0; }
   .s6-act .co-lbl { flex-shrink:0; margin-top:1px; margin-right:0; }
+
   /* SLIDE 12 EXECUTIVE STEPPED PODIUM & LEADERBOARD */
   .s12-stage { position:relative; border-radius:16px; padding:14px 28px 0; margin-bottom:10px; flex-shrink:0; background:radial-gradient(ellipse 56% 78% at 50% 18%, rgba(250,204,21,.22), transparent 70%), linear-gradient(180deg, #0b1120 0%, #111827 78%, #090d16 100%); border:1px solid #1e293b; box-shadow:0 12px 30px rgba(15,23,42,.22); overflow:hidden; }
   .s12-stage::after { content:""; position:absolute; left:0; right:0; bottom:0; height:4px; background:linear-gradient(90deg, #64748b 0%, #facc15 50%, #ea580c 100%); }
@@ -364,13 +369,17 @@
   .s12-medal.m2 { background:linear-gradient(135deg,#cbd5e1,#94a3b8); color:#0f172a; }
   .s12-medal.m3 { background:linear-gradient(135deg,#fdba74,#ea580c); color:#fff; }
 </style>
-<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
+</head>
 <body>
 <div class="fs-hover-zone" onmouseenter="peekDock(true)"></div>
 <div class="laser-dot" id="laserDot"></div>
 
 <header class="dock" id="dock" onmouseleave="peekDock(false)">
   <div class="dock-grp">
+    <div class="mode-seg" role="group" aria-label="Mode Periode Presentasi">
+      <button type="button" class="mseg-btn active" id="btnModeMonth" onclick="setPresentationMode('monthly')" title="Presentasi Bulanan (Tren 3 Bulan)">Bulanan</button>
+      <button type="button" class="mseg-btn" id="btnModeYear" onclick="setPresentationMode('yearly')" title="Presentasi Rekap 1 Tahun Penuh (Jan–Des)"><i class="fas fa-calendar-check"></i> 1 Tahun (12 Bln)</button>
+    </div>
     <select id="selTahun" onchange="onPeriodChange()"></select>
     <select id="selBulan" onchange="onPeriodChange()"></select>
     <button class="dbtn" onclick="prevSlide()" title="Slide Sebelumnya (←)"><i class="fas fa-chevron-left"></i></button>
@@ -452,7 +461,7 @@
   </div>
 </div>
 
-<script src="shared.js?v=12"></script>
+<script src="shared.js?v=15"></script>
 <script>
 window.__GP_SLIDE_STAGE_MODE = true;
 const SLIDES_META = [
@@ -489,10 +498,24 @@ let rekapHarianData = { months: [], latest: null };
 let tnpsLiveData = { mobile: [], fix: [] };
 let teamProfile = JSON.parse(JSON.stringify(DEFAULT_TEAM_PROFILE));
 let currentSlide = 1;
+let presentationMode = "monthly"; // "monthly" | "yearly"
 let slideCharts = [];
 let autoTimer = null;
 let autoBarTimer = null;
 let laserOn = false;
+
+function setPresentationMode(mode) {
+  presentationMode = (mode === "yearly") ? "yearly" : "monthly";
+  const bM = document.getElementById("btnModeMonth");
+  const bY = document.getElementById("btnModeYear");
+  const mSel = document.getElementById("selBulan");
+  if (bM) bM.classList.toggle("active", presentationMode === "monthly");
+  if (bY) bY.classList.toggle("active", presentationMode === "yearly");
+  if (mSel) mSel.style.display = presentationMode === "yearly" ? "none" : "";
+  renderSlide();
+  const dr = document.getElementById("noteDrawer");
+  if (dr && dr.classList.contains("open")) renderNoteEditorFields();
+}
 
 function destroySlideCharts() {
   slideCharts.forEach(c => { try { c.destroy(); } catch (e) {} });
@@ -535,8 +558,314 @@ function initSelectors() {
   }
 }
 
+function normKipItemLabel(raw) {
+  return String(raw || "").trim().replace(/\s*-\s*/g, " - ").replace(/\s+/g, " ");
+}
+
+function buildAnnualDefaultNotes(tahun, aggDeck, filledMonthsCount) {
+  const kpi = (aggDeck && aggDeck.kpi) || {};
+  const fmtP = v => (v === "" || v == null || isNaN(Number(v))) ? "-" : (fmtNumClean(v, 2) + "%");
+  const scored = KPI_DECK_ITEMS.map(item => {
+    const v = kpi[item.key] || {};
+    return { label: item.shortLabel || item.label, actual: v.actual, target: v.target !== "" && v.target != null ? Number(v.target) : item.defaultTarget };
+  }).filter(x => x.actual !== "" && x.actual != null && !isNaN(Number(x.actual)));
+  const okCnt = scored.filter(x => Number(x.actual) >= x.target).length;
+  const miss = scored.filter(x => Number(x.actual) < x.target).sort((a, b) => (Number(a.actual) - a.target) - (Number(b.actual) - b.target));
+
+  const kpiHighlight = scored.length
+    ? `REKAP FULL YEAR ${tahun} (${filledMonthsCount}/12 BULAN): ${okCnt} DARI ${scored.length} PARAMETER KPI MENCAPAI RATA-RATA DI ATAS TARGET.`
+    : `REKAP FULL YEAR ${tahun}: BELUM ADA DATA KPI BULANAN TERSIMPAN.`;
+  const kpiAction = miss.length
+    ? `FOKUS PERBAIKAN TAHUNAN PADA ${miss.slice(0, 3).map(x => x.label.toUpperCase()).join(", ")} AGAR KONSISTEN MENCAPAI TARGET SETIAP BULAN.`
+    : `PERTAHANKAN KONSISTENSI PENCAPAIAN SELURUH PARAMETER KPI DI SEPANJANG TAHUN ${tahun}.`;
+
+  const w = kpi.inWaitingTime || {}, f = kpi.fcrMobile || {}, s = kpi.inSlaMobile || {};
+  const serviceHighlight = `RATA-RATA ${tahun}: IN WAITING TIME ${fmtP(w.actual)} (TGT ${fmtP(w.target)}), FCR MOBILE ${fmtP(f.actual)} (TGT ${fmtP(f.target)}), IN SLA MOBILE ${fmtP(s.actual)} (TGT ${fmtP(s.target)}).`;
+  const serviceAction = `MENJAGA KONSISTENSI KECEPATAN LAYANAN, RESOLUSI FCR, DAN PENYELESAIAN TIKET SLA DI SELURUH BULAN TAHUN ${tahun}.`;
+
+  const hm = kpi.acqMobile || {}, hf = kpi.acqFmc || {};
+  const haloTot = ((aggDeck.salesHalo && aggDeck.salesHalo.perCs) || []).reduce((a, c) => a + Number(c.actual || 0), 0);
+  const haloTgt = ((aggDeck.salesHalo && aggDeck.salesHalo.perCs) || []).reduce((a, c) => a + Number(c.target || 0), 0);
+  const haloHighlight = `AKUMULASI ACQUISITION MOBILE (HALO) ${tahun}: RATA-RATA ACH ${fmtP(hm.actual)} (TARGET ${fmtP(hm.target)})${haloTot > 0 ? ` • TOTAL ${haloTot.toLocaleString("id-ID")} / ${haloTgt.toLocaleString("id-ID")} UNIT` : ""}.`;
+  const haloActions = [
+    "MEMPERTAHANKAN KONSISTENSI CROSS-SELLING HALO DI SETIAP WALK-IN DAN PROFILING PELANGGAN POTENSIAL",
+    "OPTIMALISASI PRODUKTIVITAS PENJUALAN PER CSR SEPANJANG TAHUN UNTUK MENJAGA TREN PENCAPAIAN"
+  ];
+
+  const ihTot = ((aggDeck.salesFmc && aggDeck.salesFmc.indihomePerCs) || []).reduce((a, c) => a + Number(c.actual || 0), 0);
+  const orbTot = ((aggDeck.salesFmc && aggDeck.salesFmc.orbitPerCs) || []).reduce((a, c) => a + Number(c.actual || 0), 0);
+  const fmcHighlight = `AKUMULASI ACQUISITION FMC ${tahun}: RATA-RATA ACH ${fmtP(hf.actual)} (TARGET ${fmtP(hf.target)})${(ihTot + orbTot) > 0 ? ` • INDIHOME ${ihTot.toLocaleString("id-ID")} + ORBIT ${orbTot.toLocaleString("id-ID")} UNIT` : ""}.`;
+  const fmcAction = "KONSISTEN MENGGALI KEBUTUHAN HOME BROADBAND (INDIHOME & ORBIT) PADA SETIAP INTERAKSI WALK-IN SEPANJANG TAHUN.";
+
+  const cm = kpi.churnPrevMobile || {}, cf = kpi.churnPrevFix || {};
+  const churnHighlightMob = `RATA-RATA CHURN PREVENTION MOBILE ${tahun}: ${fmtP(cm.actual)} (TARGET ${fmtP(cm.target)}).`;
+  const churnHighlightFix = `RATA-RATA CHURN PREVENTION FMC ${tahun}: ${fmtP(cf.actual)} (TARGET ${fmtP(cf.target)}).`;
+  const churnAction = "MEMAKSIMALKAN PROGRAM RETENSI & PENAWARAN PAKET PENGGANTI UNTUK MENAHAN CHURN SEPANJANG TAHUN.";
+
+  const hlm = kpi.healthyAcqMobile || {}, hlf = kpi.healthyAcqFix || {};
+  const healthyHighlightMob = `RATA-RATA HEALTHY ACQUISITION MOBILE (M4) ${tahun}: ${fmtP(hlm.actual)} (TARGET ${fmtP(hlm.target)}).`;
+  const healthyHighlightFix = `RATA-RATA HEALTHY ACQUISITION FIX (M4) ${tahun}: ${fmtP(hlf.actual)} (TARGET ${fmtP(hlf.target)}).`;
+  const healthyAction = "PROACTIVE REMINDER PEMBAYARAN & EDUKASI BILLING PELANGGAN BARU PSB SELAMA M1–M4 SEPANJANG TAHUN.";
+
+  const tnpsAction = "KONSISTEN EDUKASI PELANGGAN UNTUK PENGISIAN SURVEY TNPS SERTA FOLLOW-UP CEPAT SETIAP DETRACTOR.";
+
+  return {
+    coverBadge: "TELKOMSEL • GRAPARI PAINAN",
+    coverTitle: "ANNUAL REVIEW\nPERFORMANCE\nGRAPARI PAINAN",
+    coverSubtitle: `FULL YEAR ${tahun} (JANUARI – DESEMBER)`,
+    closingBadge: "GRAPARI PAINAN • TELKOMSEL",
+    closingTitle: "TERIMO KASIH",
+    closingSubtitle: `Annual Review Performance Tahun ${tahun} (Januari – Desember)`,
+    closingQuote: "Bersama Memberikan Layanan Terbaik untuk Pelanggan Telkomsel",
+    kpiHighlight, kpiAction,
+    serviceHighlight, serviceAction,
+    tnpsMobileNotes: [], tnpsFixNotes: [], tnpsAction,
+    haloHighlight, haloActions,
+    fmcHighlight, fmcAction,
+    churnHighlightMob, churnHighlightFix, churnAction,
+    healthyHighlightMob, healthyHighlightFix, healthyAction
+  };
+}
+
+function buildAnnualContext(tahun) {
+  const months = getFullYearMonths(tahun);
+  const key = `${tahun}-99`;
+  const yearDecks = months.map(m => ({ m, deck: getDeckFor(m.periodeKey) })).filter(x => x.deck);
+  const aggDeck = makeDefaultDeckMonth();
+
+  // 1. Aggregate KPI actuals (rata-rata bulan yang terisi) & target terbaru
+  const filledMonthSet = new Set();
+  KPI_DECK_ITEMS.forEach(item => {
+    const vals = [];
+    let latestTarget = item.defaultTarget;
+    months.forEach(m => {
+      const dd = getDeckFor(m.periodeKey);
+      const cell = dd && dd.kpi && dd.kpi[item.key];
+      if (!cell) return;
+      if (cell.target !== "" && cell.target != null && !isNaN(Number(cell.target))) latestTarget = Number(cell.target);
+      if (cell.actual !== "" && cell.actual != null && !isNaN(Number(cell.actual))) {
+        vals.push(Number(cell.actual));
+        filledMonthSet.add(m.bulan);
+      }
+    });
+    aggDeck.kpi[item.key] = {
+      actual: vals.length ? Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2)) : "",
+      target: latestTarget
+    };
+  });
+
+  // Custom KPIs across the year
+  const customMap = {};
+  yearDecks.forEach(({ deck }) => {
+    (deck.customKpis || []).forEach(ck => {
+      if (!ck || !ck.label) return;
+      const k = String(ck.label).trim().toUpperCase();
+      if (!customMap[k]) customMap[k] = { label: ck.label.trim(), vals: [], target: 80 };
+      if (ck.target !== "" && ck.target != null && !isNaN(Number(ck.target))) customMap[k].target = Number(ck.target);
+      if (ck.actual !== "" && ck.actual != null && !isNaN(Number(ck.actual))) customMap[k].vals.push(Number(ck.actual));
+    });
+  });
+  aggDeck.customKpis = Object.values(customMap).map(c => ({
+    label: c.label,
+    actual: c.vals.length ? Number((c.vals.reduce((a, b) => a + b, 0) / c.vals.length).toFixed(2)) : "",
+    target: c.target
+  }));
+
+  // 2. Aggregate Visit & Productivity per CSR across 12 months
+  let totalVisitYear = 0;
+  const prodCsMap = {};
+  const avgTargets = [];
+  let sumHkGrapari = 0;
+
+  months.forEach(m => {
+    const dd = getDeckFor(m.periodeKey);
+    const hkM = hkRecords.find(h => h.periodeKey === m.periodeKey);
+    const rhM = (rekapHarianData.months || []).find(r => r.periodeKey === m.periodeKey);
+    let mVisit = 0;
+    if (dd && dd.visitTotal !== "" && dd.visitTotal != null && Number(dd.visitTotal) > 0) mVisit = Number(dd.visitTotal);
+    else if (hkM && Number(hkM.visitGrapari) > 0) mVisit = Number(hkM.visitGrapari);
+    else if (rhM && Number(rhM.visit) > 0) mVisit = Number(rhM.visit);
+    totalVisitYear += mVisit;
+    if (mVisit > 0) filledMonthSet.add(m.bulan);
+
+    const bestM = bestCsRecords.filter(r => r.periodeKey === m.periodeKey);
+    let mRows = (dd && dd.prodRows && dd.prodRows.length) ? dd.prodRows : [];
+    const hasServ = mRows.some(r => Number(r.serving || 0) > 0);
+    if (!hasServ && bestM.length) {
+      mRows = bestM.map(r => ({
+        nama: r.namaCs,
+        hk: Number((r.input && r.input.hkCs) || (hkM && hkM.hkGrapari) || 25),
+        serving: Number((r.input && r.input.custServed) || 0)
+      }));
+    }
+    const monthHasProd = mRows.some(r => Number(r.serving || 0) > 0);
+    if (monthHasProd) {
+      filledMonthSet.add(m.bulan);
+      const rawAvg = Number((dd && dd.prodAvgTarget) || 0);
+      const mAvg = (hkM && Number(hkM.targetProd) > 0 && (!rawAvg || Math.abs(rawAvg - 14.93) < 0.001)) ? Number(hkM.targetProd) : (rawAvg || 14.93);
+      avgTargets.push(mAvg);
+      const rawHk = Number((dd && dd.prodTotalHk) || 0);
+      const mHk = (hkM && Number(hkM.hkGrapari) > 0 && (!rawHk || rawHk === 25)) ? Number(hkM.hkGrapari) : (rawHk || 25);
+      sumHkGrapari += mHk;
+      mRows.forEach(r => {
+        const nm = String(r.nama || "").trim().toUpperCase();
+        if (!nm) return;
+        if (!prodCsMap[nm]) prodCsMap[nm] = { nama: nm, hk: 0, serving: 0 };
+        prodCsMap[nm].hk += Number(r.hk || 0);
+        prodCsMap[nm].serving += Number(r.serving || 0);
+      });
+    }
+  });
+  aggDeck.visitTotal = totalVisitYear;
+  aggDeck.prodAvgTarget = avgTargets.length ? Number((avgTargets.reduce((a, b) => a + b, 0) / avgTargets.length).toFixed(2)) : 14.93;
+  aggDeck.prodTotalHk = sumHkGrapari || 25;
+  const aggProdRows = Object.values(prodCsMap).sort((a, b) => b.serving - a.serving);
+  aggDeck.prodRows = aggProdRows.length ? aggProdRows : makeDefaultDeckMonth().prodRows;
+
+  // 3. Aggregate Sales Per CSR (Halo, IndiHome, Orbit)
+  const sumCsSeries = (getter) => {
+    const map = {};
+    let activeMonths = 0;
+    months.forEach(m => {
+      const dd = getDeckFor(m.periodeKey);
+      if (!dd) return;
+      const arr = getter(dd) || [];
+      const hasAny = arr.some(c => c && c.actual !== "" && c.actual != null && !isNaN(Number(c.actual)) && Number(c.actual) > 0);
+      if (!hasAny) return;
+      activeMonths++;
+      arr.forEach(c => {
+        const nm = String((c && c.nama) || "").trim().toUpperCase();
+        if (!nm) return;
+        if (!map[nm]) map[nm] = { nama: nm, target: 0, actual: 0 };
+        map[nm].target += Number(c.target || 0);
+        map[nm].actual += Number(c.actual || 0);
+      });
+    });
+    return { rows: Object.values(map), activeMonths };
+  };
+  const haloAgg = sumCsSeries(dd => dd.salesHalo && dd.salesHalo.perCs);
+  const ihAgg   = sumCsSeries(dd => dd.salesFmc && dd.salesFmc.indihomePerCs);
+  const orbAgg  = sumCsSeries(dd => dd.salesFmc && dd.salesFmc.orbitPerCs);
+  if (haloAgg.rows.length) aggDeck.salesHalo.perCs = haloAgg.rows;
+  if (ihAgg.rows.length) aggDeck.salesFmc.indihomePerCs = ihAgg.rows;
+  if (orbAgg.rows.length) aggDeck.salesFmc.orbitPerCs = orbAgg.rows;
+
+  const haloUnitTgtSum = yearDecks.reduce((a, x) => a + Number((x.deck.salesHalo && x.deck.salesHalo.unitTarget) || 0), 0);
+  const fmcUnitTgtSum  = yearDecks.reduce((a, x) => a + Number((x.deck.salesFmc && x.deck.salesFmc.unitTarget) || 0), 0);
+  aggDeck.salesHalo.unitTarget = haloUnitTgtSum || (90 * Math.max(1, filledMonthSet.size));
+  aggDeck.salesFmc.unitTarget  = fmcUnitTgtSum  || (39 * Math.max(1, filledMonthSet.size));
+
+  // 4. Aggregate KIP Interaction Performance across all months of `tahun`
+  const yearInterList = interaksiRecords.filter(r => Number(r.tahun) === tahun && Number(r.bulan) >= 1 && Number(r.bulan) <= 12);
+  let curInteraksi = null;
+  if (yearInterList.length) {
+    const mergeCat = (catKey) => {
+      const m = {};
+      yearInterList.forEach(rec => {
+        const rows = (rec.summary && rec.summary[catKey]) || [];
+        rows.forEach(row => {
+          const cleanLbl = normKipItemLabel(row.name || row.label);
+          if (!cleanLbl) return;
+          const k = cleanLbl.toLowerCase();
+          if (!m[k]) m[k] = { name: cleanLbl, count: 0 };
+          m[k].count += Number(row.count || 0);
+        });
+      });
+      return Object.values(m).sort((a, b) => b.count - a.count);
+    };
+    curInteraksi = {
+      tahun, bulan: 0, periodeKey: key,
+      monthsCount: yearInterList.length,
+      totalPermintaan: yearInterList.reduce((a, r) => a + Number(r.totalPermintaan || 0), 0),
+      totalKomplain:   yearInterList.reduce((a, r) => a + Number(r.totalKomplain   || 0), 0),
+      totalInformasi:  yearInterList.reduce((a, r) => a + Number(r.totalInformasi  || 0), 0),
+      summary: {
+        permintaan: mergeCat("permintaan"),
+        komplain:   mergeCat("komplain"),
+        informasi:  mergeCat("informasi")
+      }
+    };
+    yearInterList.forEach(r => filledMonthSet.add(Number(r.bulan)));
+  }
+
+  // 5. Aggregate Best CS Leaderboard across all months of `tahun`
+  const yearBestRaw = bestCsRecords.filter(r => Number(r.tahun) === tahun && Number(r.bulan) >= 1 && Number(r.bulan) <= 12);
+  const bestMap = {};
+  yearBestRaw.forEach(r => {
+    filledMonthSet.add(Number(r.bulan));
+    const nm = String(r.namaCs || "").trim().toUpperCase();
+    if (!nm) return;
+    if (!bestMap[nm]) bestMap[nm] = { namaCs: nm, compliance: 0, service: 0, sales: 0, healthy: 0, total: 0, monthsCount: 0, winsCount: 0 };
+    bestMap[nm].compliance += Number(r.compliance || 0);
+    bestMap[nm].service    += Number(r.service || 0);
+    bestMap[nm].sales      += Number(r.sales || 0);
+    bestMap[nm].healthy    += Number(r.healthy || 0);
+    bestMap[nm].total      += Number(r.total || 0);
+    bestMap[nm].monthsCount += 1;
+    if (Number(r.ranking) === 1) bestMap[nm].winsCount += 1;
+  });
+  const curBestCs = Object.values(bestMap).map(c => ({
+    namaCs: c.namaCs,
+    compliance: c.monthsCount ? c.compliance / c.monthsCount : 0,
+    service:    c.monthsCount ? c.service / c.monthsCount : 0,
+    sales:      c.monthsCount ? c.sales / c.monthsCount : 0,
+    healthy:    c.monthsCount ? c.healthy / c.monthsCount : 0,
+    total:      c.monthsCount ? c.total / c.monthsCount : 0,
+    monthsCount: c.monthsCount,
+    winsCount:   c.winsCount
+  })).sort((a, b) => b.total - a.total).map((c, idx) => Object.assign(c, { ranking: idx + 1 }));
+
+  // 6. Aggregate Rekap Harian (YTD Full Year)
+  const yearRekap = (rekapHarianData.months || []).filter(m => Number(m.tahun) === tahun);
+  let rekapMtd = null;
+  if (yearRekap.length) {
+    rekapMtd = {
+      isYearly: true,
+      tahun,
+      monthsCount: yearRekap.length,
+      activeDays: yearRekap.reduce((a, m) => a + Number(m.activeDays || 0), 0),
+      halo:       yearRekap.reduce((a, m) => a + Number(m.halo || 0), 0),
+      indihome:   yearRekap.reduce((a, m) => a + Number(m.indihome || 0), 0),
+      orbit:      yearRekap.reduce((a, m) => a + Number(m.orbit || 0), 0),
+      fmc:        yearRekap.reduce((a, m) => a + Number(m.fmc || 0), 0),
+      visit:      yearRekap.reduce((a, m) => a + Number(m.visit || 0), 0),
+      revenueHalo:yearRekap.reduce((a, m) => a + Number(m.revenueHalo || 0), 0),
+      lastDate:   yearRekap[yearRekap.length - 1].lastDate || ""
+    };
+  }
+
+  // 7. Merge saved annual notes (periodeKey === "${tahun}-99") over smart annual defaults
+  const filledMonthsCount = filledMonthSet.size;
+  const savedAnnualRec = deckRecords.find(r => r.periodeKey === key);
+  const savedAnnualNotes = (savedAnnualRec && savedAnnualRec.deck && savedAnnualRec.deck.notes) || {};
+  const autoNotes = buildAnnualDefaultNotes(tahun, aggDeck, filledMonthsCount);
+  aggDeck.notes = Object.assign({}, autoNotes);
+  Object.keys(savedAnnualNotes).forEach(nk => {
+    const val = savedAnnualNotes[nk];
+    if (Array.isArray(val) ? val.length > 0 : (val !== "" && val !== undefined && val !== null)) {
+      aggDeck.notes[nk] = val;
+    }
+  });
+
+  return {
+    isYearly: true,
+    tahun,
+    bulan: 99,
+    months,
+    labels: months.map(m => m.shortLabel),
+    key,
+    filledMonthsCount,
+    curDeck: aggDeck,
+    curInteraksi,
+    interaksiFallback: false,
+    curBestCs,
+    rekapMtd
+  };
+}
+
 function getPeriodCtx() {
   const tahun = Number(document.getElementById("selTahun").value);
+  if (presentationMode === "yearly") return buildAnnualContext(tahun);
   const bulan = Number(document.getElementById("selBulan").value);
   const months = getLast3Months(tahun, bulan);
   const key = months[2].periodeKey;
@@ -553,7 +882,7 @@ function getPeriodCtx() {
   const curBestCs = bestCsRecords
     .filter(r => r.periodeKey === key)
     .sort((a, b) => (a.ranking || 99) - (b.ranking || 99));
-  return { tahun, bulan, months, labels: months.map(m => m.label), key, curDeck, curInteraksi, interaksiFallback, curBestCs, rekapMtd };
+  return { isYearly: false, tahun, bulan, months, labels: months.map(m => m.label), key, filledMonthsCount: 1, curDeck, curInteraksi, interaksiFallback, curBestCs, rekapMtd };
 }
 function getDeckFor(key) {
   const f = deckRecords.find(r => r.periodeKey === key);
@@ -575,6 +904,7 @@ function get3MSeries(months, kpiKey, defTarget) {
 }
 
 function railHtml(activeSec, ctx) {
+  const footPeriod = ctx.isYearly ? `FULL YEAR ${ctx.tahun}` : `${ctx.months[ctx.months.length - 1].label} ${ctx.tahun}`;
   return `<aside class="ppt-rail">
     <div class="ppt-rail-brand" onclick="goSlide(1)" style="cursor:pointer;">
       <div class="ppt-rail-logo">GP</div>
@@ -583,15 +913,18 @@ function railHtml(activeSec, ctx) {
     ${RAIL_ITEMS.map(it => `<button class="ppt-rail-btn ${it.sec === activeSec ? 'active' : ''}" onclick="goSlide(${it.slide})">
       <span>${it.label}</span><i class="fas fa-chevron-right" style="font-size:9px;opacity:.7"></i>
     </button>`).join("")}
-    <div class="ppt-rail-foot">GraPARI Painan<br>${ctx.months[2].label} ${ctx.tahun}</div>
+    <div class="ppt-rail-foot">GraPARI Painan<br>${footPeriod}</div>
   </aside>`;
 }
 
-function rangeRibbonHtml(months) {
+function rangeRibbonHtml(months, extraRightText) {
+  const firstLbl = months[0].label;
+  const lastLbl = months[months.length - 1].label;
   return `<div class="s-range-bar">
-    <span class="s-range-pill">${months[0].label}</span>
+    <span class="s-range-pill">${firstLbl}</span>
     <span class="s-range-line"></span>
-    <span class="s-range-pill">${months[2].label}</span>
+    <span class="s-range-pill">${lastLbl}</span>
+    ${extraRightText ? `<span class="s-range-pill" style="background:#fef2f2;border-color:#fecaca;color:#be3b36;">${extraRightText}</span>` : ""}
   </div>`;
 }
 
@@ -607,7 +940,11 @@ function goSlide(n) {
 }
 function nextSlide() { goSlide(currentSlide >= 14 ? 1 : currentSlide + 1); }
 function prevSlide() { goSlide(currentSlide <= 1 ? 14 : currentSlide - 1); }
-function onPeriodChange() { renderSlide(); }
+function onPeriodChange() {
+  renderSlide();
+  const dr = document.getElementById("noteDrawer");
+  if (dr && dr.classList.contains("open")) renderNoteEditorFields();
+}
 
 function renderSlide() {
   destroySlideCharts();
@@ -691,10 +1028,11 @@ function applySlideTheme(stage, ctx) {
 function renderSlide1(stage, ctx) {
   const n = ctx.curDeck.notes || {};
   const badgeTxt = (n.coverBadge && n.coverBadge.trim()) ? n.coverBadge.trim() : "TELKOMSEL • GRAPARI PAINAN";
-  const rawTitle = (n.coverTitle && n.coverTitle.trim()) ? n.coverTitle.trim() : "REVIEW\nPERFORMANCE\nGRAPARI PAINAN";
+  const rawTitle = (n.coverTitle && n.coverTitle.trim()) ? n.coverTitle.trim() : (ctx.isYearly ? "ANNUAL REVIEW\nPERFORMANCE\nGRAPARI PAINAN" : "REVIEW\nPERFORMANCE\nGRAPARI PAINAN");
   const titleLines = rawTitle.split(/\r?\n/).filter(Boolean);
   const titleHtml = titleLines.map((line, idx) => idx === 1 ? `<span>${escHtmlSafe(line)}</span>` : escHtmlSafe(line)).join("<br>");
-  const periodTxt = (n.coverSubtitle && n.coverSubtitle.trim()) ? n.coverSubtitle.trim() : `PERIODE ${ctx.months[2].label} ${ctx.tahun}`;
+  const defaultPeriodTxt = ctx.isYearly ? `FULL YEAR ${ctx.tahun} (JANUARI – DESEMBER)` : `PERIODE ${ctx.months[ctx.months.length - 1].label} ${ctx.tahun}`;
+  const periodTxt = (n.coverSubtitle && n.coverSubtitle.trim()) ? n.coverSubtitle.trim() : defaultPeriodTxt;
   stage.innerHTML = `<div class="cover-wrap">
     ${railHtml("cover", ctx)}
     <div class="cover-hero">
@@ -737,6 +1075,20 @@ function renderSlide2(stage, ctx) {
 
 function resolveSlide3Data(ctx) {
   const d = ctx.curDeck;
+  if (ctx.isYearly) {
+    const avg = Number(d.prodAvgTarget || 14.93);
+    const hkTot = Number(d.prodTotalHk || 25);
+    const prodRows = (d.prodRows && d.prodRows.length) ? d.prodRows : makeDefaultDeckMonth().prodRows;
+    const visitVals = ctx.months.map(mm => {
+      const dd = getDeckFor(mm.periodeKey);
+      if (dd && dd.visitTotal !== "" && dd.visitTotal != null && Number(dd.visitTotal) > 0) return Number(dd.visitTotal);
+      const hkM = hkRecords.find(h => h.periodeKey === mm.periodeKey);
+      if (hkM && Number(hkM.visitGrapari) > 0) return Number(hkM.visitGrapari);
+      const rh = (rekapHarianData.months || []).find(r => r.periodeKey === mm.periodeKey);
+      return rh ? Number(rh.visit || 0) : 0;
+    });
+    return { avg, hkTot, prodRows, visitVals };
+  }
   const hkRec = hkRecords.find(h => h.periodeKey === ctx.key) || null;
   const rawAvg = Number(d.prodAvgTarget || 0);
   const avg = (hkRec && Number(hkRec.targetProd) > 0 && (!rawAvg || Math.abs(rawAvg - 14.93) < 0.001))
@@ -767,6 +1119,7 @@ function resolveSlide3Data(ctx) {
 
 function renderSlide3(stage, ctx) {
   const { avg, hkTot, prodRows, visitVals } = resolveSlide3Data(ctx);
+  const totalVisitSum = visitVals.reduce((a, b) => a + Number(b || 0), 0);
   let sumServ = 0;
   const prodTr = prodRows.map(r => {
     const hk = Number(r.hk || 0), sv = Number(r.serving || 0);
@@ -786,17 +1139,25 @@ function renderSlide3(stage, ctx) {
     { key:"informasi",  title:"INFORMASI",  total: inter ? inter.totalInformasi  : 0, rows: (sum.informasi  || []).slice(0,5) }
   ];
 
+  const rangeBadge = ctx.isYearly
+    ? `FULL YEAR ${ctx.tahun} (JAN – DES)`
+    : `${ctx.months[0].label}${ctx.months[0].tahun !== ctx.tahun ? " " + ctx.months[0].tahun : ""} – ${ctx.months[ctx.months.length - 1].label} ${ctx.tahun}`;
+  const kipTagHtml = ctx.isYearly
+    ? (inter ? `<span class="sub-tag" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;">KIP Gabungan: ${inter.monthsCount} Bln</span>` : "")
+    : (ctx.interaksiFallback && inter ? `<span class="sub-tag" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;">Data KIP: ${BULAN_UPPER[inter.bulan] || ""} ${inter.tahun || ""}</span>` : "");
+  const prodTitle = ctx.isYearly ? `PRODUKTIVITY PER CSR — TOTAL ${ctx.tahun}` : `PRODUKTIVITY PER CSR — ${ctx.months[ctx.months.length - 1].label}`;
+
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("interaction", ctx)}
     <div class="ppt-body">
-      <div class="ppt-hd"><h1>INTERACTION PERFORMANCE — VISIT &amp; PRODUKTIVITY</h1><div style="display:flex;gap:6px;align-items:center;">${ctx.interaksiFallback && inter ? `<span class="sub-tag" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;">Data KIP: ${BULAN_UPPER[inter.bulan] || ""} ${inter.tahun || ""}</span>` : ""}<span class="sub-tag">${ctx.months[0].label} – ${ctx.months[2].label} ${ctx.tahun}</span></div></div>
+      <div class="ppt-hd"><h1>INTERACTION PERFORMANCE — VISIT &amp; PRODUKTIVITY</h1><div style="display:flex;gap:6px;align-items:center;">${kipTagHtml}<span class="sub-tag">${rangeBadge}</span></div></div>
       <div class="s3-top">
         <div class="s3-box">
-          ${rangeRibbonHtml(ctx.months)}
+          ${rangeRibbonHtml(ctx.months, ctx.isYearly ? `Total ${totalVisitSum.toLocaleString("id-ID")}` : "")}
           <div class="s3-visit-wrap"><canvas id="s3_visit"></canvas></div>
         </div>
         <div class="s3-box" style="justify-content:center;">
-          <div class="s3-box-t"><span>PRODUKTIVITY PER CSR — ${ctx.months[2].label}</span><span style="color:#be3b36;">AVG Target: ${avg.toFixed(2)}</span></div>
+          <div class="s3-box-t"><span>${prodTitle}</span><span style="color:#be3b36;">AVG Target: ${avg.toFixed(2)}</span></div>
           <table class="prod-tbl">
             <thead><tr><th>NAMA</th><th>AVG</th><th>TOTAL HK</th><th>SERVING</th><th>PRODUKTIVITY</th><th>STATUS</th></tr></thead>
             <tbody>
@@ -870,7 +1231,7 @@ function renderSlide4(stage, ctx) {
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("kpi", ctx)}
     <div class="ppt-body">
-      <div class="ppt-hd"><h1>KPI PERFORMANCE SCORECARD</h1><span class="sub-tag">Periode ${ctx.months[2].label} ${ctx.tahun} • ${totalCount} KPI</span></div>
+      <div class="ppt-hd"><h1>KPI PERFORMANCE SCORECARD</h1><span class="sub-tag">${ctx.isYearly ? `Rata-Rata Full Year ${ctx.tahun} (${ctx.filledMonthsCount}/12 Bln) • ${totalCount} KPI` : `Periode ${ctx.months[ctx.months.length - 1].label} ${ctx.tahun} • ${totalCount} KPI`}</span></div>
       <div class="s4-sum">
         <div class="s4-sum-card">
           <div style="flex:1;">
@@ -917,16 +1278,33 @@ function renderSlide4(stage, ctx) {
   </div>`;
 }
 
-function slideLinePanelHtml(canvasId, title, actual, target, months, prevActual) {
+function slideLinePanelHtml(canvasId, title, actual, target, months, prevActual, opts) {
+  const o = opts || {};
+  const isYearly = !!o.isYearly;
   const hasVal = actual !== "" && actual != null && !isNaN(Number(actual));
   const valNum = hasVal ? Number(actual) : null;
   const tgtNum = Number(target || 0);
   const isOk = hasVal && valNum >= tgtNum;
   const gap = hasVal ? (valNum - tgtNum) : null;
-  const hasPrev = prevActual !== "" && prevActual != null && !isNaN(Number(prevActual));
-  const mom = (hasVal && hasPrev) ? (valNum - Number(prevActual)) : null;
-  const momCls = mom == null ? "flat" : (mom > 0.05 ? "up" : (mom < -0.05 ? "dn" : "flat"));
-  const momTxt = mom == null ? "" : (mom > 0.05 ? `▲ +${mom.toFixed(1)}% vs ${months[1].label.slice(0,3)}` : (mom < -0.05 ? `▼ ${mom.toFixed(1)}% vs ${months[1].label.slice(0,3)}` : `● Stabil vs ${months[1].label.slice(0,3)}`));
+
+  let secCls = "flat";
+  let secTxt = "";
+  if (isYearly) {
+    const validNums = (o.series || []).filter(v => v !== "" && v != null && !isNaN(Number(v))).map(Number);
+    if (validNums.length) {
+      const peak = Math.max(...validNums);
+      secCls = "up";
+      secTxt = `${validNums.length}/12 Bln • Peak ${fmtNumClean(peak, 1)}%`;
+    }
+  } else {
+    const hasPrev = prevActual !== "" && prevActual != null && !isNaN(Number(prevActual));
+    const mom = (hasVal && hasPrev) ? (valNum - Number(prevActual)) : null;
+    secCls = mom == null ? "flat" : (mom > 0.05 ? "up" : (mom < -0.05 ? "dn" : "flat"));
+    const prevLbl = months[Math.max(0, months.length - 2)].label.slice(0, 3);
+    secTxt = mom == null ? "" : (mom > 0.05 ? `▲ +${mom.toFixed(1)}% vs ${prevLbl}` : (mom < -0.05 ? `▼ ${mom.toFixed(1)}% vs ${prevLbl}` : `● Stabil vs ${prevLbl}`));
+  }
+
+  const heroSub = isYearly ? `Rata-Rata ${months[0].tahun}` : `Capaian ${months[months.length - 1].label}`;
   return `<div class="s-panel">
     <div class="s-panel-hd"><h3>${escHtmlSafe(title)}</h3><span>Target ${fmtNumClean(target, 0)}%</span></div>
     ${rangeRibbonHtml(months)}
@@ -935,13 +1313,13 @@ function slideLinePanelHtml(canvasId, title, actual, target, months, prevActual)
       <div class="sp-hero-left">
         ${renderGaugeSvg(actual, target, 58)}
         <div>
-          <div class="sp-hero-sub">Capaian ${months[2].label}</div>
+          <div class="sp-hero-sub">${heroSub}</div>
           <div class="sp-hero-num">${hasVal ? fmtNumClean(actual, 2) + "%" : "-"}</div>
         </div>
       </div>
       <div class="sp-badges">
         ${hasVal ? `<span class="sp-pill ${isOk ? "ok" : "low"}">${isOk ? "✓ ACHIEVED" : "! BELOW"} (${gap >= 0 ? "+" : ""}${gap.toFixed(1)}%)</span>` : ""}
-        ${momTxt ? `<span class="sp-pill ${momCls}">${momTxt}</span>` : ""}
+        ${secTxt ? `<span class="sp-pill ${secCls}">${secTxt}</span>` : ""}
       </div>
     </div>
   </div>`;
@@ -958,12 +1336,12 @@ function renderSlide5(stage, ctx) {
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("service", ctx)}
     <div class="ppt-body">
-      <div class="ppt-hd"><h1>SERVICE PERFORMANCE</h1><span class="sub-tag">In Waiting Time • FCR Mobile • In SLA Mobile</span></div>
+      <div class="ppt-hd"><h1>SERVICE PERFORMANCE</h1><span class="sub-tag">${ctx.isYearly ? `Tren 12 Bulan ${ctx.tahun} • Waiting / FCR / SLA` : "In Waiting Time • FCR Mobile • In SLA Mobile"}</span></div>
       <div class="s-cols-3">
         ${keys.map(k => {
           const m = KPI_DECK_ITEMS.find(x => x.key === k);
           const v = (ctx.curDeck.kpi && ctx.curDeck.kpi[k]) || { actual:"", target:m.defaultTarget };
-          return slideLinePanelHtml("s5_" + k, m.shortLabel, v.actual, v.target, ctx.months, seriesMap[k].actuals[1]);
+          return slideLinePanelHtml("s5_" + k, m.shortLabel, v.actual, v.target, ctx.months, seriesMap[k].actuals[1], { isYearly: ctx.isYearly, series: seriesMap[k].actuals });
         }).join("")}
       </div>
       <div class="s4-notes">
@@ -981,8 +1359,9 @@ function renderSlide5(stage, ctx) {
 
 function getSlide6TnpsContext(ctx) {
   const n = (ctx && ctx.curDeck && ctx.curDeck.notes) || {};
-  const mobStat = summarizeTnpsForPeriod(tnpsLiveData.mobile, ctx.tahun, ctx.bulan, 3);
-  const fixStat = summarizeTnpsForPeriod(tnpsLiveData.fix, ctx.tahun, ctx.bulan, 3);
+  const mFilter = ctx && ctx.isYearly ? 0 : (ctx && ctx.bulan);
+  const mobStat = summarizeTnpsForPeriod(tnpsLiveData.mobile, ctx.tahun, mFilter, 3);
+  const fixStat = summarizeTnpsForPeriod(tnpsLiveData.fix, ctx.tahun, mFilter, 3);
   const useLiveMob = isDefaultTnpsPlaceholder(n.tnpsMobileNotes, "mobile") && mobStat.highlights.length > 0;
   const useLiveFix = isDefaultTnpsPlaceholder(n.tnpsFixNotes, "fix") && fixStat.highlights.length > 0;
   const mobNotes = useLiveMob ? mobStat.highlights : (n.tnpsMobileNotes || []).filter(Boolean).slice(0, 3);
@@ -990,9 +1369,9 @@ function getSlide6TnpsContext(ctx) {
   return { mobStat, fixStat, mobNotes, fixNotes, useLiveMob, useLiveFix };
 }
 
-function renderTnpsStatStrip(stat, sheetLabel) {
+function renderTnpsStatStrip(stat, sheetLabel, isYearly) {
   if (!stat || stat.total === 0) {
-    return `<div class="s6-stat-row"><span class="s6-sp empty"><i class="fas fa-database"></i> ${sheetLabel}: 0 respon bulan ini</span></div>`;
+    return `<div class="s6-stat-row"><span class="s6-sp empty"><i class="fas fa-database"></i> ${sheetLabel}: 0 respon ${isYearly ? "tahun ini" : "bulan ini"}</span></div>`;
   }
   return `
     <div class="s6-stat-row">
@@ -1021,15 +1400,16 @@ function renderSlide6(stage, ctx) {
     const cls = /^\[Detractor\]/i.test(t) ? "is-detr" : (/^\[Passive\]/i.test(t) ? "is-pass" : "");
     return `<li class="${cls}" title="${escHtmlSafe(t)}">“${escHtmlSafe(t)}”</li>`;
   };
+  const emptyMsg = ctx.isYearly ? "Belum ada catatan respon pelanggan tahun ini." : "Belum ada catatan respon pelanggan bulan ini.";
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("service", ctx)}
     <div class="ppt-body">
-      <div class="ppt-hd"><h1>SERVICE PERFORMANCE — TNPS MOBILE &amp; FIXED</h1><span class="sub-tag">Tren 3 Bulan • Promoter/Detractor &amp; Pilihan Catatan</span></div>
+      <div class="ppt-hd"><h1>SERVICE PERFORMANCE — TNPS MOBILE &amp; FIXED</h1><span class="sub-tag">${ctx.isYearly ? `Tren 12 Bulan ${ctx.tahun} • Akumulasi Respon Pelanggan` : "Tren 3 Bulan • Promoter/Detractor &amp; Pilihan Catatan"}</span></div>
       <div class="s-cols-2">
         ${keys.map(k => {
           const m = KPI_DECK_ITEMS.find(x => x.key === k);
           const v = (ctx.curDeck.kpi && ctx.curDeck.kpi[k]) || { actual:"", target:m.defaultTarget };
-          return slideLinePanelHtml("s6_" + k, m.shortLabel, v.actual, v.target, ctx.months, seriesMap[k].actuals[1]);
+          return slideLinePanelHtml("s6_" + k, m.shortLabel, v.actual, v.target, ctx.months, seriesMap[k].actuals[1], { isYearly: ctx.isYearly, series: seriesMap[k].actuals });
         }).join("")}
       </div>
       <div class="s6-notes">
@@ -1038,16 +1418,16 @@ function renderSlide6(stage, ctx) {
             <h4><i class="fas fa-comment-dots"></i> VOICE OF CUSTOMER — TNPS MOBILE</h4>
             ${t6.mobStat.commentCount > 0 ? `<span style="font-size:9px;font-weight:800;color:#64748b;">Top ${t6.mobNotes.length} dari ${t6.mobStat.commentCount} catatan</span>` : ""}
           </div>
-          ${renderTnpsStatStrip(t6.mobStat, "DATA_TNPS")}
-          <ul>${t6.mobNotes.length ? t6.mobNotes.map(quoteLi).join("") : "<li>Belum ada catatan respon pelanggan bulan ini.</li>"}</ul>
+          ${renderTnpsStatStrip(t6.mobStat, "DATA_TNPS", ctx.isYearly)}
+          <ul>${t6.mobNotes.length ? t6.mobNotes.map(quoteLi).join("") : `<li>${emptyMsg}</li>`}</ul>
         </div>
         <div class="s6-nbox fix">
           <div class="s6-nhd">
             <h4><i class="fas fa-comment-dots" style="color:#0f172a"></i> VOICE OF CUSTOMER — TNPS FIX &amp; ACTION</h4>
             ${t6.fixStat.commentCount > 0 ? `<span style="font-size:9px;font-weight:800;color:#64748b;">Top ${t6.fixNotes.length} dari ${t6.fixStat.commentCount} catatan</span>` : ""}
           </div>
-          ${renderTnpsStatStrip(t6.fixStat, "DATA_TNPS_FIX")}
-          <ul>${t6.fixNotes.length ? t6.fixNotes.slice(0, 2).map(quoteLi).join("") : "<li>Belum ada catatan respon IndiHome/Fix bulan ini.</li>"}</ul>
+          ${renderTnpsStatStrip(t6.fixStat, "DATA_TNPS_FIX", ctx.isYearly)}
+          <ul>${t6.fixNotes.length ? t6.fixNotes.slice(0, 2).map(quoteLi).join("") : `<li>${emptyMsg}</li>`}</ul>
           ${n.tnpsAction ? `<div class="s6-act" title="${escHtmlSafe(n.tnpsAction)}"><span class="co-lbl ap">Action</span><span>${escHtmlSafe(n.tnpsAction)}</span></div>` : ""}
         </div>
       </div>
@@ -1070,12 +1450,12 @@ function renderSlide7(stage, ctx) {
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("service", ctx)}
     <div class="ppt-body">
-      <div class="ppt-hd"><h1>SERVICE PERFORMANCE — DETRACTOR &amp; SELFCARE</h1><span class="sub-tag">Tren 3 Bulan Terakhir</span></div>
+      <div class="ppt-hd"><h1>SERVICE PERFORMANCE — DETRACTOR &amp; SELFCARE</h1><span class="sub-tag">${ctx.isYearly ? `Tren 12 Bulan Tahun ${ctx.tahun}` : "Tren 3 Bulan Terakhir"}</span></div>
       <div class="s-cols-2">
         ${keys.map(k => {
           const m = KPI_DECK_ITEMS.find(x => x.key === k);
           const v = (ctx.curDeck.kpi && ctx.curDeck.kpi[k]) || { actual:"", target:m.defaultTarget };
-          return slideLinePanelHtml("s7_" + k, m.shortLabel, v.actual, v.target, ctx.months, seriesMap[k].actuals[1]);
+          return slideLinePanelHtml("s7_" + k, m.shortLabel, v.actual, v.target, ctx.months, seriesMap[k].actuals[1], { isYearly: ctx.isYearly, series: seriesMap[k].actuals });
         }).join("")}
       </div>
     </div>
@@ -1092,30 +1472,34 @@ function renderSlide8(stage, ctx) {
   const n = ctx.curDeck.notes || {};
   const haloCs = (ctx.curDeck.salesHalo && ctx.curDeck.salesHalo.perCs) || [];
   const s = get3MSeries(ctx.months, "acqMobile", 80);
+  const leftTitle = ctx.isYearly ? `TREN 12 BULAN ACQUISITION MOBILE (${ctx.tahun})` : "TREN 3 BULAN ACQUISITION MOBILE";
+  const csTitle = ctx.isYearly ? `HALO PER CSR — AKUMULASI ${ctx.tahun}` : `HALO PER CSR — ${ctx.months[ctx.months.length - 1].label}`;
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("sales", ctx)}
     <div class="ppt-body">
       <div class="ppt-hd"><h1>SALES PERFORMANCE — ACQUISITION MOBILE (HALO)</h1><span class="sub-tag">Target ${fmtNumClean(v.target,0)}%</span></div>
       <div class="s-cols-2">
-        ${slideLinePanelHtml("s8_mob", "TREN 3 BULAN ACQUISITION MOBILE", v.actual, v.target, ctx.months, s.actuals[1])}
+        ${slideLinePanelHtml("s8_mob", leftTitle, v.actual, v.target, ctx.months, s.actuals[1], { isYearly: ctx.isYearly, series: s.actuals })}
         <div class="s-panel" style="gap:7px;">
           ${ctx.rekapMtd ? (() => {
             const mtd = ctx.rekapMtd;
             const tgt = Number((ctx.curDeck.salesHalo && ctx.curDeck.salesHalo.unitTarget) || 90);
             const pct = tgt > 0 ? (mtd.halo / tgt * 100) : 0;
+            const badgeLbl = mtd.isYearly ? `AKUMULASI ${mtd.tahun}` : "REALISASI BERJALAN";
+            const barTitle = mtd.isYearly ? `HALO FULL YEAR — ${mtd.monthsCount} BULAN` : `HALO — ${BULAN_UPPER[mtd.bulan]} ${mtd.tahun}`;
             return `<div class="mtd-bar">
               <div>
-                <div style="display:flex;align-items:center;gap:6px;"><span class="mtd-badge">REALISASI BERJALAN</span><span class="mtd-title">HALO — ${BULAN_UPPER[mtd.bulan]} ${mtd.tahun}</span></div>
+                <div style="display:flex;align-items:center;gap:6px;"><span class="mtd-badge">${badgeLbl}</span><span class="mtd-title">${barTitle}</span></div>
                 <div class="mtd-sub">Sumber: Sheet Rekap Harian • s/d ${escHtmlSafe(mtd.lastDate)} (${mtd.activeDays} hari) • Rev Rp ${Number(mtd.revenueHalo||0).toLocaleString("id-ID")}</div>
               </div>
               <div class="mtd-metrics">
-                <div class="mtd-pill hi"><div class="ml">Halo MTD</div><div class="mv">${mtd.halo}</div></div>
+                <div class="mtd-pill hi"><div class="ml">${mtd.isYearly ? "Halo YTD" : "Halo MTD"}</div><div class="mv">${mtd.halo}</div></div>
                 <div class="mtd-pill"><div class="ml">Target</div><div class="mv">${tgt}</div></div>
                 <div class="mtd-pill"><div class="ml">% Ach</div><div class="mv">${pct.toFixed(1)}%</div></div>
               </div>
             </div>`;
           })() : ""}
-          <div class="s-panel-hd" style="margin-bottom:2px;"><h3>HALO PER CSR — ${ctx.months[2].label}</h3><span>Realisasi vs Target</span></div>
+          <div class="s-panel-hd" style="margin-bottom:2px;"><h3>${csTitle}</h3><span>Realisasi vs Target</span></div>
           <div class="s-chart-area"><canvas id="s8_cs"></canvas></div>
           <div class="s-callout" style="margin-top:2px;"><span class="co-lbl hl">Highlight</span> ${escHtmlSafe(n.haloHighlight || "")}</div>
           <div class="s-callout dark" style="margin-top:2px;">
@@ -1135,6 +1519,7 @@ function renderSlide9(stage, ctx) {
   const ihCs  = (ctx.curDeck.salesFmc && ctx.curDeck.salesFmc.indihomePerCs) || [];
   const orbCs = (ctx.curDeck.salesFmc && ctx.curDeck.salesFmc.orbitPerCs) || [];
   const s = get3MSeries(ctx.months, "acqFmc", 85);
+  const leftTitle = ctx.isYearly ? `TREN 12 BULAN ACQUISITION FMC (${ctx.tahun})` : "TREN 3 BULAN ACQUISITION FMC";
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("sales", ctx)}
     <div class="ppt-body">
@@ -1143,9 +1528,11 @@ function renderSlide9(stage, ctx) {
         const mtd = ctx.rekapMtd;
         const tgt = Number((ctx.curDeck.salesFmc && ctx.curDeck.salesFmc.unitTarget) || 39);
         const pct = tgt > 0 ? (mtd.fmc / tgt * 100) : 0;
+        const badgeLbl = mtd.isYearly ? `AKUMULASI ${mtd.tahun}` : "REALISASI BERJALAN";
+        const barTitle = mtd.isYearly ? `INDIHOME & ORBIT (FMC) — ${mtd.monthsCount} BULAN` : `INDIHOME & ORBIT (FMC) — ${BULAN_UPPER[mtd.bulan]} ${mtd.tahun}`;
         return `<div class="mtd-bar" style="margin-bottom:8px;">
           <div>
-            <div style="display:flex;align-items:center;gap:6px;"><span class="mtd-badge">REALISASI BERJALAN</span><span class="mtd-title">INDIHOME &amp; ORBIT (FMC) — ${BULAN_UPPER[mtd.bulan]} ${mtd.tahun}</span></div>
+            <div style="display:flex;align-items:center;gap:6px;"><span class="mtd-badge">${badgeLbl}</span><span class="mtd-title">${barTitle}</span></div>
             <div class="mtd-sub">Sumber: Sheet Rekap Harian • Update s/d ${escHtmlSafe(mtd.lastDate)} (${mtd.activeDays} hari aktif)</div>
           </div>
           <div class="mtd-metrics">
@@ -1158,14 +1545,14 @@ function renderSlide9(stage, ctx) {
         </div>`;
       })() : ""}
       <div class="s-cols-2">
-        ${slideLinePanelHtml("s9_fmc", "TREN 3 BULAN ACQUISITION FMC", v.actual, v.target, ctx.months, s.actuals[1])}
+        ${slideLinePanelHtml("s9_fmc", leftTitle, v.actual, v.target, ctx.months, s.actuals[1], { isYearly: ctx.isYearly, series: s.actuals })}
         <div style="display:flex;flex-direction:column;gap:8px;min-height:0;">
           <div class="s-panel" style="flex:1;">
-            <div class="s-panel-hd"><h3>INDIHOME PER CSR</h3><span>Unit Realisasi vs Target</span></div>
+            <div class="s-panel-hd"><h3>INDIHOME PER CSR${ctx.isYearly ? ` — TOTAL ${ctx.tahun}` : ""}</h3><span>Unit Realisasi vs Target</span></div>
             <div class="s-chart-area"><canvas id="s9_ih"></canvas></div>
           </div>
           <div class="s-panel" style="flex:1;">
-            <div class="s-panel-hd"><h3>ORBIT PER CSR</h3><span>Unit Realisasi vs Target</span></div>
+            <div class="s-panel-hd"><h3>ORBIT PER CSR${ctx.isYearly ? ` — TOTAL ${ctx.tahun}` : ""}</h3><span>Unit Realisasi vs Target</span></div>
             <div class="s-chart-area"><canvas id="s9_orb"></canvas></div>
           </div>
         </div>
@@ -1192,12 +1579,12 @@ function renderSlide10(stage, ctx) {
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("sales", ctx)}
     <div class="ppt-body">
-      <div class="ppt-hd"><h1>SALES PERFORMANCE — CHURN PREVENTION</h1><span class="sub-tag">Mobile (Target 80%) &amp; FMC (Target 75%)</span></div>
+      <div class="ppt-hd"><h1>SALES PERFORMANCE — CHURN PREVENTION</h1><span class="sub-tag">${ctx.isYearly ? `Tren 12 Bulan ${ctx.tahun} • Mobile (80%) &amp; FMC (75%)` : "Mobile (Target 80%) &amp; FMC (Target 75%)"}</span></div>
       <div class="s-cols-2">
         ${keys.map(k => {
           const m = KPI_DECK_ITEMS.find(x => x.key === k);
           const v = (ctx.curDeck.kpi && ctx.curDeck.kpi[k]) || { actual:"", target:m.defaultTarget };
-          return slideLinePanelHtml("s10_" + k, m.shortLabel, v.actual, v.target, ctx.months, seriesMap[k].actuals[1]);
+          return slideLinePanelHtml("s10_" + k, m.shortLabel, v.actual, v.target, ctx.months, seriesMap[k].actuals[1], { isYearly: ctx.isYearly, series: seriesMap[k].actuals });
         }).join("")}
       </div>
       <div class="s4-notes">
@@ -1223,12 +1610,12 @@ function renderSlide11(stage, ctx) {
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("sales", ctx)}
     <div class="ppt-body">
-      <div class="ppt-hd"><h1>SALES PERFORMANCE — HEALTHY ACQUISITION</h1><span class="sub-tag">Mobile (Target 80%) &amp; Fix (Target 99%)</span></div>
+      <div class="ppt-hd"><h1>SALES PERFORMANCE — HEALTHY ACQUISITION</h1><span class="sub-tag">${ctx.isYearly ? `Tren 12 Bulan ${ctx.tahun} • Mobile (80%) &amp; Fix (99%)` : "Mobile (Target 80%) &amp; Fix (Target 99%)"}</span></div>
       <div class="s-cols-2">
         ${keys.map(k => {
           const m = KPI_DECK_ITEMS.find(x => x.key === k);
           const v = (ctx.curDeck.kpi && ctx.curDeck.kpi[k]) || { actual:"", target:m.defaultTarget };
-          return slideLinePanelHtml("s11_" + k, m.shortLabel, v.actual, v.target, ctx.months, seriesMap[k].actuals[1]);
+          return slideLinePanelHtml("s11_" + k, m.shortLabel, v.actual, v.target, ctx.months, seriesMap[k].actuals[1], { isYearly: ctx.isYearly, series: seriesMap[k].actuals });
         }).join("")}
       </div>
       <div class="s4-notes">
@@ -1252,6 +1639,7 @@ function renderSlide12(stage, ctx) {
   const iniOf = (nm) => String(nm || "?").split(/\s+/).map(w => w[0] || "").join("").slice(0, 2).toUpperCase();
   const barW = (v, max) => Math.max(4, Math.min(100, (Number(v || 0) / (max || 100)) * 100)).toFixed(0);
   const top3 = rows.slice(0, 3);
+  // Urutan Podium Olimpiade: Kiri (#2), Tengah Tertinggi (#1), Kanan (#3)
   const podiumOrder = top3.length >= 3
     ? [{ r: top3[1], rk: 2 }, { r: top3[0], rk: 1 }, { r: top3[2], rk: 3 }]
     : top3.length === 2
@@ -1259,14 +1647,18 @@ function renderSlide12(stage, ctx) {
       : top3.length === 1
         ? [{ r: top3[0], rk: 1 }]
         : [];
-  const pedTitles = { 1: "BEST CS", 2: "RUNNER UP", 3: "TOP 3" };
+  const pedTitles = { 1: ctx.isYearly ? `BEST CS ${ctx.tahun}` : "BEST CS", 2: "RUNNER UP", 3: "TOP 3" };
+  const s12Tag = ctx.isYearly ? `Rata-Rata Full Year ${ctx.tahun} • ${rows.length} CSR` : `Periode ${ctx.months[ctx.months.length - 1].label} ${ctx.tahun} • ${rows.length} CSR`;
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("bestcs", ctx)}
     <div class="ppt-body">
-      <div class="ppt-hd"><h1>PARAMETER BEST CS — LEADERBOARD</h1><span class="sub-tag">Periode ${ctx.months[2].label} ${ctx.tahun} • ${rows.length} CSR</span></div>
+      <div class="ppt-hd"><h1>PARAMETER BEST CS — ${ctx.isYearly ? `LEADERBOARD TAHUN ${ctx.tahun}` : "LEADERBOARD"}</h1><span class="sub-tag">${s12Tag}</span></div>
       ${podiumOrder.length ? `<div class="s12-stage"><div class="s12-podium">
         ${podiumOrder.map(({ r, rk }) => {
           const photo = findPhoto(r.namaCs);
+          const metaTxt = ctx.isYearly
+            ? `${r.monthsCount || 0} bln · ${r.winsCount || 0}× #1`
+            : `C ${fmtPct(r.compliance,0)} · Sv ${fmtPct(r.service,0)} · Sl ${fmtPct(r.sales,0)}`;
           return `<div class="s12-slot r${rk}">
             ${rk === 1 ? `<div class="s12-crown"><i class="fas fa-crown"></i></div>` : ""}
             <div class="s12-ava">${photo ? `<img src="${escHtmlSafe(photo)}" alt="${escHtmlSafe(r.namaCs)}">` : iniOf(r.namaCs)}</div>
@@ -1274,7 +1666,7 @@ function renderSlide12(stage, ctx) {
               <div class="s12-name" title="${escHtmlSafe(r.namaCs)}">${escHtmlSafe(r.namaCs)}</div>
               <div class="s12-score-row">
                 <span class="s12-score">${fmtPct(r.total, 1)}</span>
-                <span class="s12-meta">C ${fmtPct(r.compliance,0)} · Sv ${fmtPct(r.service,0)} · Sl ${fmtPct(r.sales,0)}</span>
+                <span class="s12-meta">${metaTxt}</span>
               </div>
             </div>
             <div class="s12-pedestal">
@@ -1287,7 +1679,7 @@ function renderSlide12(stage, ctx) {
       <div class="s12-tbl-wrap">
         <table class="s12-tbl">
           <thead>
-            <tr><th>NAMA CSR</th><th>COMPLIANCE (20%)</th><th>SERVICE (35%)</th><th>SALES (25%)</th><th>HEALTHY (20%)</th><th>TOTAL SKOR</th><th>RANK</th></tr>
+            <tr><th>NAMA CSR</th><th>COMPLIANCE (20%)</th><th>SERVICE (35%)</th><th>SALES (25%)</th><th>HEALTHY (20%)</th><th>${ctx.isYearly ? "RATA-RATA SKOR" : "TOTAL SKOR"}</th><th>RANK</th></tr>
           </thead>
           <tbody>
             ${rows.length ? rows.map((r, idx) => {
@@ -1297,7 +1689,10 @@ function renderSlide12(stage, ctx) {
                 <td>
                   <div style="display:flex;align-items:center;gap:9px;">
                     <div class="s12-tbl-ava">${photo ? `<img src="${escHtmlSafe(photo)}" alt="">` : iniOf(r.namaCs)}</div>
-                    <span style="font-weight:900;font-size:12.5px;">${escHtmlSafe(r.namaCs)}</span>
+                    <div>
+                      <div style="font-weight:900;font-size:12.5px;">${escHtmlSafe(r.namaCs)}</div>
+                      ${ctx.isYearly ? `<div style="font-size:9.5px;color:#64748b;font-weight:700;">${r.monthsCount || 0} bulan dinilai${r.winsCount ? ` · ${r.winsCount}× Juara #1` : ""}</div>` : ""}
+                    </div>
                   </div>
                 </td>
                 <td><div>${fmtPct(r.compliance, 1)}</div><div class="s12-bar"><div style="width:${barW(r.compliance, 25)}%"></div></div></td>
@@ -1307,31 +1702,36 @@ function renderSlide12(stage, ctx) {
                 <td><div style="font-size:14.5px;font-weight:900;color:#e50914;">${fmtPct(r.total, 1)}</div><div class="s12-bar tot"><div style="width:${barW(r.total, 110)}%"></div></div></td>
                 <td><span class="s12-medal m${rk <= 3 ? rk : 0}">${rk}</span></td>
               </tr>`;
-            }).join("") : `<tr><td colspan="7" style="padding:36px;color:#64748b;">Belum ada data penilaian Best CS untuk periode ${ctx.months[2].label} ${ctx.tahun}. Input melalui menu <b>Input Best CS</b>.</td></tr>`}
+            }).join("") : `<tr><td colspan="7" style="padding:36px;color:#64748b;">Belum ada data penilaian Best CS untuk ${ctx.isYearly ? `tahun ${ctx.tahun}` : `periode ${ctx.months[ctx.months.length - 1].label} ${ctx.tahun}`}. Input melalui menu <b>Input Best CS</b>.</td></tr>`}
           </tbody>
         </table>
       </div>
     </div>
   </div>`;
 }
+
 function renderSlide13(stage, ctx) {
   const win = ctx.curBestCs.find(r => r.ranking === 1) || ctx.curBestCs[0] || null;
   const tm = win ? findTeamMemberByName(teamProfile, win.namaCs) : null;
   const nama = win ? win.namaCs : "BELUM ADA DATA";
   const ini = nama.split(/\s+/).map(w => w[0] || "").join("").slice(0,2).toUpperCase();
+  const hdTitle = ctx.isYearly ? `BEST OF THE BEST CS TAHUN ${ctx.tahun}` : `BEST CS PERIODE ${ctx.months[ctx.months.length - 1].label} ${ctx.tahun}`;
+  const subLine = ctx.isYearly
+    ? `CSR GRAPARI PAINAN • FULL YEAR ${ctx.tahun}${win ? ` (${win.monthsCount || 0} BULAN • ${win.winsCount || 0}× JUARA #1)` : ""}`
+    : `CSR GRAPARI PAINAN • PERIODE ${ctx.months[ctx.months.length - 1].label} ${ctx.tahun}`;
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("bestcs", ctx)}
     <div class="ppt-body">
-      <div class="ppt-hd"><h1>BEST CS PERIODE ${ctx.months[2].label} ${ctx.tahun}</h1><span class="sub-tag">🏆 Champion GraPARI Painan</span></div>
+      <div class="ppt-hd"><h1>${hdTitle}</h1><span class="sub-tag">🏆 Champion GraPARI Painan</span></div>
       <div class="win-wrap">
         <div class="win-ava">${tm && tm.foto ? `<img src="${escHtmlSafe(tm.foto)}" alt="">` : ini}</div>
         <div>
           <div class="win-trophy"><i class="fas fa-trophy"></i></div>
           <div style="font-size:14px;font-weight:900;color:#b45309;letter-spacing:.12em;">BEST OF THE BEST CUSTOMER SERVICE</div>
           <div class="win-name">${escHtmlSafe(nama)}</div>
-          <div class="win-sub">CSR GRAPARI PAINAN • PERIODE ${ctx.months[2].label} ${ctx.tahun}</div>
+          <div class="win-sub">${subLine}</div>
           ${win ? `<div class="win-pills">
-            <div class="win-pill"><small>TOTAL SKOR</small><b style="color:#e50914;">${fmtPct(win.total, 1)}</b></div>
+            <div class="win-pill"><small>${ctx.isYearly ? "RATA-RATA SKOR" : "TOTAL SKOR"}</small><b style="color:#e50914;">${fmtPct(win.total, 1)}</b></div>
             <div class="win-pill"><small>COMPLIANCE</small><b>${fmtPct(win.compliance, 1)}</b></div>
             <div class="win-pill"><small>SERVICE</small><b>${fmtPct(win.service, 1)}</b></div>
             <div class="win-pill"><small>SALES</small><b>${fmtPct(win.sales, 1)}</b></div>
@@ -1351,7 +1751,10 @@ function renderSlide14(stage, ctx) {
   const titleHtml = words.length >= 2
     ? `${escHtmlSafe(words.slice(0, -1).join(" "))} <span>${escHtmlSafe(words[words.length - 1])}</span>`
     : escHtmlSafe(rawTitle);
-  const cSub = (n.closingSubtitle && n.closingSubtitle.trim()) ? n.closingSubtitle.trim() : `Review Performance Periode ${ctx.months[2].label} ${ctx.tahun}`;
+  const defaultCloseSub = ctx.isYearly
+    ? `Annual Review Performance Tahun ${ctx.tahun} (Januari – Desember)`
+    : `Review Performance Periode ${ctx.months[ctx.months.length - 1].label} ${ctx.tahun}`;
+  const cSub = (n.closingSubtitle && n.closingSubtitle.trim()) ? n.closingSubtitle.trim() : defaultCloseSub;
   const cQuote = (n.closingQuote && n.closingQuote.trim()) ? n.closingQuote.trim() : "";
   stage.innerHTML = `<div class="cover-wrap">
     ${railHtml("closing", ctx)}
@@ -1582,7 +1985,8 @@ function addPptxChrome(slide, activeSec, title, subTag, ctx, thPptx) {
   });
 
   slide.addShape("rect", { x:0.18, y:6.72, w:1.34, h:0.015, fill:{ color:"1E293B" }, line:{ type:"none" } });
-  slide.addText(`GraPARI Painan\n${ctx.months[2].label} ${ctx.tahun}`, { x:0.08, y:6.80, w:1.54, h:0.54, align:"center", fontSize:8.5, bold:true, color:"94A3B8", fontFace:"Arial" });
+  const footPeriodPptx = ctx.isYearly ? `FULL YEAR ${ctx.tahun}` : `${ctx.months[ctx.months.length - 1].label} ${ctx.tahun}`;
+  slide.addText(`GraPARI Painan\n${footPeriodPptx}`, { x:0.08, y:6.80, w:1.54, h:0.54, align:"center", fontSize:8.5, bold:true, color:"94A3B8", fontFace:"Arial" });
 
   if (title) {
     slide.addText(title, { x:1.95, y:0.18, w:8.2, h:0.44, bold:true, fontSize:18.5, color: isDarkBody ? "FFFFFF" : "0F172A", fontFace:"Arial" });
@@ -1612,11 +2016,13 @@ function addPptxCallouts(slide, y, h, hlText, apText) {
 
 function addPptxRangeRibbon(slide, x, y, w, months) {
   const pillW = 0.86;
+  const firstLbl = months[0].label;
+  const lastLbl  = months[months.length - 1].label;
   slide.addShape("roundRect", { x:x, y:y, w:pillW, h:0.21, fill:{ color:"FFFFFF" }, line:{ color:"CBD5E1", pt:0.75 }, rectRadius:0.04 });
-  slide.addText(months[0].label, { x:x, y:y, w:pillW, h:0.21, align:"center", valign:"middle", bold:true, fontSize:7.2, color:"0F172A", fontFace:"Arial" });
+  slide.addText(firstLbl, { x:x, y:y, w:pillW, h:0.21, align:"center", valign:"middle", bold:true, fontSize:7.2, color:"0F172A", fontFace:"Arial" });
   slide.addShape("roundRect", { x:x + pillW + 0.08, y:y + 0.075, w:Math.max(0.3, w - pillW * 2 - 0.16), h:0.06, fill:{ color:"7C3AED" }, line:{ type:"none" }, rectRadius:0.03 });
   slide.addShape("roundRect", { x:x + w - pillW, y:y, w:pillW, h:0.21, fill:{ color:"FFFFFF" }, line:{ color:"CBD5E1", pt:0.75 }, rectRadius:0.04 });
-  slide.addText(months[2].label, { x:x + w - pillW, y:y, w:pillW, h:0.21, align:"center", valign:"middle", bold:true, fontSize:7.2, color:"0F172A", fontFace:"Arial" });
+  slide.addText(lastLbl, { x:x + w - pillW, y:y, w:pillW, h:0.21, align:"center", valign:"middle", bold:true, fontSize:7.2, color:"0F172A", fontFace:"Arial" });
 }
 
 async function exportToPptx() {
@@ -1638,7 +2044,10 @@ async function exportToPptx() {
     const thPptx = resolveSlideTheme(ctx);
     const pptx = new PptxGenJS();
     pptx.layout = "LAYOUT_WIDE";
-    pptx.title = `Review Performance GraPARI Painan ${ctx.months[2].label} ${ctx.tahun}`;
+    const endLbl = ctx.months[ctx.months.length - 1].label;
+    pptx.title = ctx.isYearly
+      ? `Annual Review Performance GraPARI Painan Full Year ${ctx.tahun}`
+      : `Review Performance GraPARI Painan ${endLbl} ${ctx.tahun}`;
     pptx.author = "GraPARI Painan";
 
     // Pre-resolve semua foto tim (mendukung base64 maupun URL eksternal dengan aman)
@@ -1655,8 +2064,8 @@ async function exportToPptx() {
     setProg(10, "Slide 1/14: Cover Executive...");
     let s1 = pptx.addSlide();
     const covBadge = (n.coverBadge && n.coverBadge.trim()) ? n.coverBadge.trim() : "TELKOMSEL • GRAPARI PAINAN";
-    const covTitle = (n.coverTitle && n.coverTitle.trim()) ? n.coverTitle.trim() : "REVIEW\nPERFORMANCE\nGRAPARI PAINAN";
-    const covSub   = (n.coverSubtitle && n.coverSubtitle.trim()) ? n.coverSubtitle.trim() : `PERIODE ${ctx.months[2].label} ${ctx.tahun}`;
+    const covTitle = (n.coverTitle && n.coverTitle.trim()) ? n.coverTitle.trim() : (ctx.isYearly ? "ANNUAL REVIEW\nPERFORMANCE\nGRAPARI PAINAN" : "REVIEW\nPERFORMANCE\nGRAPARI PAINAN");
+    const covSub   = (n.coverSubtitle && n.coverSubtitle.trim()) ? n.coverSubtitle.trim() : (ctx.isYearly ? `FULL YEAR ${ctx.tahun} (JANUARI – DESEMBER)` : `PERIODE ${endLbl} ${ctx.tahun}`);
     const covLines = covTitle.split(/\r?\n/).filter(Boolean);
     const covRuns  = covLines.map((ln, idx) => ({
       text: ln + (idx < covLines.length - 1 ? "\n" : ""),
@@ -1714,18 +2123,19 @@ async function exportToPptx() {
     // ==================== SLIDE 3: INTERACTION PERFORMANCE ====================
     setProg(26, "Slide 3/14: Interaction Performance (Chart & Donut)...");
     let s3 = pptx.addSlide();
-    addPptxChrome(s3, "interaction", "INTERACTION PERFORMANCE — VISIT & PRODUKTIVITY", `${ctx.months[0].label} – ${ctx.months[2].label} ${ctx.tahun}`, ctx, thPptx);
+    const s3Tag = ctx.isYearly ? `FULL YEAR ${ctx.tahun} (JAN – DES)` : `${ctx.months[0].label} – ${endLbl} ${ctx.tahun}`;
+    addPptxChrome(s3, "interaction", "INTERACTION PERFORMANCE — VISIT & PRODUKTIVITY", s3Tag, ctx, thPptx);
     const { avg, hkTot, prodRows, visitVals } = resolveSlide3Data(ctx);
 
     // Card Kiri Atas: Visit Bar Chart
     s3.addShape("roundRect", { x:1.95, y:0.84, w:4.45, h:2.32, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:1 }, rectRadius:0.1 });
     addPptxRangeRibbon(s3, 2.08, 0.92, 4.19, ctx.months);
-    const visitPng = renderOffscreenChartPng(640, 290, c => buildPptxVisitBarChart(c, ctx.labels, visitVals, 16));
+    const visitPng = renderOffscreenChartPng(ctx.isYearly ? 820 : 640, 290, c => buildPptxVisitBarChart(c, ctx.labels, visitVals, ctx.isYearly ? 11.5 : 16));
     s3.addImage({ data: visitPng, x:2.05, y:1.18, w:4.25, h:1.90 });
 
     // Card Kanan Atas: Tabel Produktivity
     s3.addShape("roundRect", { x:6.55, y:0.84, w:6.55, h:2.32, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:1 }, rectRadius:0.1 });
-    s3.addText(`PRODUKTIVITY PER CSR — ${ctx.months[2].label}`, { x:6.70, y:0.92, w:4.2, h:0.24, bold:true, fontSize:9.8, color:"0F172A", fontFace:"Arial" });
+    s3.addText(ctx.isYearly ? `PRODUKTIVITY PER CSR — TOTAL ${ctx.tahun}` : `PRODUKTIVITY PER CSR — ${endLbl}`, { x:6.70, y:0.92, w:4.2, h:0.24, bold:true, fontSize:9.8, color:"0F172A", fontFace:"Arial" });
     s3.addText(`AVG Target: ${avg.toFixed(2)}`, { x:10.90, y:0.92, w:2.05, h:0.24, align:"right", bold:true, fontSize:9.5, color:"BE3B36", fontFace:"Arial" });
     let sumServ = 0;
     const pTbl = [
@@ -1826,7 +2236,10 @@ async function exportToPptx() {
     const top4 = scored4.slice().sort((a,b) => Number(b.actual) - Number(a.actual))[0];
     const achRate4 = scored4.length ? (ok4.length / scored4.length * 100) : 0;
 
-    addPptxChrome(s4, "kpi", "KPI PERFORMANCE SCORECARD", `Periode ${ctx.months[2].label} ${ctx.tahun} • ${allItems4.length} KPI`, ctx, thPptx);
+    const s4Tag = ctx.isYearly
+      ? `Rata-Rata ${ctx.tahun} (${ctx.filledMonthsCount}/12 Bln) • ${allItems4.length} KPI`
+      : `Periode ${endLbl} ${ctx.tahun} • ${allItems4.length} KPI`;
+    addPptxChrome(s4, "kpi", "KPI PERFORMANCE SCORECARD", s4Tag, ctx, thPptx);
 
     // 3 Executive Summary Cards (sama seperti web Slide 4)
     s4.addShape("roundRect", { x:1.95, y:0.80, w:4.10, h:0.74, fill:{ color:"0F172A" }, line:{ color:"1E293B", pt:0.8 }, rectRadius:0.08 });
@@ -1883,9 +2296,11 @@ async function exportToPptx() {
       const tgtNum = Number(v.target || 0);
       const isOk = hasVal && valNum >= tgtNum;
       const gap = hasVal ? (valNum - tgtNum) : null;
-      const prevA = s.actuals[1];
+      const prevA = !ctx.isYearly ? s.actuals[1] : null;
       const hasPrev = prevA !== "" && prevA != null && !isNaN(Number(prevA));
       const mom = (hasVal && hasPrev) ? (valNum - Number(prevA)) : null;
+      const validNums = s.actuals.filter(x => x !== "" && x != null && !isNaN(Number(x))).map(Number);
+      const peakVal = validNums.length ? Math.max(...validNums) : null;
 
       sl.addShape("roundRect", { x, y, w, h, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:0.9 }, rectRadius:0.1 });
       sl.addText(titleOverride || m.shortLabel, { x:x + 0.14, y:y + 0.09, w:w - 1.35, h:0.28, bold:true, fontSize:10.5, color:"0F172A", fontFace:"Arial" });
@@ -1897,9 +2312,13 @@ async function exportToPptx() {
       const heroH = 0.92;
       const chartY = y + 0.68;
       const chartH = Math.max(1.2, h - 0.68 - heroH - 0.18);
-      const pxW = Math.round((w - 0.24) * 145);
-      const pxH = Math.round(chartH * 145);
-      const chPng = renderOffscreenChartPng(pxW, pxH, c => buildPptxDualLineChart(c, ctx.labels, s.actuals, s.targets, { actualColor: m.lineColor, fontSize:15, tickSize:13.5 }));
+      const pxW = Math.round((w - 0.24) * (ctx.isYearly ? 175 : 145));
+      const pxH = Math.round(chartH * (ctx.isYearly ? 160 : 145));
+      const chPng = renderOffscreenChartPng(pxW, pxH, c => buildPptxDualLineChart(c, ctx.labels, s.actuals, s.targets, {
+        actualColor: m.lineColor,
+        fontSize: ctx.isYearly ? 11.5 : 15,
+        tickSize: ctx.isYearly ? 11 : 13.5
+      }));
       sl.addImage({ data: chPng, x:x + 0.12, y:chartY, w:w - 0.24, h:chartH });
 
       // Executive Metric Hero Strip (matching .sp-hero)
@@ -1911,15 +2330,19 @@ async function exportToPptx() {
         rectRadius:0.08
       });
       sl.addImage({ data: renderGaugePng(v.actual, v.target, 200), x:x + 0.22, y:hy + 0.10, w:0.72, h:0.72 });
-      sl.addText(`CAPAIAN ${ctx.months[2].label}`, { x:x + 1.02, y:hy + 0.14, w:1.7, h:0.20, bold:true, fontSize:7.5, color:"64748B", fontFace:"Arial" });
+      sl.addText(ctx.isYearly ? `RATA-RATA ${ctx.tahun}` : `CAPAIAN ${endLbl}`, { x:x + 1.02, y:hy + 0.14, w:1.7, h:0.20, bold:true, fontSize:7.5, color:"64748B", fontFace:"Arial" });
       sl.addText(hasVal ? fmtNumClean(v.actual, 2) + "%" : "-", { x:x + 1.02, y:hy + 0.34, w:1.7, h:0.44, bold:true, fontSize:17, color:"0F172A", fontFace:"Arial" });
 
       if (hasVal) {
-        const badgeW = Math.min(1.62, w * 0.42);
+        const badgeW = Math.min(1.68, w * 0.44);
         const bx = x + w - badgeW - 0.20;
         sl.addShape("roundRect", { x:bx, y:hy + 0.15, w:badgeW, h:0.27, fill:{ color: isOk ? "10B981" : "F59E0B" }, line:{ type:"none" }, rectRadius:0.12 });
         sl.addText(`${isOk ? "ACHIEVED" : "BELOW"} (${gap >= 0 ? "+" : ""}${gap.toFixed(1)}%)`, { x:bx, y:hy + 0.15, w:badgeW, h:0.27, align:"center", valign:"middle", bold:true, fontSize:7.6, color:"FFFFFF", fontFace:"Arial" });
-        if (mom != null) {
+        if (ctx.isYearly && validNums.length) {
+          const yMeta = `${validNums.length}/12 Bln • Peak ${fmtNumClean(peakVal, 1)}%`;
+          sl.addShape("roundRect", { x:bx, y:hy + 0.48, w:badgeW, h:0.25, fill:{ color:"E2E8F0" }, line:{ type:"none" }, rectRadius:0.12 });
+          sl.addText(yMeta, { x:bx, y:hy + 0.48, w:badgeW, h:0.25, align:"center", valign:"middle", bold:true, fontSize:7.2, color:"334155", fontFace:"Arial" });
+        } else if (mom != null) {
           const mUp = mom > 0.05, mDn = mom < -0.05;
           const mTxt = mUp ? `▲ +${mom.toFixed(1)}% vs ${ctx.months[1].label.slice(0,3)}` : (mDn ? `▼ ${mom.toFixed(1)}% vs ${ctx.months[1].label.slice(0,3)}` : `Stabil vs ${ctx.months[1].label.slice(0,3)}`);
           sl.addShape("roundRect", { x:bx, y:hy + 0.48, w:badgeW, h:0.25, fill:{ color: mUp ? "DCFCE7" : (mDn ? "FEE2E2" : "E2E8F0") }, line:{ type:"none" }, rectRadius:0.12 });
@@ -1940,7 +2363,7 @@ async function exportToPptx() {
     // ==================== SLIDE 6: TNPS MOBILE & FIXED ====================
     setProg(54, "Slide 6/14: TNPS Mobile & Fixed...");
     let s6 = pptx.addSlide();
-    addPptxChrome(s6, "service", "SERVICE PERFORMANCE — TNPS MOBILE & FIXED", "Tren 3 Bulan • Promoter/Detractor", ctx, thPptx);
+    addPptxChrome(s6, "service", "SERVICE PERFORMANCE — TNPS MOBILE & FIXED", ctx.isYearly ? `Tren 12 Bulan ${ctx.tahun} • Promoter/Detractor` : "Tren 3 Bulan • Promoter/Detractor", ctx, thPptx);
     addDualLineCardToSlide(s6, "tnpsMobile", 1.95, 0.84, 5.48, 4.18);
     addDualLineCardToSlide(s6, "tnpsFix",    7.60, 0.84, 5.50, 4.18);
 
@@ -1972,11 +2395,11 @@ async function exportToPptx() {
         if (stat.pctDetr > 0) { const wD = rw * stat.pctDetr / 100; s6.addShape("rect", { x:rx, y:5.78, w:wD, h:0.06, fill:{ color:"EF4444" }, line:{ type:"none" } }); }
       } else {
         s6.addShape("roundRect", { x:bx + 0.14, y:5.50, w:2.4, h:0.22, fill:{ color:"F1F5F9" }, line:{ color:"E2E8F0", pt:0.5 }, rectRadius:0.1 });
-        s6.addText(`${sheetLbl}: 0 respon bulan ini`, { x:bx + 0.14, y:5.50, w:2.4, h:0.22, align:"center", valign:"middle", bold:true, fontSize:7.4, color:"64748B", fontFace:"Arial" });
+        s6.addText(`${sheetLbl}: 0 respon ${ctx.isYearly ? "tahun" : "bulan"} ini`, { x:bx + 0.14, y:5.50, w:2.4, h:0.22, align:"center", valign:"middle", bold:true, fontSize:7.4, color:"64748B", fontFace:"Arial" });
       }
 
       const maxShow = actionTxt ? 2 : 3;
-      const items = (notesList && notesList.length) ? notesList.slice(0, maxShow) : ["Belum ada catatan respon pelanggan bulan ini."];
+      const items = (notesList && notesList.length) ? notesList.slice(0, maxShow) : [`Belum ada catatan respon pelanggan ${ctx.isYearly ? "tahun" : "bulan"} ini.`];
       let ly = 5.92;
       items.forEach(txt => {
         const isD = /^\[Detractor\]/i.test(txt), isP = /^\[Passive\]/i.test(txt);
@@ -2000,7 +2423,7 @@ async function exportToPptx() {
     // ==================== SLIDE 7: REDUCE DETRACTOR & SHIFTING ====================
     setProg(62, "Slide 7/14: Reduce Detractor & Shifting...");
     let s7 = pptx.addSlide();
-    addPptxChrome(s7, "service", "SERVICE PERFORMANCE — DETRACTOR & SELFCARE", "Tren 3 Bulan Terakhir", ctx, thPptx);
+    addPptxChrome(s7, "service", "SERVICE PERFORMANCE — DETRACTOR & SELFCARE", ctx.isYearly ? `Tren 12 Bulan Full Year ${ctx.tahun}` : "Tren 3 Bulan Terakhir", ctx, thPptx);
     addDualLineCardToSlide(s7, "reduceDetractor",  1.95, 0.86, 5.48, 6.38);
     addDualLineCardToSlide(s7, "shiftingSelfcare", 7.60, 0.86, 5.50, 6.38);
 
@@ -2008,7 +2431,7 @@ async function exportToPptx() {
     setProg(70, "Slide 8/14: Acquisition Mobile (Halo)...");
     let s8 = pptx.addSlide();
     addPptxChrome(s8, "sales", "SALES PERFORMANCE — ACQUISITION MOBILE (HALO)", `Target ${fmtNumClean((d.kpi && d.kpi.acqMobile && d.kpi.acqMobile.target) || 80, 0)}%`, ctx, thPptx);
-    addDualLineCardToSlide(s8, "acqMobile", 1.95, 0.86, 5.48, 6.38, "TREN 3 BULAN ACQUISITION MOBILE");
+    addDualLineCardToSlide(s8, "acqMobile", 1.95, 0.86, 5.48, 6.38, ctx.isYearly ? `TREN 12 BULAN ACQUISITION MOBILE (${ctx.tahun})` : "TREN 3 BULAN ACQUISITION MOBILE");
 
     const haloCs = (d.salesHalo && d.salesHalo.perCs) || [];
     s8.addShape("roundRect", { x:7.60, y:0.86, w:5.50, h:6.38, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:0.9 }, rectRadius:0.1 });
@@ -2017,13 +2440,16 @@ async function exportToPptx() {
       const mtd = ctx.rekapMtd;
       const hTgt = Number((d.salesHalo && d.salesHalo.unitTarget) || 90);
       const hPct = hTgt > 0 ? (mtd.halo / hTgt * 100).toFixed(1) : "0.0";
+      const s8BarTitle = mtd.isYearly
+        ? `AKUMULASI HALO ${mtd.tahun} (${mtd.monthsCount} BULAN)`
+        : `REALISASI BERJALAN HALO — ${BULAN_UPPER[mtd.bulan]} ${mtd.tahun}`;
       s8.addShape("roundRect", { x:7.74, y:s8CurY, w:5.22, h:0.74, fill:{ color:"0F172A" }, line:{ color:"E50914", pt:1.2 }, rectRadius:0.08 });
-      s8.addText(`REALISASI BERJALAN HALO — ${BULAN_UPPER[mtd.bulan]} ${mtd.tahun}`, { x:7.88, y:s8CurY + 0.08, w:3.2, h:0.24, bold:true, fontSize:8.2, color:"FCA5A5", fontFace:"Arial" });
+      s8.addText(s8BarTitle, { x:7.88, y:s8CurY + 0.08, w:3.2, h:0.24, bold:true, fontSize:8.2, color:"FCA5A5", fontFace:"Arial" });
       s8.addText(`s/d ${mtd.lastDate} (${mtd.activeDays} hari) • Rev Rp ${Number(mtd.revenueHalo||0).toLocaleString("id-ID")}`, { x:7.88, y:s8CurY + 0.36, w:3.2, h:0.24, fontSize:7.5, color:"CBD5E1", fontFace:"Arial" });
       s8.addText(`${mtd.halo} / ${hTgt} (${hPct}%)`, { x:11.12, y:s8CurY + 0.12, w:1.72, h:0.50, align:"right", valign:"middle", bold:true, fontSize:12, color:"FFFFFF", fontFace:"Arial" });
       s8CurY += 0.84;
     }
-    s8.addText(`HALO PER CSR — ${ctx.months[2].label}`, { x:7.74, y:s8CurY, w:3.5, h:0.24, bold:true, fontSize:10, color:"0F172A", fontFace:"Arial" });
+    s8.addText(ctx.isYearly ? `HALO PER CSR — AKUMULASI ${ctx.tahun}` : `HALO PER CSR — ${endLbl}`, { x:7.74, y:s8CurY, w:3.5, h:0.24, bold:true, fontSize:10, color:"0F172A", fontFace:"Arial" });
     s8.addText("Realisasi vs Target", { x:11.2, y:s8CurY, w:1.75, h:0.24, align:"right", bold:true, fontSize:8.2, color:"BE3B36", fontFace:"Arial" });
     const s8ChH = ctx.rekapMtd ? 2.52 : 3.36;
     const haloCsPng = renderOffscreenChartPng(720, Math.round(s8ChH * 145), c => buildPptxDualLineChart(c, haloCs.map(x=>x.nama), haloCs.map(x=>x.actual), haloCs.map(x=>x.target), { isUnit:true, showTargetLabels:true, fontSize:15, tickSize:13.5 }));
@@ -2048,25 +2474,28 @@ async function exportToPptx() {
       const mtd = ctx.rekapMtd;
       const fTgt = Number((d.salesFmc && d.salesFmc.unitTarget) || 39);
       const fPct = fTgt > 0 ? (mtd.fmc / fTgt * 100).toFixed(1) : "0.0";
+      const s9BarTitle = mtd.isYearly
+        ? `AKUMULASI INDIHOME & ORBIT ${mtd.tahun} (${mtd.monthsCount} Bln • s/d ${mtd.lastDate})`
+        : `REALISASI BERJALAN INDIHOME & ORBIT — ${BULAN_UPPER[mtd.bulan]} ${mtd.tahun} (s/d ${mtd.lastDate})`;
       s9.addShape("roundRect", { x:1.95, y:0.82, w:11.15, h:0.60, fill:{ color:"0F172A" }, line:{ color:"E50914", pt:1.2 }, rectRadius:0.08 });
-      s9.addText(`REALISASI BERJALAN INDIHOME & ORBIT — ${BULAN_UPPER[mtd.bulan]} ${mtd.tahun} (s/d ${mtd.lastDate})`, { x:2.12, y:0.90, w:5.4, h:0.42, valign:"middle", bold:true, fontSize:9.2, color:"FCA5A5", fontFace:"Arial" });
+      s9.addText(s9BarTitle, { x:2.12, y:0.90, w:5.4, h:0.42, valign:"middle", bold:true, fontSize:9.2, color:"FCA5A5", fontFace:"Arial" });
       s9.addText(`IndiHome: ${mtd.indihome}   |   Orbit: ${mtd.orbit}   |   Total FMC: ${mtd.fmc} / ${fTgt} (${fPct}%)`, { x:7.6, y:0.90, w:5.35, h:0.42, align:"right", valign:"middle", bold:true, fontSize:10.5, color:"FFFFFF", fontFace:"Arial" });
     }
     const s9Y = ctx.rekapMtd ? 1.52 : 0.84;
     const s9H = ctx.rekapMtd ? 4.82 : 5.50;
     const s9Half = (s9H - 0.12) / 2;
-    addDualLineCardToSlide(s9, "acqFmc", 1.95, s9Y, 5.48, s9H, "TREN 3 BULAN ACQUISITION FMC");
+    addDualLineCardToSlide(s9, "acqFmc", 1.95, s9Y, 5.48, s9H, ctx.isYearly ? `TREN 12 BULAN ACQUISITION FMC (${ctx.tahun})` : "TREN 3 BULAN ACQUISITION FMC");
     const ihCs  = (d.salesFmc && d.salesFmc.indihomePerCs) || [];
     const orbCs = (d.salesFmc && d.salesFmc.orbitPerCs) || [];
     const ihPng  = renderOffscreenChartPng(720, Math.round((s9Half - 0.36) * 145), c => buildPptxDualLineChart(c, ihCs.map(x=>x.nama),  ihCs.map(x=>x.actual),  ihCs.map(x=>x.target),  { isUnit:true, showTargetLabels:true, fontSize:15, tickSize:13.5 }));
     const orbPng = renderOffscreenChartPng(720, Math.round((s9Half - 0.36) * 145), c => buildPptxDualLineChart(c, orbCs.map(x=>x.nama), orbCs.map(x=>x.actual), orbCs.map(x=>x.target), { isUnit:true, showTargetLabels:true, fontSize:15, tickSize:13.5 }));
     s9.addShape("roundRect", { x:7.60, y:s9Y, w:5.50, h:s9Half, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:0.9 }, rectRadius:0.09 });
-    s9.addText("INDIHOME PER CSR", { x:7.75, y:s9Y + 0.06, w:3.4, h:0.24, bold:true, fontSize:9.8, color:"0F172A", fontFace:"Arial" });
+    s9.addText(ctx.isYearly ? `INDIHOME PER CSR (${ctx.tahun})` : "INDIHOME PER CSR", { x:7.75, y:s9Y + 0.06, w:3.4, h:0.24, bold:true, fontSize:9.8, color:"0F172A", fontFace:"Arial" });
     s9.addText("Unit Realisasi vs Target", { x:11.1, y:s9Y + 0.06, w:1.85, h:0.24, align:"right", bold:true, fontSize:8, color:"BE3B36", fontFace:"Arial" });
     s9.addImage({ data: ihPng, x:7.72, y:s9Y + 0.31, w:5.26, h:s9Half - 0.38 });
 
     s9.addShape("roundRect", { x:7.60, y:s9Y + s9Half + 0.12, w:5.50, h:s9Half, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:0.9 }, rectRadius:0.09 });
-    s9.addText("ORBIT PER CSR", { x:7.75, y:s9Y + s9Half + 0.18, w:3.4, h:0.24, bold:true, fontSize:9.8, color:"0F172A", fontFace:"Arial" });
+    s9.addText(ctx.isYearly ? `ORBIT PER CSR (${ctx.tahun})` : "ORBIT PER CSR", { x:7.75, y:s9Y + s9Half + 0.18, w:3.4, h:0.24, bold:true, fontSize:9.8, color:"0F172A", fontFace:"Arial" });
     s9.addText("Unit Realisasi vs Target", { x:11.1, y:s9Y + s9Half + 0.18, w:1.85, h:0.24, align:"right", bold:true, fontSize:8, color:"BE3B36", fontFace:"Arial" });
     s9.addImage({ data: orbPng, x:7.72, y:s9Y + s9Half + 0.43, w:5.26, h:s9Half - 0.38 });
     addPptxCallouts(s9, 6.46, 0.82, n.fmcHighlight || "", n.fmcAction || "");
@@ -2091,43 +2520,55 @@ async function exportToPptx() {
     setProg(94, "Slide 12/14: Best CS Leaderboard...");
     let s12 = pptx.addSlide();
     const bRows = ctx.curBestCs || [];
-    addPptxChrome(s12, "bestcs", "PARAMETER BEST CS — LEADERBOARD", `Periode ${ctx.months[2].label} ${ctx.tahun} • ${bRows.length} CSR`, ctx, thPptx);
+    const s12Tag = ctx.isYearly
+      ? `Akumulasi Full Year ${ctx.tahun} • ${bRows.length} CSR`
+      : `Periode ${endLbl} ${ctx.tahun} • ${bRows.length} CSR`;
+    addPptxChrome(s12, "bestcs", ctx.isYearly ? `PARAMETER BEST CS — AKUMULASI ${ctx.tahun}` : "PARAMETER BEST CS — LEADERBOARD", s12Tag, ctx, thPptx);
 
     const top3Ppt = bRows.slice(0, 3);
     if (top3Ppt.length) {
+      // Dark executive podium stage
       const stX = 1.95, stY = 0.84, stW = 11.15, stH = 2.94, floorY = stY + stH - 0.06;
       s12.addShape("roundRect", { x:stX, y:stY, w:stW, h:stH, fill:{ color:"0B1120" }, line:{ color:"1E293B", pt:1.2 }, rectRadius:0.14 });
       s12.addShape("rect", { x:stX + 0.08, y:floorY, w:stW - 0.16, h:0.06, fill:{ color:"F59E0B" }, line:{ type:"none" } });
 
+      const bestLbl1 = ctx.isYearly ? `BEST CS ${ctx.tahun}` : "BEST CS";
+      // Olympic order: Left (#2), Center Tallest (#1), Right (#3)
       const pptSlots = top3Ppt.length >= 3
         ? [
             { r: top3Ppt[1], rk: 2, cx: 4.10, pedW: 2.95, pedH: 0.94, avaSz: 0.62, ringCol:"CBD5E1", pedCol:"475569", bevelCol:"E2E8F0", scoreCol:"E2E8F0", lbl:"RUNNER UP" },
-            { r: top3Ppt[0], rk: 1, cx: 7.52, pedW: 3.35, pedH: 1.28, avaSz: 0.74, ringCol:"FACC15", pedCol:"D97706", bevelCol:"FEF08A", scoreCol:"FDE047", lbl:"BEST CS" },
+            { r: top3Ppt[0], rk: 1, cx: 7.52, pedW: 3.35, pedH: 1.28, avaSz: 0.74, ringCol:"FACC15", pedCol:"D97706", bevelCol:"FEF08A", scoreCol:"FDE047", lbl:bestLbl1 },
             { r: top3Ppt[2], rk: 3, cx: 10.95, pedW: 2.95, pedH: 0.72, avaSz: 0.58, ringCol:"FB923C", pedCol:"C2410C", bevelCol:"FED7AA", scoreCol:"FDBA74", lbl:"TOP 3" }
           ]
         : top3Ppt.length === 2
           ? [
               { r: top3Ppt[1], rk: 2, cx: 5.55, pedW: 3.10, pedH: 0.94, avaSz: 0.62, ringCol:"CBD5E1", pedCol:"475569", bevelCol:"E2E8F0", scoreCol:"E2E8F0", lbl:"RUNNER UP" },
-              { r: top3Ppt[0], rk: 1, cx: 9.45, pedW: 3.40, pedH: 1.28, avaSz: 0.74, ringCol:"FACC15", pedCol:"D97706", bevelCol:"FEF08A", scoreCol:"FDE047", lbl:"BEST CS" }
+              { r: top3Ppt[0], rk: 1, cx: 9.45, pedW: 3.40, pedH: 1.28, avaSz: 0.74, ringCol:"FACC15", pedCol:"D97706", bevelCol:"FEF08A", scoreCol:"FDE047", lbl:bestLbl1 }
             ]
           : [
-              { r: top3Ppt[0], rk: 1, cx: 7.52, pedW: 3.60, pedH: 1.28, avaSz: 0.74, ringCol:"FACC15", pedCol:"D97706", bevelCol:"FEF08A", scoreCol:"FDE047", lbl:"BEST CS" }
+              { r: top3Ppt[0], rk: 1, cx: 7.52, pedW: 3.60, pedH: 1.28, avaSz: 0.74, ringCol:"FACC15", pedCol:"D97706", bevelCol:"FEF08A", scoreCol:"FDE047", lbl:bestLbl1 }
             ];
 
       pptSlots.forEach(sl => {
         const px = sl.cx - sl.pedW / 2;
         const pedY = floorY - sl.pedH;
+        // Pedestal block + metallic top bevel
         s12.addShape("rect", { x:px, y:pedY, w:sl.pedW, h:sl.pedH, fill:{ color:sl.pedCol }, line:{ color:sl.bevelCol, pt:0.75 } });
         s12.addShape("rect", { x:px, y:pedY, w:sl.pedW, h:0.07, fill:{ color:sl.bevelCol }, line:{ type:"none" } });
         s12.addText(String(sl.rk), { x:px, y:pedY + 0.08, w:sl.pedW, h:sl.pedH - 0.34, align:"center", valign:"middle", bold:true, fontSize: sl.rk === 1 ? 30 : (sl.rk === 2 ? 24 : 20), color:"FFFFFF", fontFace:"Arial" });
         s12.addText(sl.lbl, { x:px, y:floorY - 0.28, w:sl.pedW, h:0.22, align:"center", valign:"middle", bold:true, fontSize:8, color:"FEF9C3", fontFace:"Arial" });
 
+        // Name & score stacked neatly above pedestal
         const scoreY = pedY - 0.30;
         const nameY = scoreY - 0.24;
         const avaY = nameY - sl.avaSz - 0.08;
         s12.addText(String(sl.r.namaCs || "").slice(0, 22), { x:px - 0.12, y:nameY, w:sl.pedW + 0.24, h:0.24, align:"center", valign:"middle", bold:true, fontSize: sl.rk === 1 ? 11 : 9.8, color:"FFFFFF", fontFace:"Arial" });
-        s12.addText(`${fmtPct(sl.r.total, 1)}   (C ${fmtPct(sl.r.compliance,0)} · Sv ${fmtPct(sl.r.service,0)} · Sl ${fmtPct(sl.r.sales,0)})`, { x:px - 0.15, y:scoreY, w:sl.pedW + 0.30, h:0.24, align:"center", valign:"middle", bold:true, fontSize: sl.rk === 1 ? 9.5 : 8.4, color:sl.scoreCol, fontFace:"Arial" });
+        const podScoreTxt = ctx.isYearly
+          ? `${fmtPct(sl.r.total, 1)}   (${sl.r.monthsCount || 0} bln · ${sl.r.winsCount || 0}× #1)`
+          : `${fmtPct(sl.r.total, 1)}   (C ${fmtPct(sl.r.compliance,0)} · Sv ${fmtPct(sl.r.service,0)} · Sl ${fmtPct(sl.r.sales,0)})`;
+        s12.addText(podScoreTxt, { x:px - 0.15, y:scoreY, w:sl.pedW + 0.30, h:0.24, align:"center", valign:"middle", bold:true, fontSize: sl.rk === 1 ? 9.5 : 8.4, color:sl.scoreCol, fontFace:"Arial" });
 
+        // Circular avatar with metallic halo ring
         const avaX = sl.cx - sl.avaSz / 2;
         s12.addShape("ellipse", { x:avaX - 0.04, y:avaY - 0.04, w:sl.avaSz + 0.08, h:sl.avaSz + 0.08, fill:{ color:sl.ringCol }, line:{ type:"none" } });
         const tmObj = findTeamMemberByName(teamProfile, sl.r.namaCs);
@@ -2151,15 +2592,16 @@ async function exportToPptx() {
       {text:"SERVICE (35%)",options:{bold:true,fill:"0F172A",color:"F8FAFC",align:"center"}},
       {text:"SALES (25%)",options:{bold:true,fill:"0F172A",color:"F8FAFC",align:"center"}},
       {text:"HEALTHY (20%)",options:{bold:true,fill:"0F172A",color:"F8FAFC",align:"center"}},
-      {text:"TOTAL SKOR",options:{bold:true,fill:"0F172A",color:"F8FAFC",align:"center"}},
+      {text:ctx.isYearly ? "RATA-RATA SKOR" : "TOTAL SKOR",options:{bold:true,fill:"0F172A",color:"F8FAFC",align:"center"}},
       {text:"RANK",options:{bold:true,fill:"0F172A",color:"F8FAFC",align:"center"}}
     ]];
     (bRows.length ? bRows : [{namaCs:"Belum ada data",compliance:0,service:0,sales:0,healthy:0,total:0,ranking:"-"}]).forEach((r, idx) => {
       const rk = r.ranking || (idx + 1);
       const bg = rk === 1 ? "FEFCE8" : "FFFFFF";
       const mBg = rk === 1 ? "FACC15" : (rk === 2 ? "CBD5E1" : (rk === 3 ? "FB923C" : "F1F5F9"));
+      const nmTxt = ctx.isYearly && r.monthsCount ? `${r.namaCs} (${r.monthsCount} bln${r.winsCount ? ` · ${r.winsCount}× #1` : ""})` : r.namaCs;
       bTbl.push([
-        {text:r.namaCs, options:{bold:true,fill:bg,color:"0F172A"}},
+        {text:nmTxt, options:{bold:true,fill:bg,color:"0F172A"}},
         {text:fmtPct(r.compliance,1), options:{align:"center",fill:bg,color:"0F172A"}},
         {text:fmtPct(r.service,1),    options:{align:"center",fill:bg,color:"0F172A"}},
         {text:fmtPct(r.sales,1),      options:{align:"center",fill:bg,color:"0F172A"}},
@@ -2171,12 +2613,12 @@ async function exportToPptx() {
     const bRowCount = Math.max(2, bTbl.length);
     const bTblY = top3Ppt.length ? 3.92 : 1.10;
     const bRowH = Math.min(0.46, Math.max(0.32, (7.18 - bTblY) / bRowCount));
-    s12.addTable(bTbl, { x:1.95, y:bTblY, w:11.15, rowH:bRowH, fontSize:10.8, fontFace:"Arial", border:{ pt:0.75, color:"CBD5E1" }, colW:[3.25,1.45,1.35,1.25,1.35,1.45,1.05] });
+    s12.addTable(bTbl, { x:1.95, y:bTblY, w:11.15, rowH:bRowH, fontSize:10.5, fontFace:"Arial", border:{ pt:0.75, color:"CBD5E1" }, colW:[3.35,1.40,1.35,1.25,1.35,1.45,1.00] });
 
     // ==================== SLIDE 13: BEST CS SPOTLIGHT ====================
     setProg(97, "Slide 13/14: Best CS Spotlight...");
     let s13 = pptx.addSlide();
-    addPptxChrome(s13, "bestcs", `BEST CS PERIODE ${ctx.months[2].label} ${ctx.tahun}`, "Champion GraPARI Painan", ctx, thPptx);
+    addPptxChrome(s13, "bestcs", ctx.isYearly ? `BEST OF THE BEST CS TAHUN ${ctx.tahun}` : `BEST CS PERIODE ${endLbl} ${ctx.tahun}`, ctx.isYearly ? `Annual Champion ${ctx.tahun}` : "Champion GraPARI Painan", ctx, thPptx);
     const win = bRows.find(r => r.ranking === 1) || bRows[0] || null;
     const tmWin = win ? findTeamMemberByName(teamProfile, win.namaCs) : null;
     const winPhoto = getPhotoData(tmWin);
@@ -2189,12 +2631,15 @@ async function exportToPptx() {
       s13.addShape("ellipse", { x:2.70, y:2.30, w:2.60, h:2.60, fill:{ color:"E50914" }, line:{ color:"FACC15", pt:5 } });
       s13.addText(ini, { x:2.70, y:2.30, w:2.60, h:2.60, align:"center", valign:"middle", bold:true, fontSize:54, color:"FFFFFF", fontFace:"Arial" });
     }
-    s13.addText("BEST OF THE BEST CUSTOMER SERVICE", { x:5.72, y:1.85, w:6.9, h:0.38, bold:true, fontSize:12.5, color:"B45309", fontFace:"Arial" });
+    s13.addText(ctx.isYearly ? `ANNUAL CHAMPION — BEST CS TAHUN ${ctx.tahun}` : "BEST OF THE BEST CUSTOMER SERVICE", { x:5.72, y:1.85, w:6.9, h:0.38, bold:true, fontSize:12.5, color:"B45309", fontFace:"Arial" });
     s13.addText(win ? win.namaCs : "BELUM ADA DATA", { x:5.72, y:2.30, w:6.9, h:1.05, bold:true, fontSize:36, color:"0F172A", fontFace:"Arial" });
-    s13.addText(`CSR GRAPARI PAINAN • PERIODE ${ctx.months[2].label} ${ctx.tahun}`, { x:5.72, y:3.42, w:6.9, h:0.40, bold:true, fontSize:14, color:"E50914", fontFace:"Arial" });
+    const winSubPptx = ctx.isYearly
+      ? `CSR GRAPARI PAINAN • FULL YEAR ${ctx.tahun}${win && win.monthsCount ? ` (${win.monthsCount} BULAN • ${win.winsCount || 0}× JUARA #1)` : ""}`
+      : `CSR GRAPARI PAINAN • PERIODE ${endLbl} ${ctx.tahun}`;
+    s13.addText(winSubPptx, { x:5.72, y:3.42, w:6.9, h:0.40, bold:true, fontSize:13.5, color:"E50914", fontFace:"Arial" });
     if (win) {
       const winPills = [
-        { l:"TOTAL SKOR", v:fmtPct(win.total,1), c:"E50914" },
+        { l:ctx.isYearly ? "RATA-RATA SKOR" : "TOTAL SKOR", v:fmtPct(win.total,1), c:"E50914" },
         { l:"COMPLIANCE", v:fmtPct(win.compliance,1), c:"0F172A" },
         { l:"SERVICE",    v:fmtPct(win.service,1), c:"0F172A" },
         { l:"SALES",      v:fmtPct(win.sales,1), c:"0F172A" },
@@ -2203,7 +2648,7 @@ async function exportToPptx() {
       winPills.forEach((p, idx) => {
         const px = 5.72 + idx * 1.38;
         s13.addShape("roundRect", { x:px, y:4.20, w:1.28, h:0.86, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:0.9 }, rectRadius:0.09 });
-        s13.addText(p.l, { x:px + 0.04, y:4.28, w:1.20, h:0.24, align:"center", bold:true, fontSize:7.5, color:"64748B", fontFace:"Arial" });
+        s13.addText(p.l, { x:px + 0.04, y:4.28, w:1.20, h:0.24, align:"center", bold:true, fontSize:7.2, color:"64748B", fontFace:"Arial" });
         s13.addText(p.v, { x:px + 0.04, y:4.54, w:1.20, h:0.42, align:"center", bold:true, fontSize:14, color:p.c, fontFace:"Arial" });
       });
     }
@@ -2213,7 +2658,7 @@ async function exportToPptx() {
     let s14 = pptx.addSlide();
     const clBadge = (n.closingBadge && n.closingBadge.trim()) ? n.closingBadge.trim() : "GRAPARI PAINAN • TELKOMSEL";
     const clTitle = (n.closingTitle && n.closingTitle.trim()) ? n.closingTitle.trim() : "TERIMO KASIH";
-    const clSub   = (n.closingSubtitle && n.closingSubtitle.trim()) ? n.closingSubtitle.trim() : `Review Performance GraPARI Painan • Periode ${ctx.months[2].label} ${ctx.tahun}`;
+    const clSub   = (n.closingSubtitle && n.closingSubtitle.trim()) ? n.closingSubtitle.trim() : (ctx.isYearly ? `Annual Review Performance Tahun ${ctx.tahun} (Januari – Desember)` : `Review Performance GraPARI Painan • Periode ${endLbl} ${ctx.tahun}`);
     const clQuote = (n.closingQuote && n.closingQuote.trim()) ? n.closingQuote.trim() : "";
     const clWords = clTitle.split(/\s+/);
     const clRuns = clWords.length >= 2
@@ -2241,7 +2686,9 @@ async function exportToPptx() {
     if (clQuote) s14.addText(`“${clQuote}”`, { x:2.50, y:4.65, w:10.0, h:0.60, align:"center", italic:true, fontSize:13, color:"CBD5E1", fontFace:"Arial" });
 
     setProg(100, "Mengunduh file .PPTX...");
-    const fname = `Review_Performance_GraPARI_Painan_${ctx.months[2].label}_${ctx.tahun}.pptx`;
+    const fname = ctx.isYearly
+      ? `Annual_Review_Performance_GraPARI_Painan_${ctx.tahun}.pptx`
+      : `Review_Performance_GraPARI_Painan_${endLbl}_${ctx.tahun}.pptx`;
     await pptx.writeFile({ fileName: fname });
     showToast("File PowerPoint berhasil didownload: " + fname);
   } catch (err) {
@@ -2265,7 +2712,14 @@ function renderFilmstrip() {
 function getOrCreateDeckEntry(ctx) {
   let rec = deckRecords.find(r => r.periodeKey === ctx.key);
   if (!rec) {
-    rec = { periodeKey: ctx.key, tahun: ctx.tahun, bulan: ctx.bulan, deck: JSON.parse(JSON.stringify(ctx.curDeck)) };
+    let baseDeck;
+    if (ctx.isYearly) {
+      baseDeck = makeDefaultDeckMonth();
+      baseDeck.notes = JSON.parse(JSON.stringify((ctx.curDeck && ctx.curDeck.notes) || {}));
+    } else {
+      baseDeck = JSON.parse(JSON.stringify(ctx.curDeck));
+    }
+    rec = { periodeKey: ctx.key, tahun: ctx.tahun, bulan: ctx.bulan, deck: baseDeck };
     deckRecords.push(rec);
   }
   rec.deck.notes = rec.deck.notes || {};
@@ -2298,12 +2752,13 @@ function renderNoteEditorFields() {
   const ctx = getPeriodCtx();
   const n = ctx.curDeck.notes || {};
   const box = document.getElementById("neFields");
+  const endM = ctx.months[ctx.months.length - 1];
   if (sNum === 1) {
     const th = resolveSlideTheme(ctx);
     box.innerHTML = `
       <div><label>Label Badge Atas (Cover)</label><input type="text" id="ne_f1" value="${escHtmlSafe(n.coverBadge || "TELKOMSEL • GRAPARI PAINAN")}" oninput="liveApplyNote()"></div>
-      <div><label>Judul Utama Cover (Enter = baris baru, baris ke-2 warna aksen)</label><textarea id="ne_f2" rows="3" oninput="liveApplyNote()">${escHtmlSafe(n.coverTitle || "REVIEW\nPERFORMANCE\nGRAPARI PAINAN")}</textarea></div>
-      <div><label>Subjudul / Periode (kosongkan = otomatis bulan &amp; tahun)</label><input type="text" id="ne_f3" placeholder="PERIODE ${ctx.months[2].label} ${ctx.tahun}" value="${escHtmlSafe(n.coverSubtitle || "")}" oninput="liveApplyNote()"></div>
+      <div><label>Judul Utama Cover (Enter = baris baru, baris ke-2 warna aksen)</label><textarea id="ne_f2" rows="3" oninput="liveApplyNote()">${escHtmlSafe(n.coverTitle || (ctx.isYearly ? "ANNUAL REVIEW\nPERFORMANCE\nGRAPARI PAINAN" : "REVIEW\nPERFORMANCE\nGRAPARI PAINAN"))}</textarea></div>
+      <div><label>Subjudul / Periode (kosongkan = otomatis)</label><input type="text" id="ne_f3" placeholder="${ctx.isYearly ? `FULL YEAR ${ctx.tahun} (JANUARI – DESEMBER)` : `PERIODE ${endM.label} ${ctx.tahun}`}" value="${escHtmlSafe(n.coverSubtitle || "")}" oninput="liveApplyNote()"></div>
       <hr style="border:none;border-top:1px solid #e2e8f0;margin:4px 0;">
       <div>
         <label><i class="fas fa-image" style="color:#e50914"></i> Foto Background Cover (Foto GraPARI / Lainnya)</label>
@@ -2346,7 +2801,7 @@ function renderNoteEditorFields() {
     const t6 = getSlide6TnpsContext(ctx);
     box.innerHTML = `
       <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:9px 11px;font-size:11px;color:#0f172a;">
-        <div style="font-weight:900;margin-bottom:4px;"><i class="fas fa-database" style="color:#e50914"></i> Info Sheet TNPS (${ctx.months[2].labelTitle} ${ctx.tahun})</div>
+        <div style="font-weight:900;margin-bottom:4px;"><i class="fas fa-database" style="color:#e50914"></i> Info Sheet TNPS (${ctx.isYearly ? `Full Year ${ctx.tahun}` : `${endM.labelTitle} ${ctx.tahun}`})</div>
         <div style="line-height:1.45;color:#334155;">
           <b>Mobile (DATA_TNPS):</b> ${t6.mobStat.total} respon • <span style="color:#15803d;font-weight:800;">Promoter ${t6.mobStat.promoter}</span> • <span style="color:#b45309;font-weight:800;">Passive ${t6.mobStat.passive}</span> • <span style="color:#b91c1c;font-weight:800;">Detractor ${t6.mobStat.detractor}</span><br>
           <b>Fix (DATA_TNPS_FIX):</b> ${t6.fixStat.total} respon • <span style="color:#15803d;font-weight:800;">Promoter ${t6.fixStat.promoter}</span> • <span style="color:#b45309;font-weight:800;">Passive ${t6.fixStat.passive}</span> • <span style="color:#b91c1c;font-weight:800;">Detractor ${t6.fixStat.detractor}</span>
@@ -2378,7 +2833,7 @@ function renderNoteEditorFields() {
     box.innerHTML = `
       <div><label>Badge Atas Penutup</label><input type="text" id="ne_f1" value="${escHtmlSafe(n.closingBadge || "GRAPARI PAINAN • TELKOMSEL")}" oninput="liveApplyNote()"></div>
       <div><label>Judul Penutup (misal: TERIMO KASIH / THANK YOU)</label><input type="text" id="ne_f2" value="${escHtmlSafe(n.closingTitle || "TERIMO KASIH")}" oninput="liveApplyNote()"></div>
-      <div><label>Subjudul Penutup (kosongkan = otomatis bulan &amp; tahun)</label><input type="text" id="ne_f3" placeholder="Review Performance Periode ${ctx.months[2].label} ${ctx.tahun}" value="${escHtmlSafe(n.closingSubtitle || "")}" oninput="liveApplyNote()"></div>
+      <div><label>Subjudul Penutup (kosongkan = otomatis)</label><input type="text" id="ne_f3" placeholder="${ctx.isYearly ? `Annual Review Performance Tahun ${ctx.tahun} (Januari – Desember)` : `Review Performance Periode ${endM.label} ${ctx.tahun}`}" value="${escHtmlSafe(n.closingSubtitle || "")}" oninput="liveApplyNote()"></div>
       <div><label>Kalimat Penutup / Motivasi (opsional)</label><textarea id="ne_f4" rows="2" oninput="liveApplyNote()">${escHtmlSafe(n.closingQuote || "")}</textarea></div>`;
   }
 }
@@ -2470,8 +2925,9 @@ async function pullCuratedTnpsToDrawer() {
   if (fresh) tnpsLiveData = fresh;
   const ctx = getPeriodCtx();
   const rec = getOrCreateDeckEntry(ctx);
-  const mobStat = summarizeTnpsForPeriod(tnpsLiveData.mobile, ctx.tahun, ctx.bulan, 3);
-  const fixStat = summarizeTnpsForPeriod(tnpsLiveData.fix, ctx.tahun, ctx.bulan, 3);
+  const tnpsBulan = ctx.isYearly ? 0 : ctx.bulan;
+  const mobStat = summarizeTnpsForPeriod(tnpsLiveData.mobile, ctx.tahun, tnpsBulan, 3);
+  const fixStat = summarizeTnpsForPeriod(tnpsLiveData.fix, ctx.tahun, tnpsBulan, 3);
   if (mobStat.highlights.length) rec.deck.notes.tnpsMobileNotes = mobStat.highlights;
   if (fixStat.highlights.length) rec.deck.notes.tnpsFixNotes = fixStat.highlights;
   renderNoteEditorFields();
@@ -2482,14 +2938,17 @@ async function pullCuratedTnpsToDrawer() {
 function runAutoAnalyzeCurrentSlide() {
   const sNum = Number(document.getElementById("neSlide").value);
   const ctx = getPeriodCtx();
-  const gen = generateAutoSlideNotes(ctx, deckRecords);
+  const gen = ctx.isYearly
+    ? buildAnnualDefaultNotes(ctx.tahun, ctx.curDeck, ctx.filledMonthsCount)
+    : generateAutoSlideNotes(ctx, deckRecords);
   const rec = getOrCreateDeckEntry(ctx);
   const n = rec.deck.notes;
+  const tnpsBulan = ctx.isYearly ? 0 : ctx.bulan;
   if (sNum === 4) { n.kpiHighlight = gen.kpiHighlight; n.kpiAction = gen.kpiAction; }
   else if (sNum === 5) { n.serviceHighlight = gen.serviceHighlight; n.serviceAction = gen.serviceAction; }
   else if (sNum === 6) {
-    const mobStat = summarizeTnpsForPeriod(tnpsLiveData.mobile, ctx.tahun, ctx.bulan, 3);
-    const fixStat = summarizeTnpsForPeriod(tnpsLiveData.fix, ctx.tahun, ctx.bulan, 3);
+    const mobStat = summarizeTnpsForPeriod(tnpsLiveData.mobile, ctx.tahun, tnpsBulan, 3);
+    const fixStat = summarizeTnpsForPeriod(tnpsLiveData.fix, ctx.tahun, tnpsBulan, 3);
     if (mobStat.highlights.length) n.tnpsMobileNotes = mobStat.highlights;
     if (fixStat.highlights.length) n.tnpsFixNotes = fixStat.highlights;
     n.tnpsAction = gen.tnpsAction;
@@ -2505,10 +2964,13 @@ function runAutoAnalyzeCurrentSlide() {
 
 function runAutoAnalyzeAllSlides() {
   const ctx = getPeriodCtx();
-  const gen = generateAutoSlideNotes(ctx, deckRecords);
+  const gen = ctx.isYearly
+    ? buildAnnualDefaultNotes(ctx.tahun, ctx.curDeck, ctx.filledMonthsCount)
+    : generateAutoSlideNotes(ctx, deckRecords);
   const rec = getOrCreateDeckEntry(ctx);
-  const mobStat = summarizeTnpsForPeriod(tnpsLiveData.mobile, ctx.tahun, ctx.bulan, 3);
-  const fixStat = summarizeTnpsForPeriod(tnpsLiveData.fix, ctx.tahun, ctx.bulan, 3);
+  const tnpsBulan = ctx.isYearly ? 0 : ctx.bulan;
+  const mobStat = summarizeTnpsForPeriod(tnpsLiveData.mobile, ctx.tahun, tnpsBulan, 3);
+  const fixStat = summarizeTnpsForPeriod(tnpsLiveData.fix, ctx.tahun, tnpsBulan, 3);
   rec.deck.notes = Object.assign({}, rec.deck.notes || {}, gen);
   if (mobStat.highlights.length) rec.deck.notes.tnpsMobileNotes = mobStat.highlights;
   if (fixStat.highlights.length) rec.deck.notes.tnpsFixNotes = fixStat.highlights;
@@ -2528,7 +2990,8 @@ async function saveNoteEditor() {
     const res = await apiPost({ action: "simpanKpiDeck", tahun: ctx.tahun, bulan: ctx.bulan, deck: rec.deck });
     if (!res.success) throw new Error(res.error || "Gagal simpan catatan");
     renderSlide();
-    showToast("Catatan slide periode " + ctx.months[2].labelTitle + " " + ctx.tahun + " tersimpan di Sheet!");
+    const periodMsg = ctx.isYearly ? `Full Year ${ctx.tahun}` : `${ctx.months[ctx.months.length - 1].labelTitle} ${ctx.tahun}`;
+    showToast("Catatan slide periode " + periodMsg + " tersimpan di Sheet!");
   } catch (err) {
     showToast("Gagal simpan: " + err.message, "error");
   } finally {
@@ -2567,10 +3030,10 @@ async function bootAll() {
       ...deckRecords.map(r => ({ t: r.tahun, b: r.bulan, k: r.periodeKey })),
       ...interaksiRecords.map(r => ({ t: r.tahun, b: r.bulan, k: r.periodeKey })),
       ...bestCsRecords.map(r => ({ t: r.tahun, b: r.bulan, k: r.periodeKey }))
-    ].filter(x => x.t && x.b).sort((a, b) => a.k.localeCompare(b.k));
+    ].filter(x => x.t && Number(x.b) >= 1 && Number(x.b) <= 12).sort((a, b) => a.k.localeCompare(b.k));
     if (allKeys.length) {
       const filledDeck = deckRecords
-        .filter(r => r.deck && r.deck.kpi && Object.values(r.deck.kpi).some(x => x && x.actual !== "" && x.actual != null))
+        .filter(r => Number(r.bulan) >= 1 && Number(r.bulan) <= 12 && r.deck && r.deck.kpi && Object.values(r.deck.kpi).some(x => x && x.actual !== "" && x.actual != null))
         .sort((a, b) => String(a.periodeKey || "").localeCompare(String(b.periodeKey || "")));
       const last = filledDeck.length ? { t: filledDeck[filledDeck.length - 1].tahun, b: filledDeck[filledDeck.length - 1].bulan } : allKeys[allKeys.length - 1];
       document.getElementById("selTahun").value = last.t;
