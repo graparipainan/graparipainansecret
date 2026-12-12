@@ -80,12 +80,14 @@
   .s2-ava img { width:100%; height:100%; object-fit:cover; }
   .s2-nm { font-size:14px; font-weight:900; color:#0f172a; }
   .s2-jb { font-size:11.5px; font-weight:700; color:#e50914; margin-top:3px; }
-  .s3-top { display:grid; grid-template-columns:430px 1fr; gap:16px; height:228px; margin-bottom:10px; }
-  .s3-box { border:1px solid #e2e8f0; border-radius:12px; padding:10px 12px; background:#fff; display:flex; flex-direction:column; }
+  .s3-top { display:grid; grid-template-columns:430px minmax(0,1fr); gap:16px; height:228px; flex-shrink:0; margin-bottom:10px; overflow:hidden; }
+  .s3-box { border:1px solid #e2e8f0; border-radius:12px; padding:10px 12px; background:#fff; display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden; }
+  .s3-visit-wrap { flex:1; position:relative; min-width:0; min-height:0; width:100%; overflow:hidden; }
   .s3-box-t { font-size:11.5px; font-weight:900; color:#111827; margin-bottom:4px; display:flex; justify-content:space-between; }
-  .s3-bot { flex:1; display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; min-height:0; }
-  .s3-icard { border:1px solid #e2e8f0; border-radius:11px; padding:8px; background:#fff; display:flex; flex-direction:column; min-height:0; }
-  .s3-donut-wrap { position:relative; height:158px; display:flex; align-items:center; justify-content:center; }
+  .s3-bot { flex:1; display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px; min-height:0; overflow:hidden; }
+  .s3-icard { border:1px solid #e2e8f0; border-radius:11px; padding:8px; background:#fff; display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden; }
+  .s3-donut-wrap { position:relative; height:158px; flex-shrink:0; width:100%; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+  .s3-visit-wrap canvas, .s3-donut-wrap canvas, .s-chart-area canvas { position:absolute; inset:0; width:100% !important; height:100% !important; display:block; }
   .s3-donut-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none; text-align:center; }
   .s3-donut-center b { font-size:10.5px; font-weight:900; color:#e50914; line-height:1.1; }
   .s3-donut-center span { font-size:15px; font-weight:900; color:#e50914; }
@@ -105,14 +107,13 @@
   .s4-notes { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:10px; }
   .s-callout { background:#fef2f2; border-left:5px solid #e50914; padding:8px 12px; border-radius:0 8px 8px 0; font-size:11.5px; font-weight:700; color:#111827; line-height:1.35; }
   .s-callout.dark { background:#f1f5f9; border-left-color:#0f172a; }
-  .s-cols-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; flex:1; min-height:0; }
-  .s-cols-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; flex:1; min-height:0; }
-  .s-panel { border:1px solid #e2e8f0; border-radius:13px; padding:12px 14px; background:#fff; display:flex; flex-direction:column; min-height:0; box-shadow:0 3px 10px rgba(15,23,42,.04); }
+  .s-cols-3 { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:14px; flex:1; min-height:0; overflow:hidden; }
+  .s-cols-2 { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:16px; flex:1; min-height:0; overflow:hidden; }
+  .s-panel { border:1px solid #e2e8f0; border-radius:13px; padding:12px 14px; background:#fff; display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden; box-shadow:0 3px 10px rgba(15,23,42,.04); }
   .s-panel-hd { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
   .s-panel-hd h3 { font-size:13.5px; font-weight:900; color:#111827; }
   .s-panel-hd span { font-size:10.5px; font-weight:800; color:#be3b36; background:#fef2f2; padding:2px 8px; border-radius:999px; }
-  .s-chart-area { flex:1; position:relative; min-height:0; overflow:hidden; width:100%; }
-  .s-chart-area canvas { display:block; max-width:100% !important; max-height:100% !important; }
+  .s-chart-area { flex:1; position:relative; min-width:0; min-height:0; overflow:hidden; width:100%; }
   .s-gauge-row { display:flex; align-items:center; justify-content:center; gap:14px; padding-top:6px; border-top:1px dashed #e2e8f0; margin-top:6px; }
   .s-range-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px; }
   .s-range-pill { font-size:9.5px; font-weight:900; color:#111827; border:1px solid #cbd5e1; padding:1px 7px; border-radius:5px; background:#fff; }
@@ -428,8 +429,9 @@
   </div>
 </div>
 
-<script src="shared.js?v=8"></script>
+<script src="shared.js?v=10"></script>
 <script>
+window.__GP_SLIDE_STAGE_MODE = true;
 const SLIDES_META = [
   { num:1,  sec:"cover",       title:"Cover — Review Performance GraPARI Painan",      secLabel:"COVER" },
   { num:2,  sec:"team",        title:"Team Profile GraPARI Painan",                    secLabel:"TEAM PROFILE" },
@@ -472,24 +474,6 @@ let laserOn = false;
 function destroySlideCharts() {
   slideCharts.forEach(c => { try { c.destroy(); } catch (e) {} });
   slideCharts = [];
-}
-
-function lockSlideChartsToUnscaledBox() {
-  slideCharts.forEach(ch => {
-    try {
-      if (!ch || !ch.canvas || !ch.canvas.parentElement) return;
-      const box = ch.canvas.parentElement;
-      const w = Math.floor(box.clientWidth);
-      const h = Math.floor(box.clientHeight);
-      if (w > 20 && h > 20) {
-        ch.options.responsive = false;
-        ch.options.maintainAspectRatio = false;
-        ch.resize(w, h);
-        ch.canvas.style.width = w + "px";
-        ch.canvas.style.height = h + "px";
-      }
-    } catch (e) {}
-  });
 }
 
 function fitStage() {
@@ -630,8 +614,7 @@ function renderSlide() {
   else if (currentSlide === 13) renderSlide13(stage, ctx);
   else if (currentSlide === 14) renderSlide14(stage, ctx);
   applySlideTheme(stage, ctx);
-  lockSlideChartsToUnscaledBox();
-  requestAnimationFrame(() => { lockSlideChartsToUnscaledBox(); fitStage(); });
+  requestAnimationFrame(() => fitStage());
 }
 
 function resolveSlideTheme(ctx) {
@@ -787,7 +770,7 @@ function renderSlide3(stage, ctx) {
       <div class="s3-top">
         <div class="s3-box">
           ${rangeRibbonHtml(ctx.months)}
-          <div style="flex:1;position:relative;min-height:0;"><canvas id="s3_visit"></canvas></div>
+          <div class="s3-visit-wrap"><canvas id="s3_visit"></canvas></div>
         </div>
         <div class="s3-box" style="justify-content:center;">
           <div class="s3-box-t"><span>PRODUKTIVITY PER CSR — ${ctx.months[2].label}</span><span style="color:#be3b36;">AVG Target: ${avg.toFixed(2)}</span></div>
@@ -821,6 +804,7 @@ function renderSlide3(stage, ctx) {
 
   cats.forEach((c, idx) => {
     const cv = document.getElementById("s3_don_" + idx);
+    const stageLock = prepareUnscaledStageCanvas(cv);
     const vals = c.rows.length ? c.rows.map(r => Number(r.count || 0)) : [1];
     const lbls = c.rows.length ? c.rows.map(r => r.name || r.label) : ["Belum ada data"];
     const cols = c.rows.length ? PPTX_DONUT_PALETTE : ["#e2e8f0"];
@@ -828,7 +812,10 @@ function renderSlide3(stage, ctx) {
       type: "doughnut",
       data: { labels: lbls, datasets: [{ data: vals, backgroundColor: cols, borderWidth: 1.5, borderColor: "#ffffff" }] },
       options: {
-        responsive: true, maintainAspectRatio: false, cutout: "54%",
+        responsive: stageLock ? false : true,
+        maintainAspectRatio: false,
+        devicePixelRatio: stageLock ? stageLock.devicePixelRatio : undefined,
+        cutout: "54%",
         plugins: { legend: { display: false }, tooltip: { enabled: !!c.rows.length } }
       }
     }));
@@ -1449,6 +1436,7 @@ document.addEventListener("keydown", e => {
 
 function renderOffscreenChartPng(width, height, builderFn) {
   const c = document.createElement("canvas");
+  c.dataset.offscreen = "1";
   c.width = width; c.height = height;
   c.style.position = "fixed"; c.style.left = "-9999px"; c.style.top = "-9999px";
   c.style.width = width + "px"; c.style.height = height + "px";
