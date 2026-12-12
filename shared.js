@@ -563,8 +563,26 @@ const PPTX_DATALABEL_PLUGIN = {
   }
 };
 
+function prepareUnscaledStageCanvas(canvas) {
+  if (!canvas || !window.__GP_SLIDE_STAGE_MODE) return null;
+  if (canvas.dataset && canvas.dataset.offscreen === "1") {
+    return { responsive: false, devicePixelRatio: 1 };
+  }
+  const box = canvas.parentElement;
+  if (!box || box === document.body) return null;
+  const w = Math.max(80, Math.floor(box.clientWidth));
+  const h = Math.max(60, Math.floor(box.clientHeight));
+  canvas.width = w;
+  canvas.height = h;
+  canvas.style.width = w + "px";
+  canvas.style.height = h + "px";
+  const dpr = Math.max(typeof window !== "undefined" && window.devicePixelRatio ? window.devicePixelRatio : 1, 2);
+  return { responsive: false, devicePixelRatio: dpr, width: w, height: h };
+}
+
 function buildPptxVisitBarChart(canvas, labels, values, fontSize) {
   if (!window.Chart) return null;
+  const stageLock = prepareUnscaledStageCanvas(canvas);
   const nums = values.map(v => (v === "" || v == null || isNaN(Number(v))) ? 0 : Number(v));
   const nonZero = nums.filter(v => v > 0);
   const maxV = nonZero.length ? Math.max(...nonZero) : 1000;
@@ -587,8 +605,9 @@ function buildPptxVisitBarChart(canvas, labels, values, fontSize) {
       }]
     },
     options: {
-      responsive: true,
+      responsive: stageLock ? false : true,
       maintainAspectRatio: false,
+      devicePixelRatio: stageLock ? stageLock.devicePixelRatio : undefined,
       animation: { duration: 450 },
       layout: { padding: { top: 8, right: 8, left: 4, bottom: 0 } },
       plugins: {
@@ -621,6 +640,7 @@ function buildPptxVisitBarChart(canvas, labels, values, fontSize) {
 
 function buildPptxDualLineChart(canvas, labels, actualArr, targetArr, opts) {
   if (!window.Chart) return null;
+  const stageLock = prepareUnscaledStageCanvas(canvas);
   const o = opts || {};
   const actuals = actualArr.map(v => (v === "" || v == null || isNaN(Number(v))) ? null : Number(v));
   const targets = targetArr.map(v => (v === "" || v == null || isNaN(Number(v))) ? null : Number(v));
@@ -686,8 +706,9 @@ function buildPptxDualLineChart(canvas, labels, actualArr, targetArr, opts) {
       ]
     },
     options: {
-      responsive: true,
+      responsive: stageLock ? false : true,
       maintainAspectRatio: false,
+      devicePixelRatio: stageLock ? stageLock.devicePixelRatio : undefined,
       animation: { duration: 400 },
       layout: { padding: { top: 24, right: 20, left: 10, bottom: 8 } },
       plugins: {
@@ -1166,18 +1187,24 @@ function findTeamMemberByName(teamList, nama) {
   }
 
   async function detectAuthBackend() {
+    let gasReason = "";
     // 1. Prioritas utama: Google Apps Script BestCS_API (AuthGuard.gs)
     if (isApiConfigured()) {
       try {
         const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-        const timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
         const r = await fetch(getApiUrl() + "?action=authStatus", { method: "GET", redirect: "follow", signal: ctrl ? ctrl.signal : undefined });
         if (timer) clearTimeout(timer);
-        const j = JSON.parse(await r.text());
+        const rawTxt = await r.text();
+        let j = null;
+        try { j = JSON.parse(rawTxt); } catch (pe) { gasReason = "Respon Apps Script bukan JSON (cek akses Deploy = Anyone)."; }
         if (j && j.success === true && typeof j.configured === "boolean") {
-          return { backend: "gas", configured: j.configured, mode: j.mode || "gas", hintUser: j.hintUser || "" };
+          return { backend: "gas", configured: j.configured, mode: j.mode || "gas" };
         }
-      } catch (e) {}
+        if (j && j.error) gasReason = String(j.error);
+      } catch (e) {
+        gasReason = (e && e.name === "AbortError") ? "Timeout menghubungi Apps Script." : "Gagal terhubung ke Apps Script.";
+      }
     }
     // 2. Preview Server Auth (/api/auth/status)
     try {
@@ -1185,12 +1212,12 @@ function findTeamMemberByName(teamList, nama) {
       if (r2.ok) {
         const j2 = JSON.parse(await r2.text());
         if (j2 && j2.success === true && typeof j2.configured === "boolean") {
-          return { backend: "local", configured: j2.configured, mode: j2.mode || "local", hintUser: j2.hintUser || "" };
+          return { backend: "local", configured: j2.configured, mode: j2.mode || "local" };
         }
       }
     } catch (e) {}
-    // 3. Fail-closed: AuthGuard.gs belum dipasang di Apps Script (tetap terkunci)
-    return { backend: "unconfigured", configured: false, mode: "missing", hintUser: "" };
+    // 3. Fail-closed: AuthGuard.gs belum aktif di URL Apps Script yang terpasang
+    return { backend: "unconfigured", configured: false, mode: "missing", reason: gasReason };
   }
 
   async function submitAuthRequest(backend, isSetup, username, password) {
@@ -1243,7 +1270,7 @@ function findTeamMemberByName(teamList, nama) {
 
     const card = document.createElement("div");
     card.style.cssText = [
-      "width:100%", "max-width:410px",
+      "width:100%", "max-width:430px",
       "background:rgba(15,23,42,0.92)", "border:1px solid rgba(255,255,255,0.12)",
       "border-top:4px solid #e50914", "border-radius:18px",
       "padding:28px 26px 24px", "box-shadow:0 28px 80px rgba(0,0,0,0.65)",
@@ -1251,7 +1278,7 @@ function findTeamMemberByName(teamList, nama) {
     ].join(";");
 
     const head = document.createElement("div");
-    head.style.cssText = "text-align:center;margin-bottom:20px;";
+    head.style.cssText = "text-align:center;margin-bottom:18px;";
 
     const badge = document.createElement("div");
     badge.style.cssText = "width:52px;height:52px;margin:0 auto 12px;border-radius:14px;background:linear-gradient(135deg,#e50914,#f97316);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#fff;box-shadow:0 10px 24px rgba(229,9,20,0.4);";
@@ -1273,8 +1300,33 @@ function findTeamMemberByName(teamList, nama) {
 
     const errBox = document.createElement("div");
     errBox.id = "gpAuthErr";
-    errBox.style.cssText = "display:none;background:rgba(220,38,38,0.16);border:1px solid rgba(248,113,113,0.45);color:#fecaca;border-radius:10px;padding:9px 11px;font-size:12px;font-weight:600;margin-bottom:14px;line-height:1.4;";
+    errBox.style.cssText = "display:none;background:rgba(220,38,38,0.16);border:1px solid rgba(248,113,113,0.45);color:#fecaca;border-radius:10px;padding:10px 12px;font-size:12px;font-weight:600;margin-bottom:14px;line-height:1.45;white-space:pre-line;";
     card.appendChild(errBox);
+
+    // Panel bantuan khusus jika Apps Script belum merespon authStatus (termasuk ganti URL New Deployment)
+    const cfgBox = document.createElement("div");
+    cfgBox.id = "gpAuthCfgBox";
+    cfgBox.style.cssText = "display:none;flex-direction:column;gap:9px;margin-bottom:6px;";
+
+    const cfgLbl = document.createElement("label");
+    cfgLbl.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
+    cfgLbl.textContent = "URL Web App BestCS_API (tempel jika Anda membuat New Deployment baru):";
+
+    const cfgInp = document.createElement("input");
+    cfgInp.type = "url";
+    cfgInp.value = getApiUrl();
+    cfgInp.placeholder = "https://script.google.com/macros/s/.../exec";
+    cfgInp.style.cssText = "width:100%;box-sizing:border-box;background:#0b1120;border:1.5px solid #334155;border-radius:10px;padding:9px 11px;font-size:12px;color:#fff;font-family:inherit;outline:none;";
+
+    const cfgBtn = document.createElement("button");
+    cfgBtn.type = "button";
+    cfgBtn.style.cssText = "width:100%;border:none;border-radius:10px;padding:10px 12px;background:#1e293b;border:1px solid #475569;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;font-family:inherit;";
+    cfgBtn.textContent = "Simpan URL & Cek Ulang";
+
+    cfgBox.appendChild(cfgLbl);
+    cfgBox.appendChild(cfgInp);
+    cfgBox.appendChild(cfgBtn);
+    card.appendChild(cfgBox);
 
     const form = document.createElement("form");
     form.style.cssText = "display:flex;flex-direction:column;gap:12px;";
@@ -1332,28 +1384,53 @@ function findTeamMemberByName(teamList, nama) {
       errBox.style.display = msg ? "block" : "none";
     };
 
-    detectAuthBackend().then(info => {
-      authState = info;
-      if (info.backend === "unconfigured") {
-        form.style.display = "none";
-        sub.textContent = "Proteksi login server Apps Script belum diaktifkan.";
-        showErr("Halaman terkunci demi keamanan. Pasang file AuthGuard.gs di project Apps Script BestCS_API Anda lalu Deploy New Version agar login aktif di GitHub Pages.");
+    const runBackendCheck = () => {
+      showErr("");
+      sub.textContent = "Memeriksa koneksi keamanan server...";
+      cfgBtn.disabled = true;
+      cfgBtn.textContent = "Memeriksa...";
+      detectAuthBackend().then(info => {
+        authState = info;
+        cfgBtn.disabled = false;
+        cfgBtn.textContent = "Simpan URL & Cek Ulang";
+        if (info.backend === "unconfigured") {
+          form.style.display = "none";
+          cfgBox.style.display = "flex";
+          sub.textContent = "Server Apps Script belum merespon fungsi login.";
+          const detail = info.reason ? "\nRespon server: " + info.reason : "";
+          showErr("Pastikan di Apps Script BestCS_API:\n1) Baris handlePortalAuth(e, ...) sudah ditaruh di paling atas doGet & doPost.\n2) Deploy lewat Manage deployments -> Edit -> Version: New version -> Deploy (atau tempel URL baru di bawah)." + detail);
+          return;
+        }
+        cfgBox.style.display = "none";
+        form.style.display = "flex";
+        btn.disabled = false;
+        if (!info.configured) {
+          sub.textContent = "Pertama kali masuk: buat akun & password Admin untuk mengunci seluruh halaman portal.";
+          fUser.inp.value = "admin";
+          fConf.wrap.style.display = "block";
+          fConf.inp.required = true;
+          btn.textContent = "Buat Password Admin & Masuk";
+        } else {
+          sub.textContent = "Silakan masuk untuk melihat data Review Performance & Best CS.";
+          fConf.wrap.style.display = "none";
+          fConf.inp.required = false;
+          btn.textContent = "Masuk ke Portal";
+        }
+        fUser.inp.focus();
+      });
+    };
+
+    cfgBtn.addEventListener("click", () => {
+      const val = cfgInp.value.trim();
+      if (!/^https:\/\/script\.google\.com\/macros\/s\//.test(val)) {
+        showErr("URL harus diawali https://script.google.com/macros/s/...");
         return;
       }
-      btn.disabled = false;
-      if (!info.configured) {
-        sub.textContent = "Pertama kali masuk: buat akun & password Admin untuk mengunci seluruh halaman portal.";
-        fUser.inp.value = "admin";
-        fConf.wrap.style.display = "block";
-        fConf.inp.required = true;
-        btn.textContent = "Buat Password Admin & Masuk";
-      } else {
-        sub.textContent = "Silakan masuk untuk melihat data Review Performance & Best CS.";
-        if (info.hintUser) fUser.inp.placeholder = "Username (contoh: " + info.hintUser + ")";
-        btn.textContent = "Masuk ke Portal";
-      }
-      fUser.inp.focus();
+      try { localStorage.setItem("bestcs_api_url_override", val); } catch (e) {}
+      runBackendCheck();
     });
+
+    runBackendCheck();
 
     form.addEventListener("submit", async e => {
       e.preventDefault();
@@ -1446,3 +1523,6 @@ function findTeamMemberByName(teamList, nama) {
     else document.addEventListener("DOMContentLoaded", mountShield, { once: true });
   }
 })();
+
+
+
