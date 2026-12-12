@@ -1153,11 +1153,71 @@ function findTeamMemberByName(teamList, nama) {
 (function initGlobalAuthShield() {
   if (typeof window === "undefined" || typeof document === "undefined") return;
 
+  const DAILY_GAS_COOKIE_NAME = "gp_portal_daily_v1";
+
+  function getTodayWibKey() {
+    const d = new Date(Date.now() + 7 * 60 * 60 * 1000);
+    const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+    const day = String(d.getUTCDate()).padStart(2, "0");
+    return `${d.getUTCFullYear()}-${m}-${day}`;
+  }
+
+  function getEndOfTodayWibMs() {
+    const offsetMs = 7 * 60 * 60 * 1000;
+    const d = new Date(Date.now() + offsetMs);
+    const endUtc = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 23, 59, 59, 999);
+    return Math.max(Date.now() + 60000, endUtc - offsetMs);
+  }
+
+  function readDailyGasCookie() {
+    try {
+      const rawCookie = String(document.cookie || "");
+      const m = rawCookie.match(new RegExp("(?:^|;\\s*)" + DAILY_GAS_COOKIE_NAME + "=([^;]+)"));
+      if (!m || !m[1]) return null;
+      const parsed = JSON.parse(decodeURIComponent(m[1]));
+      if (!parsed || !parsed.token || !parsed.exp || Date.now() > parsed.exp) {
+        clearDailyGasCookie();
+        return null;
+      }
+      if (parsed.dayKey && parsed.dayKey !== getTodayWibKey()) {
+        clearDailyGasCookie();
+        return null;
+      }
+      return parsed;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writeDailyGasCookie(sess) {
+    try {
+      if (!sess || sess.backend !== "gas" || !sess.token) return;
+      const expMs = Math.min(Number(sess.exp || getEndOfTodayWibMs()), getEndOfTodayWibMs());
+      const maxAge = Math.max(60, Math.floor((expMs - Date.now()) / 1000));
+      const payload = encodeURIComponent(JSON.stringify({
+        token: sess.token,
+        user: sess.user || "admin",
+        role: sess.role || "admin",
+        exp: expMs,
+        dayKey: sess.dayKey || getTodayWibKey(),
+        backend: "gas"
+      }));
+      const secureFlag = location.protocol === "https:" ? "; Secure" : "";
+      document.cookie = `${DAILY_GAS_COOKIE_NAME}=${payload}; Path=/; Max-Age=${maxAge}; SameSite=Strict${secureFlag}`;
+    } catch (e) {}
+  }
+
+  function clearDailyGasCookie() {
+    try {
+      const secureFlag = location.protocol === "https:" ? "; Secure" : "";
+      document.cookie = `${DAILY_GAS_COOKIE_NAME}=; Path=/; Max-Age=0; SameSite=Strict${secureFlag}`;
+    } catch (e) {}
+  }
+
   function getAuthHost() {
     let cur = window;
     try {
       while (cur.parent && cur.parent !== cur) {
-        // Test same-origin access safely
         void cur.parent.location.origin;
         cur = cur.parent;
       }
@@ -1168,7 +1228,7 @@ function findTeamMemberByName(teamList, nama) {
   function getSession() {
     const host = getAuthHost();
     const s = host.__gpAuthSession;
-    if (!s || !s.token || !s.exp || Date.now() > s.exp) {
+    if (!s || !s.token || !s.exp || Date.now() > s.exp || (s.dayKey && s.dayKey !== getTodayWibKey())) {
       if (s) host.__gpAuthSession = null;
       return null;
     }
@@ -1178,9 +1238,16 @@ function findTeamMemberByName(teamList, nama) {
   function setSession(sess) {
     const host = getAuthHost();
     host.__gpAuthSession = sess;
+    if (!sess) {
+      clearDailyGasCookie();
+    } else if (sess.backend === "gas") {
+      writeDailyGasCookie(sess);
+    }
   }
 
   const waiters = [];
+  let restorePromise = null;
+
   function resolveWaiters(sess) {
     while (waiters.length) {
       const fn = waiters.shift();
@@ -1201,6 +1268,77 @@ function findTeamMemberByName(teamList, nama) {
     } else if (st) {
       st.remove();
     }
+  }
+
+  async function tryRestoreDailySession() {
+    const inMem = getSession();
+    if (inMem) return inMem;
+
+    const host = getAuthHost();
+    if (host.__gpAuthRestorePromise) return host.__gpAuthRestorePromise;
+
+    const task = (async () => {
+      // 1. Cek sesi harian Apps Script (tersimpan di cookie harian SameSite=Strict, WAJIB verifikasi ke server GAS)
+      const savedGas = readDailyGasCookie();
+      if (savedGas && savedGas.token && isApiConfigured()) {
+        try {
+          const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(() => ctrl.abort(), 10000) : null;
+          const r = await fetch(getApiUrl() + "?action=authVerify&token=" + encodeURIComponent(savedGas.token), {
+            method: "GET",
+            redirect: "follow",
+            signal: ctrl ? ctrl.signal : undefined
+          });
+          if (timer) clearTimeout(timer);
+          const j = JSON.parse(await r.text());
+          if (j && j.success === true && j.authenticated === true) {
+            const restored = {
+              token: savedGas.token,
+              user: j.user || savedGas.user || "admin",
+              role: j.role || savedGas.role || "admin",
+              exp: Number(j.exp || savedGas.exp || getEndOfTodayWibMs()),
+              dayKey: j.dayKey || getTodayWibKey(),
+              backend: "gas"
+            };
+            setSession(restored);
+            try { window.parent.postMessage({ type: "GP_AUTH_CHANGED", authenticated: true, user: restored.user }, "*"); } catch (e) {}
+            return restored;
+          }
+        } catch (e) {}
+        clearDailyGasCookie();
+      }
+
+      // 2. Cek sesi harian Preview Server (HttpOnly cookie otomatis via /api/auth/me)
+      try {
+        const r2 = await fetch("/api/auth/me", { method: "GET", credentials: "same-origin" });
+        if (r2.ok) {
+          const j2 = JSON.parse(await r2.text());
+          if (j2 && j2.success === true && j2.authenticated === true && j2.token) {
+            const restoredLocal = {
+              token: j2.token,
+              user: j2.user || "admin",
+              role: j2.role || "admin",
+              exp: Number(j2.exp || getEndOfTodayWibMs()),
+              dayKey: getTodayWibKey(),
+              backend: "local"
+            };
+            setSession(restoredLocal);
+            try { window.parent.postMessage({ type: "GP_AUTH_CHANGED", authenticated: true, user: restoredLocal.user }, "*"); } catch (e) {}
+            return restoredLocal;
+          }
+        }
+      } catch (e) {}
+
+      return null;
+    })();
+
+    host.__gpAuthRestorePromise = task;
+    restorePromise = task;
+    task.finally(() => {
+      if (host.__gpAuthRestorePromise === task) host.__gpAuthRestorePromise = null;
+      if (restorePromise === task) restorePromise = null;
+    });
+    return task;
   }
 
   async function detectAuthBackend() {
@@ -1225,7 +1363,7 @@ function findTeamMemberByName(teamList, nama) {
     }
     // 2. Preview Server Auth (/api/auth/status)
     try {
-      const r2 = await fetch("/api/auth/status", { method: "GET" });
+      const r2 = await fetch("/api/auth/status", { method: "GET", credentials: "same-origin" });
       if (r2.ok) {
         const j2 = JSON.parse(await r2.text());
         if (j2 && j2.success === true && typeof j2.configured === "boolean") {
@@ -1250,6 +1388,7 @@ function findTeamMemberByName(teamList, nama) {
     if (backend === "local") {
       const res = await fetch(isSetup ? "/api/auth/setup" : "/api/auth/login", {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password })
       });
@@ -1308,7 +1447,7 @@ function findTeamMemberByName(teamList, nama) {
     const sub = document.createElement("p");
     sub.id = "gpAuthSub";
     sub.style.cssText = "margin:6px 0 0;font-size:12px;color:#94a3b8;line-height:1.45;";
-    sub.textContent = "Memeriksa koneksi keamanan server...";
+    sub.textContent = "Memeriksa sesi login harian...";
 
     head.appendChild(badge);
     head.appendChild(title);
@@ -1320,7 +1459,6 @@ function findTeamMemberByName(teamList, nama) {
     errBox.style.cssText = "display:none;background:rgba(220,38,38,0.16);border:1px solid rgba(248,113,113,0.45);color:#fecaca;border-radius:10px;padding:10px 12px;font-size:12px;font-weight:600;margin-bottom:14px;line-height:1.45;white-space:pre-line;";
     card.appendChild(errBox);
 
-    // Panel bantuan khusus jika Apps Script belum merespon authStatus (termasuk ganti URL New Deployment)
     const cfgBox = document.createElement("div");
     cfgBox.id = "gpAuthCfgBox";
     cfgBox.style.cssText = "display:none;flex-direction:column;gap:9px;margin-bottom:6px;";
@@ -1383,7 +1521,7 @@ function findTeamMemberByName(teamList, nama) {
     const foot = document.createElement("div");
     foot.id = "gpAuthFoot";
     foot.style.cssText = "margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.08);font-size:11px;color:#64748b;text-align:center;line-height:1.45;";
-    foot.textContent = "Akses terbatas khusus internal GraPARI Painan. Data performa dilindungi verifikasi server.";
+    foot.textContent = "Sesi login berlaku 1 hari penuh hingga 23:59 WIB. Lupa password? Jalankan resetPortalAdmin di Apps Script BestCS_API.";
 
     form.appendChild(fUser.wrap);
     form.appendChild(fPass.wrap);
@@ -1403,37 +1541,45 @@ function findTeamMemberByName(teamList, nama) {
 
     const runBackendCheck = () => {
       showErr("");
-      sub.textContent = "Memeriksa koneksi keamanan server...";
+      sub.textContent = "Memeriksa sesi login harian...";
       cfgBtn.disabled = true;
       cfgBtn.textContent = "Memeriksa...";
-      detectAuthBackend().then(info => {
-        authState = info;
-        cfgBtn.disabled = false;
-        cfgBtn.textContent = "Simpan URL & Cek Ulang";
-        if (info.backend === "unconfigured") {
-          form.style.display = "none";
-          cfgBox.style.display = "flex";
-          sub.textContent = "Server Apps Script belum merespon fungsi login.";
-          const detail = info.reason ? "\nRespon server: " + info.reason : "";
-          showErr("Pastikan di Apps Script BestCS_API:\n1) Baris handlePortalAuth(e, ...) sudah ditaruh di paling atas doGet & doPost.\n2) Deploy lewat Manage deployments -> Edit -> Version: New version -> Deploy (atau tempel URL baru di bawah)." + detail);
+      tryRestoreDailySession().then(restored => {
+        if (restored) {
+          removeShield();
+          resolveWaiters(restored);
           return;
         }
-        cfgBox.style.display = "none";
-        form.style.display = "flex";
-        btn.disabled = false;
-        if (!info.configured) {
-          sub.textContent = "Pertama kali masuk: buat akun & password Admin untuk mengunci seluruh halaman portal.";
-          fUser.inp.value = "admin";
-          fConf.wrap.style.display = "block";
-          fConf.inp.required = true;
-          btn.textContent = "Buat Password Admin & Masuk";
-        } else {
-          sub.textContent = "Silakan masuk untuk melihat data Review Performance & Best CS.";
-          fConf.wrap.style.display = "none";
-          fConf.inp.required = false;
-          btn.textContent = "Masuk ke Portal";
-        }
-        fUser.inp.focus();
+        sub.textContent = "Memeriksa koneksi keamanan server...";
+        detectAuthBackend().then(info => {
+          authState = info;
+          cfgBtn.disabled = false;
+          cfgBtn.textContent = "Simpan URL & Cek Ulang";
+          if (info.backend === "unconfigured") {
+            form.style.display = "none";
+            cfgBox.style.display = "flex";
+            sub.textContent = "Server Apps Script belum merespon fungsi login.";
+            const detail = info.reason ? "\nRespon server: " + info.reason : "";
+            showErr("Pastikan di Apps Script BestCS_API:\n1) Baris handlePortalAuth(e, ...) sudah ditaruh di paling atas doGet & doPost.\n2) Deploy lewat Manage deployments -> Edit -> Version: New version -> Deploy (atau tempel URL baru di bawah)." + detail);
+            return;
+          }
+          cfgBox.style.display = "none";
+          form.style.display = "flex";
+          btn.disabled = false;
+          if (!info.configured) {
+            sub.textContent = "Pertama kali masuk: buat akun & password Admin untuk mengunci seluruh halaman portal.";
+            fUser.inp.value = "admin";
+            fConf.wrap.style.display = "block";
+            fConf.inp.required = true;
+            btn.textContent = "Buat Password Admin & Masuk";
+          } else {
+            sub.textContent = "Login harian — cukup 1x masuk untuk hari ini (berlaku hingga 23:59 WIB).";
+            fConf.wrap.style.display = "none";
+            fConf.inp.required = false;
+            btn.textContent = "Masuk ke Portal";
+          }
+          fUser.inp.focus();
+        });
       });
     };
 
@@ -1474,7 +1620,8 @@ function findTeamMemberByName(teamList, nama) {
           token: res.token,
           user: res.user || username,
           role: res.role || "admin",
-          exp: res.exp || (Date.now() + 8 * 60 * 60 * 1000),
+          exp: res.exp || getEndOfTodayWibMs(),
+          dayKey: res.dayKey || getTodayWibKey(),
           backend: authState.backend
         };
         setSession(sess);
@@ -1510,7 +1657,7 @@ function findTeamMemberByName(teamList, nama) {
   };
 
   window.gpLogout = async function () {
-    const s = getSession();
+    const s = getSession() || readDailyGasCookie();
     setSession(null);
     try {
       if (s && s.token) {
@@ -1524,6 +1671,7 @@ function findTeamMemberByName(teamList, nama) {
         } else if (s.backend === "local") {
           await fetch("/api/auth/logout", {
             method: "POST",
+            credentials: "same-origin",
             headers: { "Authorization": "Bearer " + s.token }
           }).catch(() => {});
         }
@@ -1533,7 +1681,7 @@ function findTeamMemberByName(teamList, nama) {
     mountShield();
   };
 
-  // Kunci otomatis halaman saat file ini dimuat jika belum ada sesi aktif di memori
+  // Kunci halaman saat boot lalu coba pulihkan sesi harian yang terverifikasi server
   if (!getSession()) {
     setPageLocked(true);
     if (document.body) mountShield();
