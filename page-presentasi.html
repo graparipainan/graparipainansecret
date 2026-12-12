@@ -429,7 +429,7 @@
   </div>
 </div>
 
-<script src="shared.js?v=10"></script>
+<script src="shared.js?v=12"></script>
 <script>
 window.__GP_SLIDE_STAGE_MODE = true;
 const SLIDES_META = [
@@ -1437,12 +1437,25 @@ document.addEventListener("keydown", e => {
 function renderOffscreenChartPng(width, height, builderFn) {
   const c = document.createElement("canvas");
   c.dataset.offscreen = "1";
-  c.width = width; c.height = height;
-  c.style.position = "fixed"; c.style.left = "-9999px"; c.style.top = "-9999px";
-  c.style.width = width + "px"; c.style.height = height + "px";
+  c.width = width;
+  c.height = height;
+  c.style.position = "fixed";
+  c.style.left = "-9999px";
+  c.style.top = "-9999px";
+  c.style.width = width + "px";
+  c.style.height = height + "px";
   document.body.appendChild(c);
   const ch = builderFn(c);
-  if (ch && ch.options) { ch.options.animation = false; ch.options.responsive = false; ch.update("none"); }
+  if (ch) {
+    if (ch.options) {
+      ch.options.animation = false;
+      ch.options.animations = false;
+      ch.options.responsive = false;
+    }
+    ch.resize(width, height);
+    ch.update("none");
+    ch.draw();
+  }
   const dataUrl = c.toDataURL("image/png", 1.0);
   if (ch) try { ch.destroy(); } catch (e) {}
   c.remove();
@@ -1450,7 +1463,7 @@ function renderOffscreenChartPng(width, height, builderFn) {
 }
 
 function renderGaugePng(actualVal, targetVal, size) {
-  const s = size || 220;
+  const s = size || 240;
   const c = document.createElement("canvas");
   c.width = s; c.height = s;
   const ctx = c.getContext("2d");
@@ -1458,43 +1471,120 @@ function renderGaugePng(actualVal, targetVal, size) {
   const val = hasVal ? Number(actualVal) : 0;
   const tgt = Number(targetVal || 0);
   const pct = Math.max(0, Math.min(100, val));
-  const stroke = s * 0.165;
-  const r = (s - stroke) / 2 - 2;
+  const isOk = hasVal && val >= tgt;
+  const stroke = Math.max(12, Math.round(s * 0.138));
+  const r = (s - stroke) / 2 - 4;
   ctx.lineWidth = stroke;
-  ctx.strokeStyle = "#e5e7eb";
+  ctx.lineCap = "round";
+  ctx.strokeStyle = !hasVal ? "#e2e8f0" : (isOk ? "#dcfce7" : "#fef3c7");
   ctx.beginPath(); ctx.arc(s/2, s/2, r, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = !hasVal ? "#cbd5e1" : (val >= tgt ? "#e5191d" : "#f59e0b");
-  ctx.beginPath(); ctx.arc(s/2, s/2, r, -Math.PI/2, -Math.PI/2 + (pct/100)*Math.PI*2); ctx.stroke();
-  const txt = hasVal ? fmtNumClean(val, 2) + "%" : "-";
-  ctx.fillStyle = "#111827";
-  ctx.font = `900 ${Math.round(s * (txt.length >= 6 ? 0.175 : 0.21))}px Inter, Arial, sans-serif`;
+  if (hasVal && pct > 0) {
+    ctx.strokeStyle = isOk ? "#10b981" : "#f59e0b";
+    ctx.beginPath(); ctx.arc(s/2, s/2, r, -Math.PI/2, -Math.PI/2 + (pct/100)*Math.PI*2); ctx.stroke();
+  }
+  const txt = hasVal ? (fmtNumClean(val, val >= 100 && val % 1 === 0 ? 0 : 2) + "%") : "-";
+  ctx.fillStyle = "#0f172a";
+  ctx.font = `900 ${Math.round(s * (txt.length >= 7 ? 0.165 : (txt.length >= 6 ? 0.185 : 0.215)))}px Inter, Arial, sans-serif`;
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillText(txt, s/2, s/2 + 2);
   return c.toDataURL("image/png");
 }
 
-function addPptxChrome(slide, activeSec, title, subTag, ctx) {
-  slide.background = { color: "FFFFFF" };
-  slide.addShape("rect", { x:0, y:0, w:1.65, h:7.5, fill:{ color:"F1F5F9" }, line:{ color:"E50914", pt:0 } });
-  slide.addShape("rect", { x:1.63, y:0, w:0.04, h:7.5, fill:{ color:"E50914" }, line:{ type:"none" } });
-  slide.addShape("roundRect", { x:0.55, y:0.25, w:0.52, h:0.52, fill:{ color:"E50914" }, rectRadius:0.12 });
-  slide.addText("GP", { x:0.55, y:0.25, w:0.52, h:0.52, align:"center", valign:"middle", bold:true, fontSize:14, color:"FFFFFF", fontFace:"Arial" });
-  slide.addText("MENU", { x:0.1, y:0.84, w:1.45, h:0.24, align:"center", bold:true, fontSize:9.5, color:"0F172A", fontFace:"Arial" });
+async function resolvePptxPhotoData(src) {
+  if (!src) return null;
+  const s = String(src).trim();
+  if (/^data:image\//.test(s)) return s;
+  if (!/^https?:\/\//i.test(s)) return null;
+  try {
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 3500) : null;
+    const res = await fetch(s, { signal: ctrl ? ctrl.signal : undefined });
+    if (timer) clearTimeout(timer);
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    return await new Promise(resolve => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(typeof fr.result === "string" ? fr.result : null);
+      fr.onerror = () => resolve(null);
+      fr.readAsDataURL(blob);
+    });
+  } catch (e) {
+    return null;
+  }
+}
+
+function addPptxChrome(slide, activeSec, title, subTag, ctx, thPptx) {
+  const th = thPptx || resolveSlideTheme(ctx);
+  const presetBg = {
+    crimson: "F4F6FA",
+    slate:   "EDF1F7",
+    ocean:   "EFF6FF",
+    warm:    "FFF8F1",
+    dark:    "0F172A"
+  };
+  const isDarkBody = !th.slideBg && th.slideBgPreset === "dark";
+  slide.background = { color: presetBg[th.slideBgPreset] || "F4F6FA" };
+
+  // Custom slide background image (jika diupload user) pada area konten kanan
+  if (title && th.slideBg && /^data:image\//.test(th.slideBg)) {
+    slide.addImage({ data: th.slideBg, x:1.72, y:0, w:11.62, h:7.5 });
+    const ovPct = Math.max(35, Math.min(95, Number(th.bgOverlay) || 78));
+    slide.addShape("rect", { x:1.72, y:0, w:11.62, h:7.5, fill:{ color:"F8FAFC", transparency: 100 - ovPct }, line:{ type:"none" } });
+  }
+
+  // Dark Executive Sidebar (matching web slideshow .ppt-rail)
+  slide.addShape("rect", { x:0, y:0, w:1.70, h:7.5, fill:{ color:"0B1120" }, line:{ type:"none" } });
+  slide.addShape("rect", { x:1.69, y:0, w:0.03, h:7.5, fill:{ color:"E50914" }, line:{ type:"none" } });
+  slide.addShape("roundRect", { x:0.59, y:0.22, w:0.52, h:0.52, fill:{ color:"E50914" }, line:{ type:"none" }, rectRadius:0.12 });
+  slide.addText("GP", { x:0.59, y:0.22, w:0.52, h:0.52, align:"center", valign:"middle", bold:true, fontSize:14, color:"FFFFFF", fontFace:"Arial" });
+  slide.addText("MENU", { x:0.1, y:0.80, w:1.5, h:0.24, align:"center", bold:true, fontSize:9, color:"94A3B8", fontFace:"Arial" });
+  slide.addShape("rect", { x:0.18, y:1.09, w:1.34, h:0.015, fill:{ color:"1E293B" }, line:{ type:"none" } });
+
   RAIL_ITEMS.forEach((it, idx) => {
     const isAct = it.sec === activeSec;
-    const y = 1.25 + idx * 0.62;
-    if (isAct) slide.addShape("roundRect", { x:0.1, y:y, w:1.43, h:0.52, fill:{ color:"E50914" }, rectRadius:0.08 });
-    slide.addText(it.label, { x:0.14, y:y, w:1.36, h:0.52, valign:"middle", bold:true, fontSize:8.5, color: isAct ? "FFFFFF" : "334155", fontFace:"Arial" });
-  });
-  slide.addText(`GraPARI Painan\n${ctx.months[2].label} ${ctx.tahun}`, { x:0.08, y:6.85, w:1.48, h:0.5, align:"center", fontSize:8.5, bold:true, color:"64748B", fontFace:"Arial" });
-  if (title) {
-    slide.addText(title, { x:1.9, y:0.22, w:8.4, h:0.46, bold:true, fontSize:20, color:"111827", fontFace:"Arial" });
-    if (subTag) {
-      slide.addShape("roundRect", { x:10.35, y:0.28, w:2.75, h:0.32, fill:{ color:"FEF2F2" }, line:{ color:"FECACA", pt:1 }, rectRadius:0.15 });
-      slide.addText(subTag, { x:10.35, y:0.28, w:2.75, h:0.32, align:"center", valign:"middle", bold:true, fontSize:9.5, color:"BE3B36", fontFace:"Arial" });
+    const y = 1.24 + idx * 0.62;
+    if (isAct) {
+      slide.addShape("roundRect", { x:0.1, y:y, w:1.49, h:0.52, fill:{ color:"E50914" }, line:{ type:"none" }, rectRadius:0.08 });
     }
-    slide.addShape("rect", { x:1.9, y:0.72, w:11.2, h:0.035, fill:{ color:"E50914" }, line:{ type:"none" } });
+    slide.addText(it.label, { x:0.16, y:y, w:1.38, h:0.52, valign:"middle", bold:true, fontSize:8.2, color: isAct ? "FFFFFF" : "CBD5E1", fontFace:"Arial" });
+  });
+
+  slide.addShape("rect", { x:0.18, y:6.72, w:1.34, h:0.015, fill:{ color:"1E293B" }, line:{ type:"none" } });
+  slide.addText(`GraPARI Painan\n${ctx.months[2].label} ${ctx.tahun}`, { x:0.08, y:6.80, w:1.54, h:0.54, align:"center", fontSize:8.5, bold:true, color:"94A3B8", fontFace:"Arial" });
+
+  if (title) {
+    slide.addText(title, { x:1.95, y:0.18, w:8.2, h:0.44, bold:true, fontSize:18.5, color: isDarkBody ? "FFFFFF" : "0F172A", fontFace:"Arial" });
+    if (subTag) {
+      slide.addShape("roundRect", { x:10.22, y:0.24, w:2.88, h:0.32, fill:{ color: isDarkBody ? "450A0A" : "FEF2F2" }, line:{ color: isDarkBody ? "F87171" : "FECACA", pt:0.9 }, rectRadius:0.15 });
+      slide.addText(subTag, { x:10.22, y:0.24, w:2.88, h:0.32, align:"center", valign:"middle", bold:true, fontSize:8.8, color: isDarkBody ? "FECACA" : "BE3B36", fontFace:"Arial" });
+    }
+    slide.addShape("rect", { x:1.95, y:0.68, w:11.15, h:0.025, fill:{ color: isDarkBody ? "334155" : "CBD5E1" }, line:{ type:"none" } });
   }
+}
+
+function addPptxCallouts(slide, y, h, hlText, apText) {
+  // Highlight card (light red + red left bar + HIGHLIGHT pill)
+  slide.addShape("roundRect", { x:1.95, y:y, w:5.48, h:h, fill:{ color:"FFF5F5" }, line:{ color:"FECACA", pt:0.9 }, rectRadius:0.08 });
+  slide.addShape("rect", { x:1.95, y:y, w:0.07, h:h, fill:{ color:"E50914" }, line:{ type:"none" } });
+  slide.addShape("roundRect", { x:2.12, y:y + 0.08, w:0.86, h:0.20, fill:{ color:"E50914" }, line:{ type:"none" }, rectRadius:0.04 });
+  slide.addText("HIGHLIGHT", { x:2.12, y:y + 0.08, w:0.86, h:0.20, align:"center", valign:"middle", bold:true, fontSize:6.8, color:"FFFFFF", fontFace:"Arial" });
+  slide.addText(hlText || "-", { x:2.12, y:y + 0.30, w:5.20, h:h - 0.35, valign:"top", bold:true, fontSize:8.6, color:"111827", fontFace:"Arial" });
+
+  // Action Plan card (dark navy + orange left bar + ACTION PLAN pill)
+  slide.addShape("roundRect", { x:7.60, y:y, w:5.50, h:h, fill:{ color:"0F172A" }, line:{ color:"334155", pt:0.9 }, rectRadius:0.08 });
+  slide.addShape("rect", { x:7.60, y:y, w:0.07, h:h, fill:{ color:"F97316" }, line:{ type:"none" } });
+  slide.addShape("roundRect", { x:7.77, y:y + 0.08, w:1.00, h:0.20, fill:{ color:"F97316" }, line:{ type:"none" }, rectRadius:0.04 });
+  slide.addText("ACTION PLAN", { x:7.77, y:y + 0.08, w:1.00, h:0.20, align:"center", valign:"middle", bold:true, fontSize:6.8, color:"FFFFFF", fontFace:"Arial" });
+  slide.addText(apText || "-", { x:7.77, y:y + 0.30, w:5.22, h:h - 0.35, valign:"top", bold:true, fontSize:8.6, color:"F8FAFC", fontFace:"Arial" });
+}
+
+function addPptxRangeRibbon(slide, x, y, w, months) {
+  const pillW = 0.86;
+  slide.addShape("roundRect", { x:x, y:y, w:pillW, h:0.21, fill:{ color:"FFFFFF" }, line:{ color:"CBD5E1", pt:0.75 }, rectRadius:0.04 });
+  slide.addText(months[0].label, { x:x, y:y, w:pillW, h:0.21, align:"center", valign:"middle", bold:true, fontSize:7.2, color:"0F172A", fontFace:"Arial" });
+  slide.addShape("roundRect", { x:x + pillW + 0.08, y:y + 0.075, w:Math.max(0.3, w - pillW * 2 - 0.16), h:0.06, fill:{ color:"7C3AED" }, line:{ type:"none" }, rectRadius:0.03 });
+  slide.addShape("roundRect", { x:x + w - pillW, y:y, w:pillW, h:0.21, fill:{ color:"FFFFFF" }, line:{ color:"CBD5E1", pt:0.75 }, rectRadius:0.04 });
+  slide.addText(months[2].label, { x:x + w - pillW, y:y, w:pillW, h:0.21, align:"center", valign:"middle", bold:true, fontSize:7.2, color:"0F172A", fontFace:"Arial" });
 }
 
 async function exportToPptx() {
@@ -1506,90 +1596,142 @@ async function exportToPptx() {
   const setProg = (p, txt) => { barEl.style.width = p + "%"; pctEl.textContent = p + "%"; stEl.textContent = txt; };
 
   overlay.classList.add("show");
-  setProg(5, "Inisialisasi deck 16:9...");
+  setProg(4, "Menyiapkan aset & foto tim...");
   await new Promise(r => setTimeout(r, 40));
 
   try {
     const ctx = getPeriodCtx();
     const d = ctx.curDeck;
     const n = d.notes || {};
+    const thPptx = resolveSlideTheme(ctx);
     const pptx = new PptxGenJS();
     pptx.layout = "LAYOUT_WIDE";
     pptx.title = `Review Performance GraPARI Painan ${ctx.months[2].label} ${ctx.tahun}`;
     pptx.author = "GraPARI Painan";
 
-    setProg(10, "Slide 1/14: Cover...");
+    // Pre-resolve semua foto tim (mendukung base64 maupun URL eksternal dengan aman)
+    const photoCache = new Map();
+    await Promise.all((teamProfile || []).map(async m => {
+      if (m && m.foto) {
+        const resolved = await resolvePptxPhotoData(m.foto);
+        if (resolved) photoCache.set(m.foto, resolved);
+      }
+    }));
+    const getPhotoData = m => (m && m.foto && photoCache.get(m.foto)) || null;
+
+    // ==================== SLIDE 1: COVER ====================
+    setProg(10, "Slide 1/14: Cover Executive...");
     let s1 = pptx.addSlide();
-    const thPptx = resolveSlideTheme(ctx);
     const covBadge = (n.coverBadge && n.coverBadge.trim()) ? n.coverBadge.trim() : "TELKOMSEL • GRAPARI PAINAN";
     const covTitle = (n.coverTitle && n.coverTitle.trim()) ? n.coverTitle.trim() : "REVIEW\nPERFORMANCE\nGRAPARI PAINAN";
     const covSub   = (n.coverSubtitle && n.coverSubtitle.trim()) ? n.coverSubtitle.trim() : `PERIODE ${ctx.months[2].label} ${ctx.tahun}`;
-    if (thPptx.coverBg && /^data:image\//.test(thPptx.coverBg)) {
-      s1.addImage({ data: thPptx.coverBg, x:1.75, y:0, w:11.58, h:7.5 });
-      s1.addShape("rect", { x:1.75, y:0, w:11.58, h:7.5, fill:{ color:"090D16", transparency:32 } });
-      addPptxChrome(s1, "cover", "", "", ctx);
-      s1.addShape("roundRect", { x:2.1, y:1.55, w:3.9, h:0.42, fill:{ color:"E50914" }, rectRadius:0.2 });
-      s1.addText(covBadge, { x:2.1, y:1.55, w:3.9, h:0.42, align:"center", valign:"middle", bold:true, fontSize:11, color:"FFFFFF", fontFace:"Arial" });
-      s1.addText(covTitle, { x:2.1, y:2.15, w:8.5, h:2.9, bold:true, fontSize:42, color:"FFFFFF", fontFace:"Arial", lineSpacingMultiple:1.05 });
-      s1.addText(covSub, { x:2.1, y:5.25, w:8.5, h:0.5, bold:true, fontSize:16, color:"FECACA", fontFace:"Arial" });
-    } else {
-      addPptxChrome(s1, "cover", "", "", ctx);
-      s1.addShape("rect", { x:9.5, y:0, w:3.85, h:7.5, fill:{ color:"E50914" } });
-      s1.addShape("roundRect", { x:2.1, y:1.55, w:3.9, h:0.42, fill:{ color:"E50914" }, rectRadius:0.2 });
-      s1.addText(covBadge, { x:2.1, y:1.55, w:3.9, h:0.42, align:"center", valign:"middle", bold:true, fontSize:11, color:"FFFFFF", fontFace:"Arial" });
-      s1.addText(covTitle, { x:2.1, y:2.15, w:7.1, h:2.8, bold:true, fontSize:42, color:"0F172A", fontFace:"Arial", lineSpacingMultiple:1.05 });
-      s1.addText(covSub, { x:2.1, y:5.15, w:7.1, h:0.5, bold:true, fontSize:15, color:"BE3B36", fontFace:"Arial" });
-    }
+    const covLines = covTitle.split(/\r?\n/).filter(Boolean);
+    const covRuns  = covLines.map((ln, idx) => ({
+      text: ln + (idx < covLines.length - 1 ? "\n" : ""),
+      options: { bold:true, fontSize:44, color: idx === 1 ? "FB7185" : "FFFFFF", fontFace:"Arial" }
+    }));
 
+    if (thPptx.coverBg && /^data:image\//.test(thPptx.coverBg)) {
+      s1.background = { color: "090D16" };
+      s1.addImage({ data: thPptx.coverBg, x:1.70, y:0, w:11.64, h:7.5 });
+      s1.addShape("rect", { x:1.70, y:0, w:11.64, h:7.5, fill:{ color:"090D16", transparency:30 }, line:{ type:"none" } });
+    } else {
+      s1.background = { color: "090D16" };
+      s1.addShape("rect", { x:1.70, y:0, w:11.64, h:7.5, fill:{ color:"140B14" }, line:{ type:"none" } });
+      s1.addShape("rect", { x:9.45, y:0, w:3.89, h:7.5, fill:{ color:"7F1D1D" }, line:{ type:"none" } });
+      s1.addShape("ellipse", { x:8.2, y:-1.4, w:5.8, h:5.8, fill:{ color:"E50914", transparency:55 }, line:{ type:"none" } });
+      s1.addShape("ellipse", { x:9.6, y:4.4, w:3.6, h:3.6, fill:{ color:"F97316", transparency:68 }, line:{ type:"none" } });
+    }
+    addPptxChrome(s1, "cover", "", "", ctx, thPptx);
+    s1.addShape("roundRect", { x:2.25, y:1.55, w:3.95, h:0.42, fill:{ color:"7F1D1D" }, line:{ color:"F87171", pt:1 }, rectRadius:0.2 });
+    s1.addText(covBadge, { x:2.25, y:1.55, w:3.95, h:0.42, align:"center", valign:"middle", bold:true, fontSize:10.5, color:"FECACA", fontFace:"Arial" });
+    s1.addText(covRuns, { x:2.25, y:2.18, w:8.2, h:2.95, lineSpacingMultiple:1.06, valign:"top" });
+    s1.addText(covSub, { x:2.25, y:5.28, w:8.2, h:0.48, bold:true, fontSize:18, color:"E2E8F0", fontFace:"Arial" });
+
+    // ==================== SLIDE 2: TEAM PROFILE ====================
     setProg(18, "Slide 2/14: Team Profile...");
     let s2 = pptx.addSlide();
-    addPptxChrome(s2, "team", "TEAM PROFILE", "GraPARI Painan", ctx);
+    addPptxChrome(s2, "team", "TEAM PROFILE", `GraPARI Painan • ${teamProfile.length} Personil`, ctx, thPptx);
     const spv = teamProfile.filter(t => t.level === "spv");
     const tl  = teamProfile.filter(t => t.level === "tl");
     const csr = teamProfile.filter(t => t.level !== "spv" && t.level !== "tl");
     const drawTeamRow = (arr, yPos, isTop) => {
-      const cardW = 2.45, gap = 0.35;
+      const cardW = 2.45, gap = 0.34;
       const totalW = arr.length * cardW + (arr.length - 1) * gap;
-      let startX = 1.9 + (11.2 - totalW) / 2;
+      let startX = 1.95 + (11.15 - totalW) / 2;
       arr.forEach(m => {
-        s2.addShape("roundRect", { x:startX, y:yPos, w:cardW, h:1.65, fill:{ color:"FFFFFF" }, line:{ color: isTop ? "0F172A" : "E50914", pt:1.5 }, rectRadius:0.12 });
-        s2.addShape("rect", { x:startX, y:yPos, w:cardW, h:0.1, fill:{ color: isTop ? "0F172A" : "E50914" } });
-        if (m.foto && /^data:image\//.test(m.foto)) {
-          s2.addImage({ data: m.foto, x:startX + (cardW - 0.72)/2, y:yPos + 0.18, w:0.72, h:0.72, rounding:true });
+        s2.addShape("roundRect", { x:startX, y:yPos, w:cardW, h:1.72, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:1 }, rectRadius:0.12 });
+        s2.addShape("rect", { x:startX, y:yPos, w:cardW, h:0.08, fill:{ color: isTop ? "0F172A" : "E50914" }, line:{ type:"none" } });
+        const photo = getPhotoData(m);
+        if (photo) {
+          s2.addImage({ data: photo, x:startX + (cardW - 0.82)/2, y:yPos + 0.16, w:0.82, h:0.82, rounding:true });
         } else {
           const ini = (m.nama || "?").split(/\s+/).map(w => w[0] || "").join("").slice(0,2).toUpperCase();
-          s2.addShape("ellipse", { x:startX + (cardW - 0.68)/2, y:yPos + 0.18, w:0.68, h:0.68, fill:{ color:"E50914" } });
-          s2.addText(ini, { x:startX + (cardW - 0.68)/2, y:yPos + 0.18, w:0.68, h:0.68, align:"center", valign:"middle", bold:true, fontSize:16, color:"FFFFFF", fontFace:"Arial" });
+          s2.addShape("ellipse", { x:startX + (cardW - 0.78)/2, y:yPos + 0.18, w:0.78, h:0.78, fill:{ color:"E50914" }, line:{ color:"FEE2E2", pt:2.5 } });
+          s2.addText(ini, { x:startX + (cardW - 0.78)/2, y:yPos + 0.18, w:0.78, h:0.78, align:"center", valign:"middle", bold:true, fontSize:17, color:"FFFFFF", fontFace:"Arial" });
         }
-        s2.addText(m.nama || "", { x:startX + 0.08, y:yPos + 0.96, w:cardW - 0.16, h:0.32, align:"center", bold:true, fontSize:11, color:"0F172A", fontFace:"Arial" });
-        s2.addText(m.jabatan || "", { x:startX + 0.08, y:yPos + 1.26, w:cardW - 0.16, h:0.28, align:"center", bold:true, fontSize:9.5, color:"E50914", fontFace:"Arial" });
+        s2.addText(m.nama || "", { x:startX + 0.08, y:yPos + 1.04, w:cardW - 0.16, h:0.32, align:"center", bold:true, fontSize:11, color:"0F172A", fontFace:"Arial" });
+        s2.addText(m.jabatan || "", { x:startX + 0.08, y:yPos + 1.34, w:cardW - 0.16, h:0.28, align:"center", bold:true, fontSize:9.2, color:"E50914", fontFace:"Arial" });
         startX += cardW + gap;
       });
     };
-    if (spv.length) drawTeamRow(spv, 1.15, true);
-    if (tl.length)  drawTeamRow(tl,  3.10, true);
-    if (csr.length) drawTeamRow(csr, 5.05, false);
+    if (spv.length) drawTeamRow(spv, 1.08, true);
+    if (tl.length)  drawTeamRow(tl,  3.06, true);
+    if (csr.length) drawTeamRow(csr, 5.04, false);
 
-    setProg(26, "Slide 3/14: Interaction Performance...");
+    // ==================== SLIDE 3: INTERACTION PERFORMANCE ====================
+    setProg(26, "Slide 3/14: Interaction Performance (Chart & Donut)...");
     let s3 = pptx.addSlide();
-    addPptxChrome(s3, "interaction", "INTERACTION PERFORMANCE — VISIT & PRODUKTIVITY", `${ctx.months[0].label} – ${ctx.months[2].label} ${ctx.tahun}`, ctx);
+    addPptxChrome(s3, "interaction", "INTERACTION PERFORMANCE — VISIT & PRODUKTIVITY", `${ctx.months[0].label} – ${ctx.months[2].label} ${ctx.tahun}`, ctx, thPptx);
     const { avg, hkTot, prodRows, visitVals } = resolveSlide3Data(ctx);
-    const visitPng = renderOffscreenChartPng(620, 310, c => buildPptxVisitBarChart(c, ctx.labels, visitVals, 18));
-    s3.addImage({ data: visitPng, x:1.9, y:0.88, w:4.45, h:2.25 });
+
+    // Card Kiri Atas: Visit Bar Chart
+    s3.addShape("roundRect", { x:1.95, y:0.84, w:4.45, h:2.32, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:1 }, rectRadius:0.1 });
+    addPptxRangeRibbon(s3, 2.08, 0.92, 4.19, ctx.months);
+    const visitPng = renderOffscreenChartPng(640, 290, c => buildPptxVisitBarChart(c, ctx.labels, visitVals, 16));
+    s3.addImage({ data: visitPng, x:2.05, y:1.18, w:4.25, h:1.90 });
+
+    // Card Kanan Atas: Tabel Produktivity
+    s3.addShape("roundRect", { x:6.55, y:0.84, w:6.55, h:2.32, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:1 }, rectRadius:0.1 });
+    s3.addText(`PRODUKTIVITY PER CSR — ${ctx.months[2].label}`, { x:6.70, y:0.92, w:4.2, h:0.24, bold:true, fontSize:9.8, color:"0F172A", fontFace:"Arial" });
+    s3.addText(`AVG Target: ${avg.toFixed(2)}`, { x:10.90, y:0.92, w:2.05, h:0.24, align:"right", bold:true, fontSize:9.5, color:"BE3B36", fontFace:"Arial" });
     let sumServ = 0;
     const pTbl = [
-      [{text:"NAMA",options:{bold:true,fill:"FACC15",align:"center"}}, {text:"AVG",options:{bold:true,fill:"FACC15",align:"center"}}, {text:"HK",options:{bold:true,fill:"FACC15",align:"center"}}, {text:"SERVING",options:{bold:true,fill:"FACC15",align:"center"}}, {text:"PROD",options:{bold:true,fill:"FACC15",align:"center"}}, {text:"STATUS",options:{bold:true,fill:"FACC15",align:"center"}}]
+      [
+        {text:"NAMA",options:{bold:true,fill:"FACC15",color:"111827",align:"center"}},
+        {text:"AVG",options:{bold:true,fill:"FACC15",color:"111827",align:"center"}},
+        {text:"TOTAL HK",options:{bold:true,fill:"FACC15",color:"111827",align:"center"}},
+        {text:"SERVING",options:{bold:true,fill:"FACC15",color:"111827",align:"center"}},
+        {text:"PRODUKTIVITY",options:{bold:true,fill:"FACC15",color:"111827",align:"center"}},
+        {text:"STATUS",options:{bold:true,fill:"FACC15",color:"111827",align:"center"}}
+      ]
     ];
     prodRows.forEach(r => {
       const hk = Number(r.hk||0), sv = Number(r.serving||0); sumServ += sv;
       const pr = hk > 0 ? sv/hk : 0;
-      pTbl.push([r.nama, avg.toFixed(2), String(hk), String(sv), pr.toFixed(2), (pr>=avg && sv>0) ? "OK" : "BELOW"]);
+      const ok = pr >= avg && sv > 0;
+      pTbl.push([
+        {text:r.nama, options:{align:"left", bold:true, color:"0F172A"}},
+        avg.toFixed(2),
+        String(hk),
+        sv.toLocaleString("id-ID"),
+        pr.toFixed(2),
+        {text: ok ? "OK" : "BELOW", options:{bold:true, color: ok ? "15803D" : "B91C1C"}}
+      ]);
     });
     const csrCnt = Math.max(1, prodRows.filter(x => !/yon|sepryanda/i.test(x.nama)).length || 3);
     const totPr = hkTot > 0 ? sumServ / (hkTot * csrCnt) : 0;
-    pTbl.push([{text:"TOTAL",options:{bold:true,fill:"FACC15"}}, {text:avg.toFixed(2),options:{bold:true,fill:"FACC15"}}, {text:String(hkTot),options:{bold:true,fill:"FACC15"}}, {text:String(sumServ),options:{bold:true,fill:"FACC15"}}, {text:totPr.toFixed(2),options:{bold:true,fill:"FACC15"}}, {text:totPr>=avg?"OK":"BELOW",options:{bold:true,fill:"FACC15"}}]);
-    s3.addTable(pTbl, { x:6.5, y:0.92, w:6.6, fontSize:9.5, fontFace:"Arial", border:{ pt:0.75, color:"334155" }, align:"center", colW:[2.4,0.8,0.65,0.95,0.9,0.9] });
+    pTbl.push([
+      {text:"TOTAL",options:{bold:true,fill:"FACC15",align:"left"}},
+      {text:avg.toFixed(2),options:{bold:true,fill:"FACC15"}},
+      {text:String(hkTot),options:{bold:true,fill:"FACC15"}},
+      {text:sumServ.toLocaleString("id-ID"),options:{bold:true,fill:"FACC15"}},
+      {text:totPr.toFixed(2),options:{bold:true,fill:"FACC15"}},
+      {text:totPr>=avg?"OK":"BELOW",options:{bold:true,fill:"FACC15",color:totPr>=avg?"15803D":"B91C1C"}}
+    ]);
+    s3.addTable(pTbl, { x:6.68, y:1.22, w:6.28, fontSize:8.8, fontFace:"Arial", border:{ pt:0.75, color:"334155" }, align:"center", colW:[2.28,0.68,0.78,0.86,1.00,0.68] });
 
+    // 3 Card Bawah: Donut + Top 5 Table
     const inter = ctx.curInteraksi;
     const sum = (inter && inter.summary) || {};
     const cats = [
@@ -1598,223 +1740,445 @@ async function exportToPptx() {
       { title:"INFORMASI",  total: inter ? inter.totalInformasi  : 0, rows: (sum.informasi  || []).slice(0,5) }
     ];
     cats.forEach((cat, idx) => {
-      const bx = 1.9 + idx * 3.78;
-      const dPng = renderOffscreenChartPng(300, 220, c => new Chart(c, {
+      const bx = 1.95 + idx * 3.76;
+      const cw = 3.62;
+      s3.addShape("roundRect", { x:bx, y:3.28, w:cw, h:4.02, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:1 }, rectRadius:0.1 });
+      const dPng = renderOffscreenChartPng(360, 220, c => new Chart(c, {
         type:"doughnut",
-        data:{ labels: cat.rows.map(r=>r.name||r.label), datasets:[{ data: cat.rows.length ? cat.rows.map(r=>Number(r.count||0)) : [1], backgroundColor: cat.rows.length ? PPTX_DONUT_PALETTE : ["#e2e8f0"], borderColor:"#fff", borderWidth:2 }] },
-        options:{ cutout:"54%", plugins:{ legend:{ display:false } } }
+        data:{
+          labels: cat.rows.length ? cat.rows.map(r=>r.name||r.label) : ["Belum ada data"],
+          datasets:[{
+            data: cat.rows.length ? cat.rows.map(r=>Number(r.count||0)) : [1],
+            backgroundColor: cat.rows.length ? PPTX_DONUT_PALETTE : ["#e2e8f0"],
+            borderColor:"#ffffff",
+            borderWidth:2
+          }]
+        },
+        options:{
+          responsive:false,
+          maintainAspectRatio:false,
+          devicePixelRatio:2,
+          animation:false,
+          animations:false,
+          cutout:"56%",
+          plugins:{ legend:{ display:false }, tooltip:{ enabled:false } }
+        },
+        plugins: [PPTX_OFFSCREEN_BG_PLUGIN]
       }));
-      s3.addImage({ data: dPng, x:bx + 0.65, y:3.3, w:2.3, h:1.7 });
-      s3.addText(`TOP 5\n${cat.title}\n${cat.total}`, { x:bx + 1.15, y:3.72, w:1.3, h:0.85, align:"center", valign:"middle", bold:true, fontSize:9, color:"E50914", fontFace:"Arial" });
-      const tbl = [[{text:cat.title,options:{bold:true,fill:"E50914",color:"FFFFFF"}}, {text:String(cat.total),options:{bold:true,fill:"E50914",color:"FFFFFF",align:"right"}}]];
-      (cat.rows.length ? cat.rows : [{name:"Belum ada data",count:0}]).forEach(r => tbl.push([String(r.name||r.label).slice(0,42), {text:String(r.count||0),options:{align:"right",bold:true}}]));
-      s3.addTable(tbl, { x:bx, y:5.08, w:3.62, fontSize:8, fontFace:"Arial", border:{ pt:0.5, color:"CBD5E1" }, colW:[3.02, 0.6] });
+      s3.addImage({ data: dPng, x:bx + 0.51, y:3.36, w:2.60, h:1.58 });
+      s3.addText(`TOP 5\n${cat.title}\n${Number(cat.total||0).toLocaleString("id-ID")}`, { x:bx + 1.15, y:3.72, w:1.32, h:0.86, align:"center", valign:"middle", bold:true, fontSize:8.8, color:"E50914", fontFace:"Arial" });
+      const tbl = [[
+        {text:cat.title,options:{bold:true,fill:"E50914",color:"FFFFFF"}},
+        {text:Number(cat.total||0).toLocaleString("id-ID"),options:{bold:true,fill:"E50914",color:"FFFFFF",align:"right"}}
+      ]];
+      (cat.rows.length ? cat.rows : [{name:"Belum ada data",count:0}]).forEach(r =>
+        tbl.push([String(r.name||r.label).slice(0,38), {text:Number(r.count||0).toLocaleString("id-ID"),options:{align:"right",bold:true}}])
+      );
+      s3.addTable(tbl, { x:bx + 0.10, y:5.02, w:cw - 0.20, fontSize:7.8, fontFace:"Arial", border:{ pt:0.5, color:"CBD5E1" }, colW:[cw - 0.80, 0.60] });
     });
 
-    setProg(36, "Slide 4/14: KPI Scorecard (18 Gauges)...");
+    // ==================== SLIDE 4: KPI SCORECARD ====================
+    setProg(36, "Slide 4/14: KPI Scorecard...");
     let s4 = pptx.addSlide();
-    addPptxChrome(s4, "kpi", "KPI PERFORMANCE", `Periode ${ctx.months[2].label} ${ctx.tahun}`, ctx);
-    KPI_DECK_ITEMS.forEach((item, idx) => {
-      const col = idx % 6, row = Math.floor(idx / 6);
-      const gx = 1.92 + col * 1.87, gy = 0.92 + row * 1.82;
-      const v = (d.kpi && d.kpi[item.key]) || { actual:"", target:item.defaultTarget };
-      s4.addShape("roundRect", { x:gx, y:gy, w:1.76, h:1.7, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:1 }, rectRadius:0.08 });
-      s4.addImage({ data: renderGaugePng(v.actual, v.target, 180), x:gx + 0.43, y:gy + 0.08, w:0.9, h:0.9 });
-      s4.addText(item.label, { x:gx + 0.05, y:gy + 1.0, w:1.66, h:0.38, align:"center", valign:"middle", bold:true, fontSize:8.5, color:"111827", fontFace:"Arial" });
-      s4.addText(`Target ${fmtNumClean(v.target,0)}%`, { x:gx + 0.05, y:gy + 1.38, w:1.66, h:0.22, align:"center", bold:true, fontSize:8, color:"BE3B36", fontFace:"Arial" });
-    });
-    s4.addShape("rect", { x:1.92, y:6.48, w:5.45, h:0.75, fill:{ color:"FEF2F2" }, line:{ color:"E50914", pt:1 } });
-    s4.addText(n.kpiHighlight || "", { x:2.02, y:6.52, w:5.25, h:0.66, valign:"middle", bold:true, fontSize:9.5, color:"111827", fontFace:"Arial" });
-    s4.addShape("rect", { x:7.55, y:6.48, w:5.52, h:0.75, fill:{ color:"F1F5F9" }, line:{ color:"0F172A", pt:1 } });
-    s4.addText(n.kpiAction || "", { x:7.65, y:6.52, w:5.32, h:0.66, valign:"middle", bold:true, fontSize:9.5, color:"111827", fontFace:"Arial" });
+    const extras4 = (d.customKpis || []).filter(x => x && x.label);
+    const allItems4 = [
+      ...KPI_DECK_ITEMS.map(item => {
+        const v = (d.kpi && d.kpi[item.key]) ? d.kpi[item.key] : { actual: "", target: item.defaultTarget };
+        return { label: item.label, actual: v.actual, target: v.target !== "" && v.target != null ? v.target : item.defaultTarget };
+      }),
+      ...extras4.map(ex => ({ label: ex.label, actual: ex.actual, target: ex.target !== "" && ex.target != null ? ex.target : 80 }))
+    ];
+    const scored4 = allItems4.filter(it => it.actual !== "" && it.actual != null && !isNaN(Number(it.actual)));
+    const ok4 = scored4.filter(it => Number(it.actual) >= Number(it.target || 0));
+    const miss4 = scored4.filter(it => Number(it.actual) < Number(it.target || 0)).sort((a,b) => (Number(a.actual)-Number(a.target)) - (Number(b.actual)-Number(b.target)));
+    const top4 = scored4.slice().sort((a,b) => Number(b.actual) - Number(a.actual))[0];
+    const achRate4 = scored4.length ? (ok4.length / scored4.length * 100) : 0;
 
-    const addDualLineCardToSlide = (sl, kpiKey, x, y, w, h) => {
+    addPptxChrome(s4, "kpi", "KPI PERFORMANCE SCORECARD", `Periode ${ctx.months[2].label} ${ctx.tahun} • ${allItems4.length} KPI`, ctx, thPptx);
+
+    // 3 Executive Summary Cards (sama seperti web Slide 4)
+    s4.addShape("roundRect", { x:1.95, y:0.80, w:4.10, h:0.74, fill:{ color:"0F172A" }, line:{ color:"1E293B", pt:0.8 }, rectRadius:0.08 });
+    s4.addShape("rect", { x:1.95, y:0.80, w:0.06, h:0.74, fill:{ color:"10B981" }, line:{ type:"none" } });
+    s4.addText("PENCAPAIAN TARGET KPI", { x:2.12, y:0.85, w:2.9, h:0.18, bold:true, fontSize:7.2, color:"94A3B8", fontFace:"Arial" });
+    s4.addText(scored4.length ? `${ok4.length} / ${scored4.length} KPI Tercapai` : "Belum ada data", { x:2.12, y:1.03, w:2.9, h:0.24, bold:true, fontSize:11.5, color:"FFFFFF", fontFace:"Arial" });
+    s4.addShape("roundRect", { x:2.12, y:1.34, w:2.75, h:0.09, fill:{ color:"334155" }, line:{ type:"none" }, rectRadius:0.04 });
+    if (achRate4 > 0) s4.addShape("roundRect", { x:2.12, y:1.34, w:Math.max(0.12, 2.75 * achRate4 / 100), h:0.09, fill:{ color:"10B981" }, line:{ type:"none" }, rectRadius:0.04 });
+    s4.addText(scored4.length ? `${achRate4.toFixed(0)}%` : "-", { x:4.98, y:0.88, w:0.96, h:0.56, align:"right", valign:"middle", bold:true, fontSize:18, color:"34D399", fontFace:"Arial" });
+
+    s4.addShape("roundRect", { x:6.18, y:0.80, w:3.40, h:0.74, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:0.8 }, rectRadius:0.08 });
+    s4.addShape("rect", { x:6.18, y:0.80, w:0.06, h:0.74, fill:{ color:"0EA5E9" }, line:{ type:"none" } });
+    s4.addText("PERFORMA TERTINGGI", { x:6.33, y:0.87, w:2.2, h:0.18, bold:true, fontSize:7.2, color:"64748B", fontFace:"Arial" });
+    s4.addText(top4 ? top4.label : "-", { x:6.33, y:1.08, w:2.2, h:0.34, bold:true, fontSize:10.5, color:"0F172A", fontFace:"Arial" });
+    s4.addText(top4 ? fmtNumClean(top4.actual, 1) + "%" : "-", { x:8.55, y:0.88, w:0.92, h:0.56, align:"right", valign:"middle", bold:true, fontSize:14.5, color:"0284C7", fontFace:"Arial" });
+
+    s4.addShape("roundRect", { x:9.70, y:0.80, w:3.40, h:0.74, fill:{ color:"FFFFFF" }, line:{ color:"FDE68A", pt:0.8 }, rectRadius:0.08 });
+    s4.addShape("rect", { x:9.70, y:0.80, w:0.06, h:0.74, fill:{ color: miss4.length ? "F59E0B" : "10B981" }, line:{ type:"none" } });
+    s4.addText(miss4.length ? `PERLU FOKUS (${miss4.length} KPI)` : "STATUS TARGET", { x:9.85, y:0.87, w:2.2, h:0.18, bold:true, fontSize:7.2, color:"64748B", fontFace:"Arial" });
+    s4.addText(miss4.length ? miss4[0].label : "Semua KPI Tercapai!", { x:9.85, y:1.08, w:2.2, h:0.34, bold:true, fontSize:10.5, color: miss4.length ? "B45309" : "15803D", fontFace:"Arial" });
+    s4.addText(miss4.length ? fmtNumClean(miss4[0].actual, 1) + "%" : "100%", { x:12.08, y:0.88, w:0.92, h:0.56, align:"right", valign:"middle", bold:true, fontSize:14, color: miss4.length ? "D97706" : "10B981", fontFace:"Arial" });
+
+    // Grid Gauge Dinamis (18+ KPI)
+    const cols4 = allItems4.length <= 18 ? 6 : (allItems4.length <= 21 ? 7 : 8);
+    const rows4 = Math.ceil(allItems4.length / cols4);
+    const gapX4 = 0.10, gapY4 = 0.09;
+    const cardW4 = (11.15 - gapX4 * (cols4 - 1)) / cols4;
+    const cardH4 = (4.68 - gapY4 * (rows4 - 1)) / rows4;
+    const gDim4 = Math.min(cardW4 * 0.56, cardH4 * 0.52);
+
+    allItems4.forEach((item, idx) => {
+      const col = idx % cols4, row = Math.floor(idx / cols4);
+      const gx = 1.95 + col * (cardW4 + gapX4);
+      const gy = 1.66 + row * (cardH4 + gapY4);
+      const hasV = item.actual !== "" && item.actual != null && !isNaN(Number(item.actual));
+      const diff = hasV ? (Number(item.actual) - Number(item.target || 0)) : null;
+      const isOk = hasV && diff >= 0;
+      s4.addShape("roundRect", { x:gx, y:gy, w:cardW4, h:cardH4, fill:{ color: hasV && !isOk ? "FFFBEB" : "FFFFFF" }, line:{ color:"E2E8F0", pt:0.8 }, rectRadius:0.08 });
+      s4.addShape("rect", { x:gx, y:gy, w:cardW4, h:0.045, fill:{ color: !hasV ? "CBD5E1" : (isOk ? "16A34A" : "F59E0B") }, line:{ type:"none" } });
+      s4.addImage({ data: renderGaugePng(item.actual, item.target, 200), x:gx + (cardW4 - gDim4)/2, y:gy + 0.08, w:gDim4, h:gDim4 });
+      s4.addText(item.label, { x:gx + 0.04, y:gy + gDim4 + 0.11, w:cardW4 - 0.08, h:0.32, align:"center", valign:"middle", bold:true, fontSize: cols4 > 6 ? 7.2 : 8, color:"0F172A", fontFace:"Arial" });
+      const metaTxt = `Tgt ${fmtNumClean(item.target,0)}%` + (hasV ? `  (${diff >= 0 ? "+" : ""}${diff.toFixed(1)}%)` : "");
+      s4.addText(metaTxt, { x:gx + 0.04, y:gy + cardH4 - 0.25, w:cardW4 - 0.08, h:0.20, align:"center", bold:true, fontSize:7.2, color: !hasV ? "64748B" : (isOk ? "15803D" : "B45309"), fontFace:"Arial" });
+    });
+    addPptxCallouts(s4, 6.46, 0.84, n.kpiHighlight || "SECARA OVERALL SEMUA KPI TERCAPAI DIATAS TARGET", n.kpiAction || "MONITORING SELURUH PARAMETER KPI");
+
+    // ==================== HELPER CARD DUAL-LINE + HERO STRIP (SLIDE 5–11) ====================
+    const addDualLineCardToSlide = (sl, kpiKey, x, y, w, h, titleOverride) => {
       const m = KPI_DECK_ITEMS.find(it => it.key === kpiKey);
       const v = (d.kpi && d.kpi[kpiKey]) || { actual:"", target:m.defaultTarget };
       const s = get3MSeries(ctx.months, kpiKey, m.defaultTarget);
-      sl.addShape("roundRect", { x, y, w, h, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:1 }, rectRadius:0.1 });
-      sl.addText(m.shortLabel, { x:x+0.12, y:y+0.08, w:w-1.4, h:0.32, bold:true, fontSize:11, color:"111827", fontFace:"Arial" });
-      sl.addText(`Target ${fmtNumClean(v.target,0)}%`, { x:x+w-1.3, y:y+0.08, w:1.2, h:0.32, align:"right", bold:true, fontSize:9.5, color:"BE3B36", fontFace:"Arial" });
-      const chPng = renderOffscreenChartPng(620, 340, c => buildPptxDualLineChart(c, ctx.labels, s.actuals, s.targets, { actualColor: m.lineColor, fontSize:16, tickSize:15 }));
-      sl.addImage({ data: chPng, x:x+0.1, y:y+0.42, w:w-0.2, h:h-1.6 });
-      sl.addImage({ data: renderGaugePng(v.actual, v.target, 180), x:x + w/2 - 1.05, y:y+h-1.1, w:0.95, h:0.95 });
-      sl.addText(`${ctx.months[2].label}\n${v.actual===""||v.actual==null?"-":fmtNumClean(v.actual,2)+"%"}\nTarget ${fmtNumClean(v.target,0)}%`, { x:x + w/2, y:y+h-1.08, w:1.5, h:0.92, valign:"middle", bold:true, fontSize:10, color:"111827", fontFace:"Arial" });
+      const hasVal = v.actual !== "" && v.actual != null && !isNaN(Number(v.actual));
+      const valNum = hasVal ? Number(v.actual) : null;
+      const tgtNum = Number(v.target || 0);
+      const isOk = hasVal && valNum >= tgtNum;
+      const gap = hasVal ? (valNum - tgtNum) : null;
+      const prevA = s.actuals[1];
+      const hasPrev = prevA !== "" && prevA != null && !isNaN(Number(prevA));
+      const mom = (hasVal && hasPrev) ? (valNum - Number(prevA)) : null;
+
+      sl.addShape("roundRect", { x, y, w, h, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:0.9 }, rectRadius:0.1 });
+      sl.addText(titleOverride || m.shortLabel, { x:x + 0.14, y:y + 0.09, w:w - 1.35, h:0.28, bold:true, fontSize:10.5, color:"0F172A", fontFace:"Arial" });
+      sl.addShape("roundRect", { x:x + w - 1.18, y:y + 0.10, w:1.05, h:0.24, fill:{ color:"FEF2F2" }, line:{ type:"none" }, rectRadius:0.1 });
+      sl.addText(`Target ${fmtNumClean(v.target,0)}%`, { x:x + w - 1.18, y:y + 0.10, w:1.05, h:0.24, align:"center", valign:"middle", bold:true, fontSize:8.2, color:"BE3B36", fontFace:"Arial" });
+
+      addPptxRangeRibbon(sl, x + 0.14, y + 0.41, w - 0.28, ctx.months);
+
+      const heroH = 0.92;
+      const chartY = y + 0.68;
+      const chartH = Math.max(1.2, h - 0.68 - heroH - 0.18);
+      const pxW = Math.round((w - 0.24) * 145);
+      const pxH = Math.round(chartH * 145);
+      const chPng = renderOffscreenChartPng(pxW, pxH, c => buildPptxDualLineChart(c, ctx.labels, s.actuals, s.targets, { actualColor: m.lineColor, fontSize:15, tickSize:13.5 }));
+      sl.addImage({ data: chPng, x:x + 0.12, y:chartY, w:w - 0.24, h:chartH });
+
+      // Executive Metric Hero Strip (matching .sp-hero)
+      const hy = y + h - heroH - 0.10;
+      sl.addShape("roundRect", {
+        x:x + 0.12, y:hy, w:w - 0.24, h:heroH,
+        fill:{ color: !hasVal ? "F8FAFC" : (isOk ? "F0FDF4" : "FFFBEB") },
+        line:{ color: !hasVal ? "E2E8F0" : (isOk ? "BBF7D0" : "FDE68A"), pt:0.9 },
+        rectRadius:0.08
+      });
+      sl.addImage({ data: renderGaugePng(v.actual, v.target, 200), x:x + 0.22, y:hy + 0.10, w:0.72, h:0.72 });
+      sl.addText(`CAPAIAN ${ctx.months[2].label}`, { x:x + 1.02, y:hy + 0.14, w:1.7, h:0.20, bold:true, fontSize:7.5, color:"64748B", fontFace:"Arial" });
+      sl.addText(hasVal ? fmtNumClean(v.actual, 2) + "%" : "-", { x:x + 1.02, y:hy + 0.34, w:1.7, h:0.44, bold:true, fontSize:17, color:"0F172A", fontFace:"Arial" });
+
+      if (hasVal) {
+        const badgeW = Math.min(1.62, w * 0.42);
+        const bx = x + w - badgeW - 0.20;
+        sl.addShape("roundRect", { x:bx, y:hy + 0.15, w:badgeW, h:0.27, fill:{ color: isOk ? "10B981" : "F59E0B" }, line:{ type:"none" }, rectRadius:0.12 });
+        sl.addText(`${isOk ? "ACHIEVED" : "BELOW"} (${gap >= 0 ? "+" : ""}${gap.toFixed(1)}%)`, { x:bx, y:hy + 0.15, w:badgeW, h:0.27, align:"center", valign:"middle", bold:true, fontSize:7.6, color:"FFFFFF", fontFace:"Arial" });
+        if (mom != null) {
+          const mUp = mom > 0.05, mDn = mom < -0.05;
+          const mTxt = mUp ? `▲ +${mom.toFixed(1)}% vs ${ctx.months[1].label.slice(0,3)}` : (mDn ? `▼ ${mom.toFixed(1)}% vs ${ctx.months[1].label.slice(0,3)}` : `Stabil vs ${ctx.months[1].label.slice(0,3)}`);
+          sl.addShape("roundRect", { x:bx, y:hy + 0.48, w:badgeW, h:0.25, fill:{ color: mUp ? "DCFCE7" : (mDn ? "FEE2E2" : "E2E8F0") }, line:{ type:"none" }, rectRadius:0.12 });
+          sl.addText(mTxt, { x:bx, y:hy + 0.48, w:badgeW, h:0.25, align:"center", valign:"middle", bold:true, fontSize:7.4, color: mUp ? "15803D" : (mDn ? "B91C1C" : "475569"), fontFace:"Arial" });
+        }
+      }
     };
 
+    // ==================== SLIDE 5: SERVICE (WAITING, FCR, SLA) ====================
     setProg(46, "Slide 5/14: Service (Waiting, FCR, SLA)...");
     let s5 = pptx.addSlide();
-    addPptxChrome(s5, "service", "SERVICE PERFORMANCE", "Waiting Time • FCR • SLA", ctx);
-    addDualLineCardToSlide(s5, "inWaitingTime", 1.9,  0.9, 3.6, 5.4);
-    addDualLineCardToSlide(s5, "fcrMobile",     5.7,  0.9, 3.6, 5.4);
-    addDualLineCardToSlide(s5, "inSlaMobile",   9.5,  0.9, 3.6, 5.4);
-    s5.addShape("rect", { x:1.9, y:6.45, w:5.5, h:0.78, fill:{ color:"FEF2F2" }, line:{ color:"E50914", pt:1 } });
-    s5.addText(n.serviceHighlight || "", { x:2.0, y:6.5, w:5.3, h:0.68, valign:"middle", bold:true, fontSize:9.5, color:"111827", fontFace:"Arial" });
-    s5.addShape("rect", { x:7.6, y:6.45, w:5.5, h:0.78, fill:{ color:"F1F5F9" }, line:{ color:"0F172A", pt:1 } });
-    s5.addText(n.serviceAction || "", { x:7.7, y:6.5, w:5.3, h:0.68, valign:"middle", bold:true, fontSize:9.5, color:"111827", fontFace:"Arial" });
+    addPptxChrome(s5, "service", "SERVICE PERFORMANCE", "In Waiting Time • FCR Mobile • In SLA Mobile", ctx, thPptx);
+    addDualLineCardToSlide(s5, "inWaitingTime", 1.95, 0.84, 3.62, 5.48);
+    addDualLineCardToSlide(s5, "fcrMobile",     5.72, 0.84, 3.62, 5.48);
+    addDualLineCardToSlide(s5, "inSlaMobile",   9.48, 0.84, 3.62, 5.48);
+    addPptxCallouts(s5, 6.44, 0.84, n.serviceHighlight || "", n.serviceAction || "");
 
+    // ==================== SLIDE 6: TNPS MOBILE & FIXED ====================
     setProg(54, "Slide 6/14: TNPS Mobile & Fixed...");
     let s6 = pptx.addSlide();
-    addPptxChrome(s6, "service", "SERVICE PERFORMANCE — TNPS MOBILE & FIXED", "Tren 3 Bulan & Promoter/Detractor", ctx);
-    addDualLineCardToSlide(s6, "tnpsMobile", 1.9, 0.9, 5.48, 4.18);
-    addDualLineCardToSlide(s6, "tnpsFix",    7.6, 0.9, 5.5,  4.18);
-    const t6Ppt = getSlide6TnpsContext(ctx);
-    const mobStatTxt = t6Ppt.mobStat.total > 0
-      ? `Respon: ${t6Ppt.mobStat.total} | Promoter: ${t6Ppt.mobStat.promoter} (${t6Ppt.mobStat.pctProm}%) | Passive: ${t6Ppt.mobStat.passive} | Detractor: ${t6Ppt.mobStat.detractor}`
-      : "DATA_TNPS: 0 respon bulan ini";
-    const fixStatTxt = t6Ppt.fixStat.total > 0
-      ? `Respon: ${t6Ppt.fixStat.total} | Promoter: ${t6Ppt.fixStat.promoter} (${t6Ppt.fixStat.pctProm}%) | Passive: ${t6Ppt.fixStat.passive} | Detractor: ${t6Ppt.fixStat.detractor}`
-      : "DATA_TNPS_FIX: 0 respon bulan ini";
-    s6.addShape("roundRect", { x:1.9, y:5.22, w:5.48, h:2.04, fill:{ color:"FFFFFF" }, line:{ color:"E50914", pt:1 }, rectRadius:0.08 });
-    s6.addText("VOICE OF CUSTOMER — TNPS MOBILE\n" + mobStatTxt + "\n" + (t6Ppt.mobNotes.map(x=>"• "+x).join("\n") || "• Belum ada catatan"), { x:2.02, y:5.3, w:5.25, h:1.88, fontSize:8.5, color:"1E293B", fontFace:"Arial", valign:"top" });
-    s6.addShape("roundRect", { x:7.6, y:5.22, w:5.5, h:2.04, fill:{ color:"FFFFFF" }, line:{ color:"0F172A", pt:1 }, rectRadius:0.08 });
-    s6.addText("VOICE OF CUSTOMER — TNPS FIX & ACTION\n" + fixStatTxt + "\n" + (t6Ppt.fixNotes.slice(0,2).map(x=>"• "+x).join("\n") || "• Belum ada catatan") + (n.tnpsAction ? "\nAction: " + n.tnpsAction : ""), { x:7.72, y:5.3, w:5.25, h:1.88, fontSize:8.5, color:"1E293B", fontFace:"Arial", valign:"top" });
+    addPptxChrome(s6, "service", "SERVICE PERFORMANCE — TNPS MOBILE & FIXED", "Tren 3 Bulan • Promoter/Detractor", ctx, thPptx);
+    addDualLineCardToSlide(s6, "tnpsMobile", 1.95, 0.84, 5.48, 4.18);
+    addDualLineCardToSlide(s6, "tnpsFix",    7.60, 0.84, 5.50, 4.18);
 
+    const t6Ppt = getSlide6TnpsContext(ctx);
+    const drawTnpsBox = (bx, bw, topCol, heading, stat, sheetLbl, notesList, actionTxt) => {
+      s6.addShape("roundRect", { x:bx, y:5.14, w:bw, h:2.14, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:0.9 }, rectRadius:0.09 });
+      s6.addShape("rect", { x:bx, y:5.14, w:bw, h:0.055, fill:{ color:topCol }, line:{ type:"none" } });
+      s6.addText(heading, { x:bx + 0.14, y:5.24, w:bw - 0.28, h:0.24, bold:true, fontSize:9.2, color:topCol, fontFace:"Arial" });
+
+      if (stat && stat.total > 0) {
+        const pills = [
+          { t:`${stat.total} Respon`, bg:"0F172A", fg:"FFFFFF", w:0.95 },
+          { t:`Promoter ${stat.promoter} (${stat.pctProm}%)`, bg:"DCFCE7", fg:"15803D", w:1.58 },
+          { t:`Passive ${stat.passive}`, bg:"FEF3C7", fg:"B45309", w:0.92 },
+          { t:`Detractor ${stat.detractor}`, bg:"FEE2E2", fg:"B91C1C", w:0.98 }
+        ];
+        let px = bx + 0.14;
+        pills.forEach(p => {
+          s6.addShape("roundRect", { x:px, y:5.50, w:p.w, h:0.22, fill:{ color:p.bg }, line:{ type:"none" }, rectRadius:0.1 });
+          s6.addText(p.t, { x:px, y:5.50, w:p.w, h:0.22, align:"center", valign:"middle", bold:true, fontSize:7.2, color:p.fg, fontFace:"Arial" });
+          px += p.w + 0.08;
+        });
+        // Stacked Ratio Bar
+        const rw = bw - 0.28;
+        s6.addShape("rect", { x:bx + 0.14, y:5.78, w:rw, h:0.06, fill:{ color:"E2E8F0" }, line:{ type:"none" } });
+        let rx = bx + 0.14;
+        if (stat.pctProm > 0) { const wP = rw * stat.pctProm / 100; s6.addShape("rect", { x:rx, y:5.78, w:wP, h:0.06, fill:{ color:"10B981" }, line:{ type:"none" } }); rx += wP; }
+        if (stat.pctPass > 0) { const wA = rw * stat.pctPass / 100; s6.addShape("rect", { x:rx, y:5.78, w:wA, h:0.06, fill:{ color:"F59E0B" }, line:{ type:"none" } }); rx += wA; }
+        if (stat.pctDetr > 0) { const wD = rw * stat.pctDetr / 100; s6.addShape("rect", { x:rx, y:5.78, w:wD, h:0.06, fill:{ color:"EF4444" }, line:{ type:"none" } }); }
+      } else {
+        s6.addShape("roundRect", { x:bx + 0.14, y:5.50, w:2.4, h:0.22, fill:{ color:"F1F5F9" }, line:{ color:"E2E8F0", pt:0.5 }, rectRadius:0.1 });
+        s6.addText(`${sheetLbl}: 0 respon bulan ini`, { x:bx + 0.14, y:5.50, w:2.4, h:0.22, align:"center", valign:"middle", bold:true, fontSize:7.4, color:"64748B", fontFace:"Arial" });
+      }
+
+      const maxShow = actionTxt ? 2 : 3;
+      const items = (notesList && notesList.length) ? notesList.slice(0, maxShow) : ["Belum ada catatan respon pelanggan bulan ini."];
+      let ly = 5.92;
+      items.forEach(txt => {
+        const isD = /^\[Detractor\]/i.test(txt), isP = /^\[Passive\]/i.test(txt);
+        const bg = isD ? "FEF2F2" : (isP ? "FFFBEB" : "F8FAFC");
+        const bar = isD ? "DC2626" : (isP ? "F59E0B" : (topCol === "E50914" ? "10B981" : "64748B"));
+        const fg = isD ? "7F1D1D" : (isP ? "78350F" : "1E293B");
+        s6.addShape("rect", { x:bx + 0.14, y:ly, w:bw - 0.28, h:0.34, fill:{ color:bg }, line:{ type:"none" } });
+        s6.addShape("rect", { x:bx + 0.14, y:ly, w:0.05, h:0.34, fill:{ color:bar }, line:{ type:"none" } });
+        s6.addText(`“${String(txt).slice(0, 92)}”`, { x:bx + 0.24, y:ly, w:bw - 0.42, h:0.34, valign:"middle", bold: isD || isP, fontSize:8, color:fg, fontFace:"Arial" });
+        ly += 0.39;
+      });
+      if (actionTxt) {
+        s6.addShape("roundRect", { x:bx + 0.14, y:6.88, w:0.62, h:0.22, fill:{ color:"F97316" }, line:{ type:"none" }, rectRadius:0.04 });
+        s6.addText("ACTION", { x:bx + 0.14, y:6.88, w:0.62, h:0.22, align:"center", valign:"middle", bold:true, fontSize:6.8, color:"FFFFFF", fontFace:"Arial" });
+        s6.addText(String(actionTxt).slice(0, 96), { x:bx + 0.82, y:6.86, w:bw - 0.96, h:0.28, valign:"middle", bold:true, fontSize:7.8, color:"0F172A", fontFace:"Arial" });
+      }
+    };
+    drawTnpsBox(1.95, 5.48, "E50914", "VOICE OF CUSTOMER — TNPS MOBILE", t6Ppt.mobStat, "DATA_TNPS", t6Ppt.mobNotes, "");
+    drawTnpsBox(7.60, 5.50, "0F172A", "VOICE OF CUSTOMER — TNPS FIX & ACTION", t6Ppt.fixStat, "DATA_TNPS_FIX", t6Ppt.fixNotes, n.tnpsAction || "");
+
+    // ==================== SLIDE 7: REDUCE DETRACTOR & SHIFTING ====================
     setProg(62, "Slide 7/14: Reduce Detractor & Shifting...");
     let s7 = pptx.addSlide();
-    addPptxChrome(s7, "service", "SERVICE PERFORMANCE — DETRACTOR & SELFCARE", "3 Bulan Terakhir", ctx);
-    addDualLineCardToSlide(s7, "reduceDetractor",  1.9, 0.95, 5.48, 6.2);
-    addDualLineCardToSlide(s7, "shiftingSelfcare", 7.6, 0.95, 5.5,  6.2);
+    addPptxChrome(s7, "service", "SERVICE PERFORMANCE — DETRACTOR & SELFCARE", "Tren 3 Bulan Terakhir", ctx, thPptx);
+    addDualLineCardToSlide(s7, "reduceDetractor",  1.95, 0.86, 5.48, 6.38);
+    addDualLineCardToSlide(s7, "shiftingSelfcare", 7.60, 0.86, 5.50, 6.38);
 
+    // ==================== SLIDE 8: SALES HALO ====================
     setProg(70, "Slide 8/14: Acquisition Mobile (Halo)...");
     let s8 = pptx.addSlide();
-    addPptxChrome(s8, "sales", "SALES PERFORMANCE — ACQUISITION MOBILE (HALO)", "3 Bulan & Per CSR", ctx);
-    addDualLineCardToSlide(s8, "acqMobile", 1.9, 0.95, 5.48, 6.2);
+    addPptxChrome(s8, "sales", "SALES PERFORMANCE — ACQUISITION MOBILE (HALO)", `Target ${fmtNumClean((d.kpi && d.kpi.acqMobile && d.kpi.acqMobile.target) || 80, 0)}%`, ctx, thPptx);
+    addDualLineCardToSlide(s8, "acqMobile", 1.95, 0.86, 5.48, 6.38, "TREN 3 BULAN ACQUISITION MOBILE");
+
     const haloCs = (d.salesHalo && d.salesHalo.perCs) || [];
-    const haloCsPng = renderOffscreenChartPng(620, 320, c => buildPptxDualLineChart(c, haloCs.map(x=>x.nama), haloCs.map(x=>x.actual), haloCs.map(x=>x.target), { isUnit:true, showTargetLabels:true, fontSize:16, tickSize:15 }));
+    s8.addShape("roundRect", { x:7.60, y:0.86, w:5.50, h:6.38, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:0.9 }, rectRadius:0.1 });
+    let s8CurY = 0.98;
     if (ctx.rekapMtd) {
       const mtd = ctx.rekapMtd;
       const hTgt = Number((d.salesHalo && d.salesHalo.unitTarget) || 90);
       const hPct = hTgt > 0 ? (mtd.halo / hTgt * 100).toFixed(1) : "0.0";
-      s8.addShape("roundRect", { x:7.6, y:0.92, w:5.5, h:0.78, fill:{ color:"0F172A" }, line:{ color:"E50914", pt:1.5 }, rectRadius:0.08 });
-      s8.addText(`REALISASI BERJALAN HALO (${BULAN_UPPER[mtd.bulan]} ${mtd.tahun} s/d ${mtd.lastDate})`, { x:7.74, y:0.98, w:3.6, h:0.28, bold:true, fontSize:8.5, color:"FCA5A5", fontFace:"Arial" });
-      s8.addText(`Rev Halo: Rp ${Number(mtd.revenueHalo||0).toLocaleString("id-ID")} • ${mtd.activeDays} hari aktif`, { x:7.74, y:1.30, w:3.6, h:0.26, fontSize:8, color:"CBD5E1", fontFace:"Arial" });
-      s8.addText(`${mtd.halo} / ${hTgt} (${hPct}%)`, { x:11.2, y:1.03, w:1.8, h:0.52, align:"right", valign:"middle", bold:true, fontSize:13, color:"FFFFFF", fontFace:"Arial" });
+      s8.addShape("roundRect", { x:7.74, y:s8CurY, w:5.22, h:0.74, fill:{ color:"0F172A" }, line:{ color:"E50914", pt:1.2 }, rectRadius:0.08 });
+      s8.addText(`REALISASI BERJALAN HALO — ${BULAN_UPPER[mtd.bulan]} ${mtd.tahun}`, { x:7.88, y:s8CurY + 0.08, w:3.2, h:0.24, bold:true, fontSize:8.2, color:"FCA5A5", fontFace:"Arial" });
+      s8.addText(`s/d ${mtd.lastDate} (${mtd.activeDays} hari) • Rev Rp ${Number(mtd.revenueHalo||0).toLocaleString("id-ID")}`, { x:7.88, y:s8CurY + 0.36, w:3.2, h:0.24, fontSize:7.5, color:"CBD5E1", fontFace:"Arial" });
+      s8.addText(`${mtd.halo} / ${hTgt} (${hPct}%)`, { x:11.12, y:s8CurY + 0.12, w:1.72, h:0.50, align:"right", valign:"middle", bold:true, fontSize:12, color:"FFFFFF", fontFace:"Arial" });
+      s8CurY += 0.84;
     }
-    const s8BoxY = ctx.rekapMtd ? 1.80 : 0.95;
-    const s8BoxH = ctx.rekapMtd ? 2.98 : 3.80;
-    s8.addShape("roundRect", { x:7.6, y:s8BoxY, w:5.5, h:s8BoxH, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:1 }, rectRadius:0.1 });
-    s8.addText(`HALO PER CSR — ${ctx.months[2].label}`, { x:7.75, y:s8BoxY + 0.08, w:5.2, h:0.28, bold:true, fontSize:10.5, color:"111827", fontFace:"Arial" });
-    s8.addImage({ data: haloCsPng, x:7.72, y:s8BoxY + 0.38, w:5.25, h:s8BoxH - 0.46 });
-    s8.addShape("rect", { x:7.6, y:4.92, w:5.5, h:0.95, fill:{ color:"FEF2F2" }, line:{ color:"E50914", pt:1 } });
-    s8.addText(n.haloHighlight || "", { x:7.72, y:4.98, w:5.26, h:0.84, valign:"middle", bold:true, fontSize:9.5, color:"111827", fontFace:"Arial" });
-    s8.addShape("rect", { x:7.6, y:5.98, w:5.5, h:1.18, fill:{ color:"F1F5F9" }, line:{ color:"0F172A", pt:1 } });
-    s8.addText((n.haloActions || []).map(a=>"• "+a).join("\n"), { x:7.72, y:6.04, w:5.26, h:1.06, valign:"middle", bold:true, fontSize:8.5, color:"111827", fontFace:"Arial" });
+    s8.addText(`HALO PER CSR — ${ctx.months[2].label}`, { x:7.74, y:s8CurY, w:3.5, h:0.24, bold:true, fontSize:10, color:"0F172A", fontFace:"Arial" });
+    s8.addText("Realisasi vs Target", { x:11.2, y:s8CurY, w:1.75, h:0.24, align:"right", bold:true, fontSize:8.2, color:"BE3B36", fontFace:"Arial" });
+    const s8ChH = ctx.rekapMtd ? 2.52 : 3.36;
+    const haloCsPng = renderOffscreenChartPng(720, Math.round(s8ChH * 145), c => buildPptxDualLineChart(c, haloCs.map(x=>x.nama), haloCs.map(x=>x.actual), haloCs.map(x=>x.target), { isUnit:true, showTargetLabels:true, fontSize:15, tickSize:13.5 }));
+    s8.addImage({ data: haloCsPng, x:7.74, y:s8CurY + 0.28, w:5.22, h:s8ChH });
 
-    setProg(78, "Slide 9/14: Acquisition FMC...");
+    const s8HlY = s8CurY + 0.34 + s8ChH;
+    s8.addShape("roundRect", { x:7.74, y:s8HlY, w:5.22, h:0.86, fill:{ color:"FFF5F5" }, line:{ color:"FECACA", pt:0.8 }, rectRadius:0.07 });
+    s8.addShape("rect", { x:7.74, y:s8HlY, w:0.06, h:0.86, fill:{ color:"E50914" }, line:{ type:"none" } });
+    s8.addText(n.haloHighlight || "-", { x:7.88, y:s8HlY + 0.06, w:5.00, h:0.74, valign:"middle", bold:true, fontSize:8.4, color:"111827", fontFace:"Arial" });
+
+    const s8ApY = s8HlY + 0.94;
+    const s8ApH = Math.max(0.92, 7.14 - s8ApY);
+    s8.addShape("roundRect", { x:7.74, y:s8ApY, w:5.22, h:s8ApH, fill:{ color:"0F172A" }, line:{ color:"334155", pt:0.8 }, rectRadius:0.07 });
+    s8.addShape("rect", { x:7.74, y:s8ApY, w:0.06, h:s8ApH, fill:{ color:"F97316" }, line:{ type:"none" } });
+    s8.addText((n.haloActions || []).map(a=>"• "+a).join("\n"), { x:7.88, y:s8ApY + 0.06, w:5.00, h:s8ApH - 0.12, valign:"middle", bold:true, fontSize:8, color:"F8FAFC", fontFace:"Arial" });
+
+    // ==================== SLIDE 9: SALES FMC ====================
+    setProg(78, "Slide 9/14: Acquisition FMC (IndiHome & Orbit)...");
     let s9 = pptx.addSlide();
-    addPptxChrome(s9, "sales", "SALES PERFORMANCE — ACQUISITION FMC (INDIHOME & ORBIT)", "3 Bulan & Per CSR", ctx);
+    addPptxChrome(s9, "sales", "SALES PERFORMANCE — ACQUISITION FMC (INDIHOME & ORBIT)", `Target ${fmtNumClean((d.kpi && d.kpi.acqFmc && d.kpi.acqFmc.target) || 85, 0)}%`, ctx, thPptx);
     if (ctx.rekapMtd) {
       const mtd = ctx.rekapMtd;
       const fTgt = Number((d.salesFmc && d.salesFmc.unitTarget) || 39);
       const fPct = fTgt > 0 ? (mtd.fmc / fTgt * 100).toFixed(1) : "0.0";
-      s9.addShape("roundRect", { x:1.9, y:0.86, w:11.2, h:0.62, fill:{ color:"0F172A" }, line:{ color:"E50914", pt:1.5 }, rectRadius:0.08 });
-      s9.addText(`REALISASI BERJALAN INDIHOME & ORBIT — ${BULAN_UPPER[mtd.bulan]} ${mtd.tahun} (s/d ${mtd.lastDate})`, { x:2.08, y:0.95, w:5.5, h:0.42, valign:"middle", bold:true, fontSize:9.5, color:"FCA5A5", fontFace:"Arial" });
-      s9.addText(`IndiHome: ${mtd.indihome}   |   Orbit: ${mtd.orbit}   |   Total FMC: ${mtd.fmc} / ${fTgt} (${fPct}%)`, { x:7.6, y:0.95, w:5.3, h:0.42, align:"right", valign:"middle", bold:true, fontSize:11, color:"FFFFFF", fontFace:"Arial" });
+      s9.addShape("roundRect", { x:1.95, y:0.82, w:11.15, h:0.60, fill:{ color:"0F172A" }, line:{ color:"E50914", pt:1.2 }, rectRadius:0.08 });
+      s9.addText(`REALISASI BERJALAN INDIHOME & ORBIT — ${BULAN_UPPER[mtd.bulan]} ${mtd.tahun} (s/d ${mtd.lastDate})`, { x:2.12, y:0.90, w:5.4, h:0.42, valign:"middle", bold:true, fontSize:9.2, color:"FCA5A5", fontFace:"Arial" });
+      s9.addText(`IndiHome: ${mtd.indihome}   |   Orbit: ${mtd.orbit}   |   Total FMC: ${mtd.fmc} / ${fTgt} (${fPct}%)`, { x:7.6, y:0.90, w:5.35, h:0.42, align:"right", valign:"middle", bold:true, fontSize:10.5, color:"FFFFFF", fontFace:"Arial" });
     }
-    const s9Y = ctx.rekapMtd ? 1.56 : 0.90;
-    const s9H = ctx.rekapMtd ? 4.78 : 5.40;
-    const s9Half = ctx.rekapMtd ? 2.33 : 2.62;
-    addDualLineCardToSlide(s9, "acqFmc", 1.9, s9Y, 5.48, s9H);
+    const s9Y = ctx.rekapMtd ? 1.52 : 0.84;
+    const s9H = ctx.rekapMtd ? 4.82 : 5.50;
+    const s9Half = (s9H - 0.12) / 2;
+    addDualLineCardToSlide(s9, "acqFmc", 1.95, s9Y, 5.48, s9H, "TREN 3 BULAN ACQUISITION FMC");
     const ihCs  = (d.salesFmc && d.salesFmc.indihomePerCs) || [];
     const orbCs = (d.salesFmc && d.salesFmc.orbitPerCs) || [];
-    const ihPng  = renderOffscreenChartPng(620, 240, c => buildPptxDualLineChart(c, ihCs.map(x=>x.nama),  ihCs.map(x=>x.actual),  ihCs.map(x=>x.target),  { isUnit:true, showTargetLabels:true, fontSize:16, tickSize:15 }));
-    const orbPng = renderOffscreenChartPng(620, 240, c => buildPptxDualLineChart(c, orbCs.map(x=>x.nama), orbCs.map(x=>x.actual), orbCs.map(x=>x.target), { isUnit:true, showTargetLabels:true, fontSize:16, tickSize:15 }));
-    s9.addShape("roundRect", { x:7.6, y:s9Y, w:5.5, h:s9Half, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:1 }, rectRadius:0.08 });
-    s9.addText("INDIHOME PER CSR", { x:7.75, y:s9Y + 0.05, w:5.2, h:0.25, bold:true, fontSize:10, color:"111827", fontFace:"Arial" });
-    s9.addImage({ data: ihPng, x:7.72, y:s9Y + 0.30, w:5.25, h:s9Half - 0.36 });
-    s9.addShape("roundRect", { x:7.6, y:s9Y + s9Half + 0.12, w:5.5, h:s9Half, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:1 }, rectRadius:0.08 });
-    s9.addText("ORBIT PER CSR", { x:7.75, y:s9Y + s9Half + 0.17, w:5.2, h:0.25, bold:true, fontSize:10, color:"111827", fontFace:"Arial" });
-    s9.addImage({ data: orbPng, x:7.72, y:s9Y + s9Half + 0.42, w:5.25, h:s9Half - 0.36 });
-    s9.addShape("rect", { x:1.9, y:6.45, w:5.5, h:0.78, fill:{ color:"FEF2F2" }, line:{ color:"E50914", pt:1 } });
-    s9.addText(n.fmcHighlight || "", { x:2.0, y:6.5, w:5.3, h:0.68, valign:"middle", bold:true, fontSize:9.5, color:"111827", fontFace:"Arial" });
-    s9.addShape("rect", { x:7.6, y:6.45, w:5.5, h:0.78, fill:{ color:"F1F5F9" }, line:{ color:"0F172A", pt:1 } });
-    s9.addText(n.fmcAction || "", { x:7.7, y:6.5, w:5.3, h:0.68, valign:"middle", bold:true, fontSize:9.5, color:"111827", fontFace:"Arial" });
-    
+    const ihPng  = renderOffscreenChartPng(720, Math.round((s9Half - 0.36) * 145), c => buildPptxDualLineChart(c, ihCs.map(x=>x.nama),  ihCs.map(x=>x.actual),  ihCs.map(x=>x.target),  { isUnit:true, showTargetLabels:true, fontSize:15, tickSize:13.5 }));
+    const orbPng = renderOffscreenChartPng(720, Math.round((s9Half - 0.36) * 145), c => buildPptxDualLineChart(c, orbCs.map(x=>x.nama), orbCs.map(x=>x.actual), orbCs.map(x=>x.target), { isUnit:true, showTargetLabels:true, fontSize:15, tickSize:13.5 }));
+    s9.addShape("roundRect", { x:7.60, y:s9Y, w:5.50, h:s9Half, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:0.9 }, rectRadius:0.09 });
+    s9.addText("INDIHOME PER CSR", { x:7.75, y:s9Y + 0.06, w:3.4, h:0.24, bold:true, fontSize:9.8, color:"0F172A", fontFace:"Arial" });
+    s9.addText("Unit Realisasi vs Target", { x:11.1, y:s9Y + 0.06, w:1.85, h:0.24, align:"right", bold:true, fontSize:8, color:"BE3B36", fontFace:"Arial" });
+    s9.addImage({ data: ihPng, x:7.72, y:s9Y + 0.31, w:5.26, h:s9Half - 0.38 });
+
+    s9.addShape("roundRect", { x:7.60, y:s9Y + s9Half + 0.12, w:5.50, h:s9Half, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:0.9 }, rectRadius:0.09 });
+    s9.addText("ORBIT PER CSR", { x:7.75, y:s9Y + s9Half + 0.18, w:3.4, h:0.24, bold:true, fontSize:9.8, color:"0F172A", fontFace:"Arial" });
+    s9.addText("Unit Realisasi vs Target", { x:11.1, y:s9Y + s9Half + 0.18, w:1.85, h:0.24, align:"right", bold:true, fontSize:8, color:"BE3B36", fontFace:"Arial" });
+    s9.addImage({ data: orbPng, x:7.72, y:s9Y + s9Half + 0.43, w:5.26, h:s9Half - 0.38 });
+    addPptxCallouts(s9, 6.46, 0.82, n.fmcHighlight || "", n.fmcAction || "");
+
+    // ==================== SLIDE 10: CHURN PREVENTION ====================
     setProg(84, "Slide 10/14: Churn Prevention...");
     let s10 = pptx.addSlide();
-    addPptxChrome(s10, "sales", "SALES PERFORMANCE — CHURN PREVENTION", "Mobile & FMC", ctx);
-    addDualLineCardToSlide(s10, "churnPrevMobile", 1.9, 0.9, 5.48, 5.4);
-    addDualLineCardToSlide(s10, "churnPrevFix",    7.6, 0.9, 5.5,  5.4);
-    s10.addShape("rect", { x:1.9, y:6.45, w:5.5, h:0.78, fill:{ color:"FEF2F2" }, line:{ color:"E50914", pt:1 } });
-    s10.addText(`• ${n.churnHighlightMob || ""}\n• ${n.churnHighlightFix || ""}`, { x:2.0, y:6.5, w:5.3, h:0.68, valign:"middle", bold:true, fontSize:9, color:"111827", fontFace:"Arial" });
-    s10.addShape("rect", { x:7.6, y:6.45, w:5.5, h:0.78, fill:{ color:"F1F5F9" }, line:{ color:"0F172A", pt:1 } });
-    s10.addText(n.churnAction || "", { x:7.7, y:6.5, w:5.3, h:0.68, valign:"middle", bold:true, fontSize:9.5, color:"111827", fontFace:"Arial" });
+    addPptxChrome(s10, "sales", "SALES PERFORMANCE — CHURN PREVENTION", "Mobile (80%) & FMC (75%)", ctx, thPptx);
+    addDualLineCardToSlide(s10, "churnPrevMobile", 1.95, 0.84, 5.48, 5.48);
+    addDualLineCardToSlide(s10, "churnPrevFix",    7.60, 0.84, 5.50, 5.48);
+    addPptxCallouts(s10, 6.44, 0.84, `• ${n.churnHighlightMob || ""}\n• ${n.churnHighlightFix || ""}`, n.churnAction || "");
 
+    // ==================== SLIDE 11: HEALTHY ACQUISITION ====================
     setProg(90, "Slide 11/14: Healthy Acquisition...");
     let s11 = pptx.addSlide();
-    addPptxChrome(s11, "sales", "SALES PERFORMANCE — HEALTHY ACQUISITION", "Mobile & Fix", ctx);
-    addDualLineCardToSlide(s11, "healthyAcqMobile", 1.9, 0.9, 5.48, 5.4);
-    addDualLineCardToSlide(s11, "healthyAcqFix",    7.6, 0.9, 5.5,  5.4);
-    s11.addShape("rect", { x:1.9, y:6.45, w:5.5, h:0.78, fill:{ color:"FEF2F2" }, line:{ color:"E50914", pt:1 } });
-    s11.addText(`• ${n.healthyHighlightMob || ""}\n• ${n.healthyHighlightFix || ""}`, { x:2.0, y:6.5, w:5.3, h:0.68, valign:"middle", bold:true, fontSize:9, color:"111827", fontFace:"Arial" });
-    s11.addShape("rect", { x:7.6, y:6.45, w:5.5, h:0.78, fill:{ color:"F1F5F9" }, line:{ color:"0F172A", pt:1 } });
-    s11.addText(n.healthyAction || "", { x:7.7, y:6.5, w:5.3, h:0.68, valign:"middle", bold:true, fontSize:9.5, color:"111827", fontFace:"Arial" });
+    addPptxChrome(s11, "sales", "SALES PERFORMANCE — HEALTHY ACQUISITION", "Mobile (80%) & Fix (99%)", ctx, thPptx);
+    addDualLineCardToSlide(s11, "healthyAcqMobile", 1.95, 0.84, 5.48, 5.48);
+    addDualLineCardToSlide(s11, "healthyAcqFix",    7.60, 0.84, 5.50, 5.48);
+    addPptxCallouts(s11, 6.44, 0.84, `• ${n.healthyHighlightMob || ""}\n• ${n.healthyHighlightFix || ""}`, n.healthyAction || "");
 
-    setProg(94, "Slide 12/14: Parameter Best CS...");
+    // ==================== SLIDE 12: BEST CS LEADERBOARD (PODIUM + MODERN TABLE) ====================
+    setProg(94, "Slide 12/14: Best CS Leaderboard...");
     let s12 = pptx.addSlide();
-    addPptxChrome(s12, "bestcs", "PARAMETER BEST CS", `Periode ${ctx.months[2].label} ${ctx.tahun}`, ctx);
+    const bRows = ctx.curBestCs || [];
+    addPptxChrome(s12, "bestcs", "PARAMETER BEST CS — LEADERBOARD", `Periode ${ctx.months[2].label} ${ctx.tahun} • ${bRows.length} CSR`, ctx, thPptx);
+
+    const top3Ppt = bRows.slice(0, 3);
+    if (top3Ppt.length) {
+      top3Ppt.forEach((r, idx) => {
+        const rk = r.ranking || (idx + 1);
+        const px = 1.95 + idx * 3.76;
+        const pw = 3.62;
+        const topBar = rk === 1 ? "EAB308" : (rk === 2 ? "94A3B8" : "D97706");
+        s12.addShape("roundRect", { x:px, y:0.86, w:pw, h:1.22, fill:{ color: rk === 1 ? "FFFBEB" : "FFFFFF" }, line:{ color: rk === 1 ? "FACC15" : "E2E8F0", pt:1 }, rectRadius:0.1 });
+        s12.addShape("rect", { x:px, y:0.86, w:pw, h:0.06, fill:{ color:topBar }, line:{ type:"none" } });
+        const tmObj = findTeamMemberByName(teamProfile, r.namaCs);
+        const photo = getPhotoData(tmObj);
+        if (photo) {
+          s12.addImage({ data: photo, x:px + 0.14, y:1.14, w:0.68, h:0.68, rounding:true });
+        } else {
+          const ini = String(r.namaCs || "?").split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase();
+          s12.addShape("ellipse", { x:px + 0.14, y:1.14, w:0.68, h:0.68, fill:{ color: rk === 1 ? "E50914" : "0F172A" } });
+          s12.addText(ini, { x:px + 0.14, y:1.14, w:0.68, h:0.68, align:"center", valign:"middle", bold:true, fontSize:14, color:"FFFFFF", fontFace:"Arial" });
+        }
+        s12.addShape("roundRect", { x:px + 0.92, y:1.00, w:1.45, h:0.22, fill:{ color: rk === 1 ? "FEF08A" : "F1F5F9" }, line:{ type:"none" }, rectRadius:0.1 });
+        s12.addText(rk === 1 ? "RANK #1 CHAMPION" : `RANK #${rk}`, { x:px + 0.92, y:1.00, w:1.45, h:0.22, align:"center", valign:"middle", bold:true, fontSize:7.2, color: rk === 1 ? "854D0E" : "334155", fontFace:"Arial" });
+        s12.addText(String(r.namaCs || "").slice(0, 20), { x:px + 0.92, y:1.25, w:1.72, h:0.32, bold:true, fontSize:10.5, color:"0F172A", fontFace:"Arial" });
+        s12.addText(`Comp ${fmtPct(r.compliance,0)} • Svc ${fmtPct(r.service,0)} • Sls ${fmtPct(r.sales,0)}`, { x:px + 0.92, y:1.60, w:1.78, h:0.24, fontSize:7.2, color:"64748B", fontFace:"Arial" });
+        s12.addText("TOTAL", { x:px + 2.66, y:1.10, w:0.86, h:0.20, align:"right", bold:true, fontSize:7.2, color:"64748B", fontFace:"Arial" });
+        s12.addText(fmtPct(r.total, 1), { x:px + 2.52, y:1.30, w:1.00, h:0.44, align:"right", bold:true, fontSize:15.5, color: rk === 1 ? "E50914" : "0F172A", fontFace:"Arial" });
+      });
+    }
+
     const bTbl = [[
-      {text:"Nama CS",options:{bold:true,fill:"E50914",color:"FFFFFF"}},
-      {text:"COMPLIANCE",options:{bold:true,fill:"E50914",color:"FFFFFF",align:"center"}},
-      {text:"SERVICE",options:{bold:true,fill:"E50914",color:"FFFFFF",align:"center"}},
-      {text:"SALES",options:{bold:true,fill:"E50914",color:"FFFFFF",align:"center"}},
-      {text:"HEALTHY",options:{bold:true,fill:"E50914",color:"FFFFFF",align:"center"}},
-      {text:"TOTAL",options:{bold:true,fill:"E50914",color:"FFFFFF",align:"center"}},
-      {text:"RANGKING",options:{bold:true,fill:"E50914",color:"FFFFFF",align:"center"}}
+      {text:"NAMA CSR",options:{bold:true,fill:"0F172A",color:"F8FAFC"}},
+      {text:"COMPLIANCE (20%)",options:{bold:true,fill:"0F172A",color:"F8FAFC",align:"center"}},
+      {text:"SERVICE (35%)",options:{bold:true,fill:"0F172A",color:"F8FAFC",align:"center"}},
+      {text:"SALES (25%)",options:{bold:true,fill:"0F172A",color:"F8FAFC",align:"center"}},
+      {text:"HEALTHY (20%)",options:{bold:true,fill:"0F172A",color:"F8FAFC",align:"center"}},
+      {text:"TOTAL SKOR",options:{bold:true,fill:"0F172A",color:"F8FAFC",align:"center"}},
+      {text:"RANK",options:{bold:true,fill:"0F172A",color:"F8FAFC",align:"center"}}
     ]];
-    (ctx.curBestCs.length ? ctx.curBestCs : [{namaCs:"Belum ada data",compliance:0,service:0,sales:0,healthy:0,total:0,ranking:"-"}]).forEach(r => {
-      const bg = r.ranking === 1 ? "FEF9C3" : "FFFFFF";
+    (bRows.length ? bRows : [{namaCs:"Belum ada data",compliance:0,service:0,sales:0,healthy:0,total:0,ranking:"-"}]).forEach((r, idx) => {
+      const rk = r.ranking || (idx + 1);
+      const bg = rk === 1 ? "FEFCE8" : "FFFFFF";
+      const mBg = rk === 1 ? "FACC15" : (rk === 2 ? "CBD5E1" : (rk === 3 ? "FB923C" : "F1F5F9"));
       bTbl.push([
-        {text:r.namaCs, options:{bold:true,fill:bg}},
-        {text:fmtPct(r.compliance,1), options:{align:"center",fill:bg}},
-        {text:fmtPct(r.service,1),    options:{align:"center",fill:bg}},
-        {text:fmtPct(r.sales,1),      options:{align:"center",fill:bg}},
-        {text:fmtPct(r.healthy,1),    options:{align:"center",fill:bg}},
+        {text:r.namaCs, options:{bold:true,fill:bg,color:"0F172A"}},
+        {text:fmtPct(r.compliance,1), options:{align:"center",fill:bg,color:"0F172A"}},
+        {text:fmtPct(r.service,1),    options:{align:"center",fill:bg,color:"0F172A"}},
+        {text:fmtPct(r.sales,1),      options:{align:"center",fill:bg,color:"0F172A"}},
+        {text:fmtPct(r.healthy,1),    options:{align:"center",fill:bg,color:"0F172A"}},
         {text:fmtPct(r.total,1),      options:{align:"center",bold:true,color:"E50914",fill:bg}},
-        {text:String(r.ranking),      options:{align:"center",bold:true,fill:"38A3C7",color:"0F172A"}}
+        {text:String(rk),             options:{align:"center",bold:true,fill:mBg,color: rk === 3 ? "FFFFFF" : "0F172A"}}
       ]);
     });
-    s12.addTable(bTbl, { x:2.0, y:1.8, w:11.0, rowH:0.62, fontSize:14, fontFace:"Arial", border:{ pt:1.2, color:"111827" }, colW:[3.3,1.35,1.25,1.15,1.25,1.35,1.35] });
+    s12.addTable(bTbl, { x:1.95, y: top3Ppt.length ? 2.26 : 1.10, w:11.15, rowH:0.54, fontSize:11.5, fontFace:"Arial", border:{ pt:0.75, color:"CBD5E1" }, colW:[3.25,1.45,1.35,1.25,1.35,1.45,1.05] });
 
+    // ==================== SLIDE 13: BEST CS SPOTLIGHT ====================
     setProg(97, "Slide 13/14: Best CS Spotlight...");
     let s13 = pptx.addSlide();
-    addPptxChrome(s13, "bestcs", `BEST CS PERIODE ${ctx.months[2].label} ${ctx.tahun}`, "Champion GraPARI Painan", ctx);
-    const win = ctx.curBestCs.find(r => r.ranking === 1) || ctx.curBestCs[0] || null;
-    const tm = win ? findTeamMemberByName(teamProfile, win.namaCs) : null;
-    s13.addShape("roundRect", { x:2.1, y:1.25, w:10.8, h:5.6, fill:{ color:"FFFBEB" }, line:{ color:"FACC15", pt:2.5 }, rectRadius:0.15 });
-    if (tm && tm.foto && /^data:image\//.test(tm.foto)) {
-      s13.addImage({ data: tm.foto, x:2.7, y:2.4, w:2.6, h:2.6, rounding:true });
+    addPptxChrome(s13, "bestcs", `BEST CS PERIODE ${ctx.months[2].label} ${ctx.tahun}`, "Champion GraPARI Painan", ctx, thPptx);
+    const win = bRows.find(r => r.ranking === 1) || bRows[0] || null;
+    const tmWin = win ? findTeamMemberByName(teamProfile, win.namaCs) : null;
+    const winPhoto = getPhotoData(tmWin);
+    s13.addShape("roundRect", { x:2.05, y:1.10, w:10.95, h:5.95, fill:{ color:"FFFBEB" }, line:{ color:"FDE68A", pt:2.2 }, rectRadius:0.16 });
+    if (winPhoto) {
+      s13.addShape("ellipse", { x:2.62, y:2.22, w:2.76, h:2.76, fill:{ color:"FACC15" }, line:{ type:"none" } });
+      s13.addImage({ data: winPhoto, x:2.70, y:2.30, w:2.60, h:2.60, rounding:true });
     } else {
       const ini = (win ? win.namaCs : "?").split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase();
-      s13.addShape("ellipse", { x:2.7, y:2.4, w:2.6, h:2.6, fill:{ color:"E50914" }, line:{ color:"FACC15", pt:5 } });
-      s13.addText(ini, { x:2.7, y:2.4, w:2.6, h:2.6, align:"center", valign:"middle", bold:true, fontSize:54, color:"FFFFFF", fontFace:"Arial" });
+      s13.addShape("ellipse", { x:2.70, y:2.30, w:2.60, h:2.60, fill:{ color:"E50914" }, line:{ color:"FACC15", pt:5 } });
+      s13.addText(ini, { x:2.70, y:2.30, w:2.60, h:2.60, align:"center", valign:"middle", bold:true, fontSize:54, color:"FFFFFF", fontFace:"Arial" });
     }
-    s13.addText("BEST OF THE BEST CUSTOMER SERVICE", { x:5.7, y:2.1, w:6.8, h:0.45, bold:true, fontSize:14, color:"B45309", fontFace:"Arial" });
-    s13.addText(win ? win.namaCs : "BELUM ADA DATA", { x:5.7, y:2.65, w:6.8, h:1.1, bold:true, fontSize:38, color:"0F172A", fontFace:"Arial" });
-    s13.addText(`CSR GRAPARI PAINAN • PERIODE ${ctx.months[2].label} ${ctx.tahun}`, { x:5.7, y:3.8, w:6.8, h:0.45, bold:true, fontSize:15, color:"E50914", fontFace:"Arial" });
+    s13.addText("BEST OF THE BEST CUSTOMER SERVICE", { x:5.72, y:1.85, w:6.9, h:0.38, bold:true, fontSize:12.5, color:"B45309", fontFace:"Arial" });
+    s13.addText(win ? win.namaCs : "BELUM ADA DATA", { x:5.72, y:2.30, w:6.9, h:1.05, bold:true, fontSize:36, color:"0F172A", fontFace:"Arial" });
+    s13.addText(`CSR GRAPARI PAINAN • PERIODE ${ctx.months[2].label} ${ctx.tahun}`, { x:5.72, y:3.42, w:6.9, h:0.40, bold:true, fontSize:14, color:"E50914", fontFace:"Arial" });
     if (win) {
-      s13.addText(`TOTAL SKOR: ${fmtPct(win.total,1)}   |   Compliance ${fmtPct(win.compliance,1)} • Service ${fmtPct(win.service,1)} • Sales ${fmtPct(win.sales,1)} • Healthy ${fmtPct(win.healthy,1)}`, { x:5.7, y:4.5, w:6.8, h:0.75, bold:true, fontSize:12, color:"334155", fontFace:"Arial" });
+      const winPills = [
+        { l:"TOTAL SKOR", v:fmtPct(win.total,1), c:"E50914" },
+        { l:"COMPLIANCE", v:fmtPct(win.compliance,1), c:"0F172A" },
+        { l:"SERVICE",    v:fmtPct(win.service,1), c:"0F172A" },
+        { l:"SALES",      v:fmtPct(win.sales,1), c:"0F172A" },
+        { l:"HEALTHY",    v:fmtPct(win.healthy,1), c:"0F172A" }
+      ];
+      winPills.forEach((p, idx) => {
+        const px = 5.72 + idx * 1.38;
+        s13.addShape("roundRect", { x:px, y:4.20, w:1.28, h:0.86, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:0.9 }, rectRadius:0.09 });
+        s13.addText(p.l, { x:px + 0.04, y:4.28, w:1.20, h:0.24, align:"center", bold:true, fontSize:7.5, color:"64748B", fontFace:"Arial" });
+        s13.addText(p.v, { x:px + 0.04, y:4.54, w:1.20, h:0.42, align:"center", bold:true, fontSize:14, color:p.c, fontFace:"Arial" });
+      });
     }
 
+    // ==================== SLIDE 14: PENUTUP ====================
     setProg(99, "Slide 14/14: Penutup...");
     let s14 = pptx.addSlide();
+    const clBadge = (n.closingBadge && n.closingBadge.trim()) ? n.closingBadge.trim() : "GRAPARI PAINAN • TELKOMSEL";
     const clTitle = (n.closingTitle && n.closingTitle.trim()) ? n.closingTitle.trim() : "TERIMO KASIH";
     const clSub   = (n.closingSubtitle && n.closingSubtitle.trim()) ? n.closingSubtitle.trim() : `Review Performance GraPARI Painan • Periode ${ctx.months[2].label} ${ctx.tahun}`;
     const clQuote = (n.closingQuote && n.closingQuote.trim()) ? n.closingQuote.trim() : "";
+    const clWords = clTitle.split(/\s+/);
+    const clRuns = clWords.length >= 2
+      ? [
+          { text: clWords.slice(0, -1).join(" ") + " ", options:{ bold:true, fontSize:54, color:"FFFFFF", fontFace:"Arial" } },
+          { text: clWords[clWords.length - 1], options:{ bold:true, fontSize:54, color:"FB7185", fontFace:"Arial" } }
+        ]
+      : [{ text: clTitle, options:{ bold:true, fontSize:54, color:"FFFFFF", fontFace:"Arial" } }];
+
     if (thPptx.coverBg && /^data:image\//.test(thPptx.coverBg)) {
-      s14.addImage({ data: thPptx.coverBg, x:1.75, y:0, w:11.58, h:7.5 });
-      s14.addShape("rect", { x:1.75, y:0, w:11.58, h:7.5, fill:{ color:"090D16", transparency:30 } });
-      addPptxChrome(s14, "closing", "", "", ctx);
-      s14.addText(clTitle, { x:2.0, y:2.4, w:10.9, h:1.4, align:"center", bold:true, fontSize:56, color:"FFFFFF", fontFace:"Arial" });
-      s14.addText(clSub, { x:2.0, y:3.95, w:10.9, h:0.55, align:"center", bold:true, fontSize:18, color:"FECACA", fontFace:"Arial" });
-      if (clQuote) s14.addText(`"${clQuote}"`, { x:2.4, y:4.65, w:10.1, h:0.6, align:"center", italic:true, fontSize:13, color:"E2E8F0", fontFace:"Arial" });
+      s14.background = { color: "090D16" };
+      s14.addImage({ data: thPptx.coverBg, x:1.70, y:0, w:11.64, h:7.5 });
+      s14.addShape("rect", { x:1.70, y:0, w:11.64, h:7.5, fill:{ color:"090D16", transparency:28 }, line:{ type:"none" } });
     } else {
-      addPptxChrome(s14, "closing", "", "", ctx);
-      s14.addShape("rect", { x:11.6, y:0, w:1.75, h:7.5, fill:{ color:"E50914" } });
-      s14.addText(clTitle, { x:2.0, y:2.5, w:9.3, h:1.4, align:"center", bold:true, fontSize:56, color:"E50914", fontFace:"Arial" });
-      s14.addText(clSub, { x:2.0, y:4.05, w:9.3, h:0.6, align:"center", bold:true, fontSize:18, color:"334155", fontFace:"Arial" });
-      if (clQuote) s14.addText(`"${clQuote}"`, { x:2.2, y:4.75, w:8.9, h:0.6, align:"center", italic:true, fontSize:13, color:"64748B", fontFace:"Arial" });
+      s14.background = { color: "090D16" };
+      s14.addShape("rect", { x:1.70, y:0, w:11.64, h:7.5, fill:{ color:"140B14" }, line:{ type:"none" } });
+      s14.addShape("rect", { x:11.20, y:0, w:2.14, h:7.5, fill:{ color:"7F1D1D" }, line:{ type:"none" } });
+      s14.addShape("ellipse", { x:9.5, y:-1.2, w:4.6, h:4.6, fill:{ color:"E50914", transparency:58 }, line:{ type:"none" } });
     }
+    addPptxChrome(s14, "closing", "", "", ctx, thPptx);
+    s14.addShape("roundRect", { x:5.55, y:1.75, w:3.90, h:0.40, fill:{ color:"7F1D1D" }, line:{ color:"F87171", pt:1 }, rectRadius:0.2 });
+    s14.addText(clBadge, { x:5.55, y:1.75, w:3.90, h:0.40, align:"center", valign:"middle", bold:true, fontSize:10.5, color:"FECACA", fontFace:"Arial" });
+    s14.addText(clRuns, { x:2.10, y:2.45, w:10.8, h:1.35, align:"center", valign:"middle" });
+    s14.addText(clSub, { x:2.10, y:3.95, w:10.8, h:0.55, align:"center", bold:true, fontSize:17, color:"E2E8F0", fontFace:"Arial" });
+    if (clQuote) s14.addText(`“${clQuote}”`, { x:2.50, y:4.65, w:10.0, h:0.60, align:"center", italic:true, fontSize:13, color:"CBD5E1", fontFace:"Arial" });
 
     setProg(100, "Mengunduh file .PPTX...");
     const fname = `Review_Performance_GraPARI_Painan_${ctx.months[2].label}_${ctx.tahun}.pptx`;
