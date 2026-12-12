@@ -1240,7 +1240,10 @@ function findTeamMemberByName(teamList, nama) {
     return cur;
   }
 
+  if (forceFreshLogin) { getAuthHost().__gpAuthSession = null; clearDailyGasCookie(); } // <-- TAMBAH (tepat di atas function getSession)
+
   function getSession() {
+    if (forceFreshLogin) return null; // <-- TAMBAH
     const host = getAuthHost();
     const s = host.__gpAuthSession;
     if (!s || !s.token || !s.exp || Date.now() > s.exp || (s.dayKey && s.dayKey !== getTodayWibKey())) {
@@ -1252,6 +1255,7 @@ function findTeamMemberByName(teamList, nama) {
 
   function setSession(sess) {
     const host = getAuthHost();
+    if (sess) forceFreshLogin = false; // <-- TAMBAH
     host.__gpAuthSession = sess;
     if (!sess) {
       clearDailyGasCookie();
@@ -1286,6 +1290,7 @@ function findTeamMemberByName(teamList, nama) {
   }
 
   async function tryRestoreDailySession() {
+    if (forceFreshLogin) return null; // <-- TAMBAH
     const inMem = getSession();
     if (inMem) return inMem;
 
