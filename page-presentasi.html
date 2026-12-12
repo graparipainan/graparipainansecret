@@ -315,29 +315,51 @@
   .s6-nbox li.is-pass { background:#fffbeb; border-left-color:#f59e0b; color:#78350f; font-weight:700; }
   .s6-nbox.fix li:not(.is-detr):not(.is-pass) { border-left-color:#64748b; }
 
-  /* SLIDE 12 EXECUTIVE PODIUM & LEADERBOARD */
-  .s12-podium { display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-bottom:12px; flex-shrink:0; }
-  .s12-pod { background:rgba(255,255,255,.95); border:1px solid #e2e8f0; border-radius:14px; padding:11px 14px; display:flex; align-items:center; gap:12px; box-shadow:0 8px 22px rgba(15,23,42,.07); position:relative; overflow:hidden; }
-  .s12-pod.r1 { background:linear-gradient(135deg,#fffbeb,#ffffff); border-color:#facc15; border-top:4px solid #eab308; box-shadow:0 10px 26px rgba(234,179,8,.18); }
-  .s12-pod.r2 { border-top:4px solid #94a3b8; }
-  .s12-pod.r3 { border-top:4px solid #d97706; }
-  .s12-ava { width:48px; height:48px; border-radius:50%; background:linear-gradient(135deg,#0f172a,#334155); color:#fff; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:900; overflow:hidden; flex-shrink:0; border:2.5px solid #fff; box-shadow:0 4px 10px rgba(0,0,0,.15); }
-  .s12-pod.r1 .s12-ava { background:linear-gradient(135deg,#e50914,#f97316); border-color:#facc15; }
+  /* SLIDE 12 EXECUTIVE STEPPED PODIUM & LEADERBOARD */
+  .s12-stage { position:relative; border-radius:16px; padding:14px 28px 0; margin-bottom:10px; flex-shrink:0; background:radial-gradient(ellipse 56% 78% at 50% 18%, rgba(250,204,21,.22), transparent 70%), linear-gradient(180deg, #0b1120 0%, #111827 78%, #090d16 100%); border:1px solid #1e293b; box-shadow:0 12px 30px rgba(15,23,42,.22); overflow:hidden; }
+  .s12-stage::after { content:""; position:absolute; left:0; right:0; bottom:0; height:4px; background:linear-gradient(90deg, #64748b 0%, #facc15 50%, #ea580c 100%); }
+  .s12-podium { display:flex; align-items:flex-end; justify-content:center; gap:20px; height:252px; }
+  .s12-slot { flex:1; max-width:300px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; min-width:0; }
+  .s12-slot.r1 { max-width:330px; }
+  .s12-crown { color:#facc15; font-size:15px; line-height:1; margin-bottom:4px; filter:drop-shadow(0 2px 6px rgba(250,204,21,.55)); }
+  .s12-ava { width:52px; height:52px; border-radius:50%; background:linear-gradient(135deg,#1e293b,#475569); color:#fff; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:900; overflow:hidden; flex-shrink:0; border:3px solid #cbd5e1; box-shadow:0 6px 16px rgba(0,0,0,.38); }
+  .s12-slot.r1 .s12-ava { width:64px; height:64px; font-size:20px; background:linear-gradient(135deg,#e50914,#f97316); border:3.5px solid #facc15; box-shadow:0 0 0 4px rgba(250,204,21,.18), 0 8px 20px rgba(0,0,0,.45); }
+  .s12-slot.r3 .s12-ava { width:48px; height:48px; font-size:15px; border-color:#fb923c; }
   .s12-ava img { width:100%; height:100%; object-fit:cover; }
-  .s12-rank-badge { display:inline-flex; align-items:center; gap:4px; font-size:9.5px; font-weight:900; padding:2px 7px; border-radius:99px; background:#f1f5f9; color:#334155; }
-  .s12-pod.r1 .s12-rank-badge { background:#fef08a; color:#854d0e; }
-  .s12-tbl-wrap { background:rgba(255,255,255,.95); border:1px solid #e2e8f0; border-radius:14px; overflow:hidden; box-shadow:0 8px 24px rgba(15,23,42,.07); flex:1; display:flex; flex-direction:column; }
-  .s12-tbl { width:100%; border-collapse:collapse; font-size:13px; }
-  .s12-tbl th { background:linear-gradient(90deg,#0f172a,#1e293b); color:#f8fafc; padding:11px 12px; font-weight:800; font-size:11px; letter-spacing:.4px; text-align:center; }
-  .s12-tbl th:first-child { text-align:left; padding-left:16px; }
-  .s12-tbl td { padding:10px 12px; border-bottom:1px solid #e2e8f0; text-align:center; font-weight:700; color:#0f172a; }
-  .s12-tbl td:first-child { text-align:left; padding-left:16px; }
+  .s12-who { text-align:center; width:100%; margin:5px 0 7px; }
+  .s12-name { font-size:12.5px; font-weight:900; color:#f8fafc; letter-spacing:.15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .s12-slot.r1 .s12-name { font-size:14px; color:#ffffff; }
+  .s12-score-row { display:flex; align-items:baseline; justify-content:center; gap:7px; margin-top:2px; font-variant-numeric:tabular-nums; }
+  .s12-score { font-size:15.5px; font-weight:900; color:#e2e8f0; }
+  .s12-slot.r1 .s12-score { font-size:18px; color:#fde047; }
+  .s12-slot.r3 .s12-score { color:#fdba74; }
+  .s12-meta { font-size:9.5px; font-weight:700; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .s12-pedestal { width:100%; border-radius:12px 12px 0 0; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; overflow:hidden; box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 -4px 18px rgba(0,0,0,.28); }
+  .s12-pedestal::before { content:""; position:absolute; top:0; left:0; right:0; height:5px; }
+  .s12-slot.r1 .s12-pedestal { height:106px; background:linear-gradient(180deg, #f59e0b 0%, #d97706 54%, #92400e 100%); border:1px solid rgba(254,240,138,.45); border-bottom:none; }
+  .s12-slot.r1 .s12-pedestal::before { background:linear-gradient(90deg, #fef08a, #fde047, #fef08a); }
+  .s12-slot.r2 .s12-pedestal { height:78px; background:linear-gradient(180deg, #cbd5e1 0%, #64748b 58%, #334155 100%); border:1px solid rgba(241,245,249,.4); border-bottom:none; }
+  .s12-slot.r2 .s12-pedestal::before { background:linear-gradient(90deg, #f8fafc, #e2e8f0, #f8fafc); }
+  .s12-slot.r3 .s12-pedestal { height:58px; background:linear-gradient(180deg, #f97316 0%, #c2410c 58%, #7c2d12 100%); border:1px solid rgba(254,215,170,.4); border-bottom:none; }
+  .s12-slot.r3 .s12-pedestal::before { background:linear-gradient(90deg, #ffedd5, #fdba74, #ffedd5); }
+  .s12-ped-num { font-size:40px; font-weight:900; line-height:1; color:#ffffff; text-shadow:0 3px 10px rgba(0,0,0,.28); font-variant-numeric:tabular-nums; }
+  .s12-slot.r2 .s12-ped-num { font-size:32px; }
+  .s12-slot.r3 .s12-ped-num { font-size:26px; }
+  .s12-ped-lbl { font-size:9px; font-weight:900; letter-spacing:1.2px; color:rgba(255,255,255,.92); margin-top:2px; text-transform:uppercase; }
+  .s12-tbl-wrap { background:rgba(255,255,255,.96); border:1px solid #e2e8f0; border-radius:14px; overflow:hidden; box-shadow:0 8px 24px rgba(15,23,42,.07); flex:1; min-height:0; display:flex; flex-direction:column; }
+  .s12-tbl { width:100%; border-collapse:collapse; font-size:12px; font-variant-numeric:tabular-nums; }
+  .s12-tbl th { background:linear-gradient(90deg,#0f172a,#1e293b); color:#f8fafc; padding:8px 10px; font-weight:800; font-size:10.5px; letter-spacing:.35px; text-align:center; }
+  .s12-tbl th:first-child { text-align:left; padding-left:14px; }
+  .s12-tbl td { padding:7px 10px; border-bottom:1px solid #e2e8f0; text-align:center; font-weight:700; color:#0f172a; }
+  .s12-tbl td:first-child { text-align:left; padding-left:14px; }
   .s12-tbl tr.r1 td { background:#fefce8; }
-  .s12-bar { width:76px; height:5px; background:#e2e8f0; border-radius:99px; overflow:hidden; margin:4px auto 0; }
+  .s12-tbl-ava { width:28px; height:28px; border-radius:50%; background:linear-gradient(135deg,#0f172a,#334155); color:#fff; display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:900; overflow:hidden; flex-shrink:0; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.12); }
+  .s12-tbl-ava img { width:100%; height:100%; object-fit:cover; }
+  .s12-bar { width:72px; height:4px; background:#e2e8f0; border-radius:99px; overflow:hidden; margin:3px auto 0; }
   .s12-bar > div { height:100%; border-radius:99px; background:linear-gradient(90deg,#0ea5e9,#2563eb); }
   .s12-bar.tot > div { background:linear-gradient(90deg,#e50914,#f97316); }
-  .s12-medal { width:30px; height:30px; border-radius:9px; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:13px; background:#f1f5f9; color:#334155; }
-  .s12-medal.m1 { background:linear-gradient(135deg,#facc15,#eab308); color:#713f12; box-shadow:0 4px 10px rgba(234,179,8,.35); }
+  .s12-medal { width:26px; height:26px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:12px; background:#f1f5f9; color:#334155; }
+  .s12-medal.m1 { background:linear-gradient(135deg,#facc15,#eab308); color:#713f12; box-shadow:0 3px 8px rgba(234,179,8,.35); }
   .s12-medal.m2 { background:linear-gradient(135deg,#cbd5e1,#94a3b8); color:#0f172a; }
   .s12-medal.m3 { background:linear-gradient(135deg,#fdba74,#ea580c); color:#fff; }
 </style>
@@ -1229,28 +1251,38 @@ function renderSlide12(stage, ctx) {
   const iniOf = (nm) => String(nm || "?").split(/\s+/).map(w => w[0] || "").join("").slice(0, 2).toUpperCase();
   const barW = (v, max) => Math.max(4, Math.min(100, (Number(v || 0) / (max || 100)) * 100)).toFixed(0);
   const top3 = rows.slice(0, 3);
+  const podiumOrder = top3.length >= 3
+    ? [{ r: top3[1], rk: 2 }, { r: top3[0], rk: 1 }, { r: top3[2], rk: 3 }]
+    : top3.length === 2
+      ? [{ r: top3[1], rk: 2 }, { r: top3[0], rk: 1 }]
+      : top3.length === 1
+        ? [{ r: top3[0], rk: 1 }]
+        : [];
+  const pedTitles = { 1: "BEST CS", 2: "RUNNER UP", 3: "TOP 3" };
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("bestcs", ctx)}
     <div class="ppt-body">
       <div class="ppt-hd"><h1>PARAMETER BEST CS — LEADERBOARD</h1><span class="sub-tag">Periode ${ctx.months[2].label} ${ctx.tahun} • ${rows.length} CSR</span></div>
-      ${top3.length ? `<div class="s12-podium">
-        ${top3.map((r, idx) => {
-          const rk = r.ranking || (idx + 1);
+      ${podiumOrder.length ? `<div class="s12-stage"><div class="s12-podium">
+        ${podiumOrder.map(({ r, rk }) => {
           const photo = findPhoto(r.namaCs);
-          return `<div class="s12-pod r${rk}">
-            <div class="s12-ava">${photo ? `<img src="${escHtmlSafe(photo)}" alt="">` : iniOf(r.namaCs)}</div>
-            <div style="flex:1;min-width:0;">
-              <span class="s12-rank-badge">${rk === 1 ? "👑 RANK #1 CHAMPION" : "RANK #" + rk}</span>
-              <div style="font-size:14px;font-weight:900;color:#0f172a;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtmlSafe(r.namaCs)}</div>
-              <div style="font-size:10px;color:#64748b;font-weight:700;margin-top:1px;">Comp ${fmtPct(r.compliance,0)} • Svc ${fmtPct(r.service,0)} • Sls ${fmtPct(r.sales,0)}</div>
+          return `<div class="s12-slot r${rk}">
+            ${rk === 1 ? `<div class="s12-crown"><i class="fas fa-crown"></i></div>` : ""}
+            <div class="s12-ava">${photo ? `<img src="${escHtmlSafe(photo)}" alt="${escHtmlSafe(r.namaCs)}">` : iniOf(r.namaCs)}</div>
+            <div class="s12-who">
+              <div class="s12-name" title="${escHtmlSafe(r.namaCs)}">${escHtmlSafe(r.namaCs)}</div>
+              <div class="s12-score-row">
+                <span class="s12-score">${fmtPct(r.total, 1)}</span>
+                <span class="s12-meta">C ${fmtPct(r.compliance,0)} · Sv ${fmtPct(r.service,0)} · Sl ${fmtPct(r.sales,0)}</span>
+              </div>
             </div>
-            <div style="text-align:right;flex-shrink:0;">
-              <div style="font-size:9px;font-weight:800;color:#64748b;">TOTAL</div>
-              <div style="font-size:21px;font-weight:900;color:${rk===1?"#e50914":"#0f172a"};">${fmtPct(r.total, 1)}</div>
+            <div class="s12-pedestal">
+              <div class="s12-ped-num">${rk}</div>
+              <div class="s12-ped-lbl">${pedTitles[rk] || ("RANK " + rk)}</div>
             </div>
           </div>`;
         }).join("")}
-      </div>` : ""}
+      </div></div>` : ""}
       <div class="s12-tbl-wrap">
         <table class="s12-tbl">
           <thead>
@@ -1262,16 +1294,16 @@ function renderSlide12(stage, ctx) {
               const photo = findPhoto(r.namaCs);
               return `<tr class="${rk===1?'r1':''}">
                 <td>
-                  <div style="display:flex;align-items:center;gap:10px;">
-                    <div class="s12-ava" style="width:34px;height:34px;font-size:12px;">${photo ? `<img src="${escHtmlSafe(photo)}" alt="">` : iniOf(r.namaCs)}</div>
-                    <span style="font-weight:900;font-size:13.5px;">${escHtmlSafe(r.namaCs)}</span>
+                  <div style="display:flex;align-items:center;gap:9px;">
+                    <div class="s12-tbl-ava">${photo ? `<img src="${escHtmlSafe(photo)}" alt="">` : iniOf(r.namaCs)}</div>
+                    <span style="font-weight:900;font-size:12.5px;">${escHtmlSafe(r.namaCs)}</span>
                   </div>
                 </td>
                 <td><div>${fmtPct(r.compliance, 1)}</div><div class="s12-bar"><div style="width:${barW(r.compliance, 25)}%"></div></div></td>
                 <td><div>${fmtPct(r.service, 1)}</div><div class="s12-bar"><div style="width:${barW(r.service, 40)}%"></div></div></td>
                 <td><div>${fmtPct(r.sales, 1)}</div><div class="s12-bar"><div style="width:${barW(r.sales, 35)}%"></div></div></td>
                 <td><div>${fmtPct(r.healthy, 1)}</div><div class="s12-bar"><div style="width:${barW(r.healthy, 25)}%"></div></div></td>
-                <td><div style="font-size:16px;font-weight:900;color:#e50914;">${fmtPct(r.total, 1)}</div><div class="s12-bar tot"><div style="width:${barW(r.total, 110)}%"></div></div></td>
+                <td><div style="font-size:14.5px;font-weight:900;color:#e50914;">${fmtPct(r.total, 1)}</div><div class="s12-bar tot"><div style="width:${barW(r.total, 110)}%"></div></div></td>
                 <td><span class="s12-medal m${rk <= 3 ? rk : 0}">${rk}</span></td>
               </tr>`;
             }).join("") : `<tr><td colspan="7" style="padding:36px;color:#64748b;">Belum ada data penilaian Best CS untuk periode ${ctx.months[2].label} ${ctx.tahun}. Input melalui menu <b>Input Best CS</b>.</td></tr>`}
@@ -1281,7 +1313,6 @@ function renderSlide12(stage, ctx) {
     </div>
   </div>`;
 }
-
 function renderSlide13(stage, ctx) {
   const win = ctx.curBestCs.find(r => r.ranking === 1) || ctx.curBestCs[0] || null;
   const tm = win ? findTeamMemberByName(teamProfile, win.namaCs) : null;
@@ -2055,7 +2086,7 @@ async function exportToPptx() {
     addDualLineCardToSlide(s11, "healthyAcqFix",    7.60, 0.84, 5.50, 5.48);
     addPptxCallouts(s11, 6.44, 0.84, `• ${n.healthyHighlightMob || ""}\n• ${n.healthyHighlightFix || ""}`, n.healthyAction || "");
 
-    // ==================== SLIDE 12: BEST CS LEADERBOARD (PODIUM + MODERN TABLE) ====================
+    // ==================== SLIDE 12: BEST CS LEADERBOARD (STEPPED PODIUM + MODERN TABLE) ====================
     setProg(94, "Slide 12/14: Best CS Leaderboard...");
     let s12 = pptx.addSlide();
     const bRows = ctx.curBestCs || [];
@@ -2063,28 +2094,53 @@ async function exportToPptx() {
 
     const top3Ppt = bRows.slice(0, 3);
     if (top3Ppt.length) {
-      top3Ppt.forEach((r, idx) => {
-        const rk = r.ranking || (idx + 1);
-        const px = 1.95 + idx * 3.76;
-        const pw = 3.62;
-        const topBar = rk === 1 ? "EAB308" : (rk === 2 ? "94A3B8" : "D97706");
-        s12.addShape("roundRect", { x:px, y:0.86, w:pw, h:1.22, fill:{ color: rk === 1 ? "FFFBEB" : "FFFFFF" }, line:{ color: rk === 1 ? "FACC15" : "E2E8F0", pt:1 }, rectRadius:0.1 });
-        s12.addShape("rect", { x:px, y:0.86, w:pw, h:0.06, fill:{ color:topBar }, line:{ type:"none" } });
-        const tmObj = findTeamMemberByName(teamProfile, r.namaCs);
+      const stX = 1.95, stY = 0.84, stW = 11.15, stH = 2.94, floorY = stY + stH - 0.06;
+      s12.addShape("roundRect", { x:stX, y:stY, w:stW, h:stH, fill:{ color:"0B1120" }, line:{ color:"1E293B", pt:1.2 }, rectRadius:0.14 });
+      s12.addShape("rect", { x:stX + 0.08, y:floorY, w:stW - 0.16, h:0.06, fill:{ color:"F59E0B" }, line:{ type:"none" } });
+
+      const pptSlots = top3Ppt.length >= 3
+        ? [
+            { r: top3Ppt[1], rk: 2, cx: 4.10, pedW: 2.95, pedH: 0.94, avaSz: 0.62, ringCol:"CBD5E1", pedCol:"475569", bevelCol:"E2E8F0", scoreCol:"E2E8F0", lbl:"RUNNER UP" },
+            { r: top3Ppt[0], rk: 1, cx: 7.52, pedW: 3.35, pedH: 1.28, avaSz: 0.74, ringCol:"FACC15", pedCol:"D97706", bevelCol:"FEF08A", scoreCol:"FDE047", lbl:"BEST CS" },
+            { r: top3Ppt[2], rk: 3, cx: 10.95, pedW: 2.95, pedH: 0.72, avaSz: 0.58, ringCol:"FB923C", pedCol:"C2410C", bevelCol:"FED7AA", scoreCol:"FDBA74", lbl:"TOP 3" }
+          ]
+        : top3Ppt.length === 2
+          ? [
+              { r: top3Ppt[1], rk: 2, cx: 5.55, pedW: 3.10, pedH: 0.94, avaSz: 0.62, ringCol:"CBD5E1", pedCol:"475569", bevelCol:"E2E8F0", scoreCol:"E2E8F0", lbl:"RUNNER UP" },
+              { r: top3Ppt[0], rk: 1, cx: 9.45, pedW: 3.40, pedH: 1.28, avaSz: 0.74, ringCol:"FACC15", pedCol:"D97706", bevelCol:"FEF08A", scoreCol:"FDE047", lbl:"BEST CS" }
+            ]
+          : [
+              { r: top3Ppt[0], rk: 1, cx: 7.52, pedW: 3.60, pedH: 1.28, avaSz: 0.74, ringCol:"FACC15", pedCol:"D97706", bevelCol:"FEF08A", scoreCol:"FDE047", lbl:"BEST CS" }
+            ];
+
+      pptSlots.forEach(sl => {
+        const px = sl.cx - sl.pedW / 2;
+        const pedY = floorY - sl.pedH;
+        s12.addShape("rect", { x:px, y:pedY, w:sl.pedW, h:sl.pedH, fill:{ color:sl.pedCol }, line:{ color:sl.bevelCol, pt:0.75 } });
+        s12.addShape("rect", { x:px, y:pedY, w:sl.pedW, h:0.07, fill:{ color:sl.bevelCol }, line:{ type:"none" } });
+        s12.addText(String(sl.rk), { x:px, y:pedY + 0.08, w:sl.pedW, h:sl.pedH - 0.34, align:"center", valign:"middle", bold:true, fontSize: sl.rk === 1 ? 30 : (sl.rk === 2 ? 24 : 20), color:"FFFFFF", fontFace:"Arial" });
+        s12.addText(sl.lbl, { x:px, y:floorY - 0.28, w:sl.pedW, h:0.22, align:"center", valign:"middle", bold:true, fontSize:8, color:"FEF9C3", fontFace:"Arial" });
+
+        const scoreY = pedY - 0.30;
+        const nameY = scoreY - 0.24;
+        const avaY = nameY - sl.avaSz - 0.08;
+        s12.addText(String(sl.r.namaCs || "").slice(0, 22), { x:px - 0.12, y:nameY, w:sl.pedW + 0.24, h:0.24, align:"center", valign:"middle", bold:true, fontSize: sl.rk === 1 ? 11 : 9.8, color:"FFFFFF", fontFace:"Arial" });
+        s12.addText(`${fmtPct(sl.r.total, 1)}   (C ${fmtPct(sl.r.compliance,0)} · Sv ${fmtPct(sl.r.service,0)} · Sl ${fmtPct(sl.r.sales,0)})`, { x:px - 0.15, y:scoreY, w:sl.pedW + 0.30, h:0.24, align:"center", valign:"middle", bold:true, fontSize: sl.rk === 1 ? 9.5 : 8.4, color:sl.scoreCol, fontFace:"Arial" });
+
+        const avaX = sl.cx - sl.avaSz / 2;
+        s12.addShape("ellipse", { x:avaX - 0.04, y:avaY - 0.04, w:sl.avaSz + 0.08, h:sl.avaSz + 0.08, fill:{ color:sl.ringCol }, line:{ type:"none" } });
+        const tmObj = findTeamMemberByName(teamProfile, sl.r.namaCs);
         const photo = getPhotoData(tmObj);
         if (photo) {
-          s12.addImage({ data: photo, x:px + 0.14, y:1.14, w:0.68, h:0.68, rounding:true });
+          s12.addImage({ data: photo, x:avaX, y:avaY, w:sl.avaSz, h:sl.avaSz, rounding:true });
         } else {
-          const ini = String(r.namaCs || "?").split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase();
-          s12.addShape("ellipse", { x:px + 0.14, y:1.14, w:0.68, h:0.68, fill:{ color: rk === 1 ? "E50914" : "0F172A" } });
-          s12.addText(ini, { x:px + 0.14, y:1.14, w:0.68, h:0.68, align:"center", valign:"middle", bold:true, fontSize:14, color:"FFFFFF", fontFace:"Arial" });
+          const ini = String(sl.r.namaCs || "?").split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase();
+          s12.addShape("ellipse", { x:avaX, y:avaY, w:sl.avaSz, h:sl.avaSz, fill:{ color: sl.rk === 1 ? "E50914" : "1E293B" }, line:{ type:"none" } });
+          s12.addText(ini, { x:avaX, y:avaY, w:sl.avaSz, h:sl.avaSz, align:"center", valign:"middle", bold:true, fontSize: sl.rk === 1 ? 14 : 12, color:"FFFFFF", fontFace:"Arial" });
         }
-        s12.addShape("roundRect", { x:px + 0.92, y:1.00, w:1.45, h:0.22, fill:{ color: rk === 1 ? "FEF08A" : "F1F5F9" }, line:{ type:"none" }, rectRadius:0.1 });
-        s12.addText(rk === 1 ? "RANK #1 CHAMPION" : `RANK #${rk}`, { x:px + 0.92, y:1.00, w:1.45, h:0.22, align:"center", valign:"middle", bold:true, fontSize:7.2, color: rk === 1 ? "854D0E" : "334155", fontFace:"Arial" });
-        s12.addText(String(r.namaCs || "").slice(0, 20), { x:px + 0.92, y:1.25, w:1.72, h:0.32, bold:true, fontSize:10.5, color:"0F172A", fontFace:"Arial" });
-        s12.addText(`Comp ${fmtPct(r.compliance,0)} • Svc ${fmtPct(r.service,0)} • Sls ${fmtPct(r.sales,0)}`, { x:px + 0.92, y:1.60, w:1.78, h:0.24, fontSize:7.2, color:"64748B", fontFace:"Arial" });
-        s12.addText("TOTAL", { x:px + 2.66, y:1.10, w:0.86, h:0.20, align:"right", bold:true, fontSize:7.2, color:"64748B", fontFace:"Arial" });
-        s12.addText(fmtPct(r.total, 1), { x:px + 2.52, y:1.30, w:1.00, h:0.44, align:"right", bold:true, fontSize:15.5, color: rk === 1 ? "E50914" : "0F172A", fontFace:"Arial" });
+        if (sl.rk === 1) {
+          s12.addText("★ CHAMPION ★", { x:px, y:stY + 0.05, w:sl.pedW, h:0.20, align:"center", valign:"middle", bold:true, fontSize:8.5, color:"FACC15", fontFace:"Arial" });
+        }
       });
     }
 
@@ -2111,7 +2167,10 @@ async function exportToPptx() {
         {text:String(rk),             options:{align:"center",bold:true,fill:mBg,color: rk === 3 ? "FFFFFF" : "0F172A"}}
       ]);
     });
-    s12.addTable(bTbl, { x:1.95, y: top3Ppt.length ? 2.26 : 1.10, w:11.15, rowH:0.54, fontSize:11.5, fontFace:"Arial", border:{ pt:0.75, color:"CBD5E1" }, colW:[3.25,1.45,1.35,1.25,1.35,1.45,1.05] });
+    const bRowCount = Math.max(2, bTbl.length);
+    const bTblY = top3Ppt.length ? 3.92 : 1.10;
+    const bRowH = Math.min(0.46, Math.max(0.32, (7.18 - bTblY) / bRowCount));
+    s12.addTable(bTbl, { x:1.95, y:bTblY, w:11.15, rowH:bRowH, fontSize:10.8, fontFace:"Arial", border:{ pt:0.75, color:"CBD5E1" }, colW:[3.25,1.45,1.35,1.25,1.35,1.45,1.05] });
 
     // ==================== SLIDE 13: BEST CS SPOTLIGHT ====================
     setProg(97, "Slide 13/14: Best CS Spotlight...");
