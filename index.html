@@ -56,7 +56,7 @@
     .float-expand { display:none !important; }
   }
 </style>
-</head>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
 <div class="backdrop" id="backdrop" onclick="toggleMenu(false)"></div>
 <button class="float-expand" id="floatExpand" onclick="setSidebarCollapsed(false)" title="Tampilkan Menu Sidebar">
@@ -118,6 +118,7 @@
 
   <div class="side-foot">
     <button class="api-btn" onclick="openApiModal()"><i class="fas fa-plug"></i> Atur URL API Sheet</button>
+    <button class="api-btn" style="background:rgba(225,29,72,.15);border-color:rgba(225,29,72,.4);color:#fecaca;" onclick="doPortalLogout()"><i class="fas fa-right-from-bracket"></i> <span id="lblLogoutUser">Kunci / Keluar</span></button>
   </div>
 </aside>
 
@@ -141,7 +142,7 @@
   </div>
 </div>
 
-<script src="shared.js"></script>
+<script src="shared.js?v=8"></script>
 <script>
 const ACTIVE_PAGE_KEY = "bestcs_active_page_v2";
 function toggleMenu(open) {
@@ -160,6 +161,21 @@ function openPage(file, title, btnEl) {
   try { localStorage.setItem(ACTIVE_PAGE_KEY, file); } catch (e) {}
   toggleMenu(false);
   if (file !== "page-presentasi.html") setSidebarCollapsed(false);
+}
+async function doPortalLogout() {
+  document.getElementById("appFrame").src = "about:blank";
+  await gpLogout();
+  await initPortalAfterAuth();
+}
+async function initPortalAfterAuth() {
+  const sess = await gpEnsureAuthenticated();
+  const lbl = document.getElementById("lblLogoutUser");
+  if (lbl && sess && sess.user) lbl.textContent = "Keluar (" + sess.user + ")";
+  let saved = "page-presentasi.html";
+  try { saved = localStorage.getItem(ACTIVE_PAGE_KEY) || "page-presentasi.html"; } catch (e) {}
+  const btn = document.querySelector(`.nav-btn[data-page="${saved}"]`) || document.querySelector(".nav-btn");
+  if (btn) btn.click();
+  if (!isApiConfigured()) openApiModal();
 }
 window.addEventListener("message", (ev) => {
   if (!ev || !ev.data) return;
@@ -187,11 +203,7 @@ function saveApiUrl() {
   f.src = f.src;
 }
 document.addEventListener("DOMContentLoaded", () => {
-  let saved = "page-presentasi.html";
-  try { saved = localStorage.getItem(ACTIVE_PAGE_KEY) || "page-presentasi.html"; } catch (e) {}
-  const btn = document.querySelector(`.nav-btn[data-page="${saved}"]`) || document.querySelector(".nav-btn");
-  if (btn) btn.click();
-  if (!isApiConfigured()) openApiModal();
+  initPortalAfterAuth();
 });
 </script>
 </body>
