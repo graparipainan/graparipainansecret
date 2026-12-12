@@ -563,11 +563,24 @@ const PPTX_DATALABEL_PLUGIN = {
   }
 };
 
-function prepareUnscaledStageCanvas(canvas) {
-  if (!canvas || !window.__GP_SLIDE_STAGE_MODE) return null;
-  if (canvas.dataset && canvas.dataset.offscreen === "1") {
-    return { responsive: false, devicePixelRatio: 1 };
+const PPTX_OFFSCREEN_BG_PLUGIN = {
+  id: "pptxOffscreenBg",
+  beforeDraw(chart) {
+    if (!(chart && chart.canvas && chart.canvas.dataset && chart.canvas.dataset.offscreen === "1")) return;
+    const ctx = chart.ctx;
+    ctx.save();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, chart.width, chart.height);
+    ctx.restore();
   }
+};
+
+function prepareUnscaledStageCanvas(canvas) {
+  if (!canvas) return null;
+  if (canvas.dataset && canvas.dataset.offscreen === "1") {
+    return { responsive: false, devicePixelRatio: 2, isOffscreen: true };
+  }
+  if (!window.__GP_SLIDE_STAGE_MODE) return null;
   const box = canvas.parentElement;
   if (!box || box === document.body) return null;
   const w = Math.max(80, Math.floor(box.clientWidth));
@@ -577,12 +590,13 @@ function prepareUnscaledStageCanvas(canvas) {
   canvas.style.width = w + "px";
   canvas.style.height = h + "px";
   const dpr = Math.max(typeof window !== "undefined" && window.devicePixelRatio ? window.devicePixelRatio : 1, 2);
-  return { responsive: false, devicePixelRatio: dpr, width: w, height: h };
+  return { responsive: false, devicePixelRatio: dpr, width: w, height: h, isOffscreen: false };
 }
 
 function buildPptxVisitBarChart(canvas, labels, values, fontSize) {
   if (!window.Chart) return null;
   const stageLock = prepareUnscaledStageCanvas(canvas);
+  const isOff = !!(stageLock && stageLock.isOffscreen);
   const nums = values.map(v => (v === "" || v == null || isNaN(Number(v))) ? 0 : Number(v));
   const nonZero = nums.filter(v => v > 0);
   const maxV = nonZero.length ? Math.max(...nonZero) : 1000;
@@ -608,7 +622,8 @@ function buildPptxVisitBarChart(canvas, labels, values, fontSize) {
       responsive: stageLock ? false : true,
       maintainAspectRatio: false,
       devicePixelRatio: stageLock ? stageLock.devicePixelRatio : undefined,
-      animation: { duration: 450 },
+      animation: isOff ? false : { duration: 450 },
+      animations: isOff ? false : undefined,
       layout: { padding: { top: 8, right: 8, left: 4, bottom: 0 } },
       plugins: {
         legend: { display: false },
@@ -634,13 +649,14 @@ function buildPptxVisitBarChart(canvas, labels, values, fontSize) {
         }
       }
     },
-    plugins: [PPTX_DATALABEL_PLUGIN]
+    plugins: isOff ? [PPTX_OFFSCREEN_BG_PLUGIN, PPTX_DATALABEL_PLUGIN] : [PPTX_DATALABEL_PLUGIN]
   });
 }
 
 function buildPptxDualLineChart(canvas, labels, actualArr, targetArr, opts) {
   if (!window.Chart) return null;
   const stageLock = prepareUnscaledStageCanvas(canvas);
+  const isOff = !!(stageLock && stageLock.isOffscreen);
   const o = opts || {};
   const actuals = actualArr.map(v => (v === "" || v == null || isNaN(Number(v))) ? null : Number(v));
   const targets = targetArr.map(v => (v === "" || v == null || isNaN(Number(v))) ? null : Number(v));
@@ -709,7 +725,8 @@ function buildPptxDualLineChart(canvas, labels, actualArr, targetArr, opts) {
       responsive: stageLock ? false : true,
       maintainAspectRatio: false,
       devicePixelRatio: stageLock ? stageLock.devicePixelRatio : undefined,
-      animation: { duration: 400 },
+      animation: isOff ? false : { duration: 400 },
+      animations: isOff ? false : undefined,
       layout: { padding: { top: 24, right: 20, left: 10, bottom: 8 } },
       plugins: {
         legend: {
@@ -744,7 +761,7 @@ function buildPptxDualLineChart(canvas, labels, actualArr, targetArr, opts) {
         }
       }
     },
-    plugins: [PPTX_DATALABEL_PLUGIN]
+    plugins: isOff ? [PPTX_OFFSCREEN_BG_PLUGIN, PPTX_DATALABEL_PLUGIN] : [PPTX_DATALABEL_PLUGIN]
   });
 }
 
