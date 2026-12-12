@@ -27,7 +27,11 @@
   .nav-btn.pres-hero { background:linear-gradient(90deg,rgba(225,29,72,.2),rgba(249,115,22,.16)); border:1px solid rgba(225,29,72,.4); color:#fff; }
   .nav-btn.pres-hero.active { background:linear-gradient(90deg,#e11d48,#ea580c); border-color:transparent; }
   .nav-btn i { width:17px; text-align:center; font-size:13px; flex-shrink:0; }
-  .nav-badge { margin-left:auto; font-size:9.5px; font-weight:800; padding:2px 6px; border-radius:5px; background:rgba(255,255,255,.16); color:#fff; }
+  .nav-btn.portal-link { background:rgba(56,189,248,.12); border:1px solid rgba(56,189,248,.32); color:#e0f2fe; }
+  .nav-btn.portal-link:hover { background:rgba(56,189,248,.22); color:#fff; }
+  .nav-btn.portal-link.active { background:linear-gradient(90deg,#0284c7,#2563eb); border-color:transparent; color:#fff; box-shadow:0 4px 12px rgba(2,132,199,.35); }
+  .nav-ext-a { margin-left:auto; width:24px; height:24px; border-radius:6px; background:rgba(255,255,255,.14); color:#e0f2fe; display:inline-flex; align-items:center; justify-content:center; text-decoration:none; font-size:10.5px; transition:.15s; flex-shrink:0; }
+  .nav-ext-a:hover { background:rgba(255,255,255,.28); color:#fff; }
   .side-foot { padding:10px 12px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:6px; }
   .api-btn { width:100%; background:#1e293b; color:#e2e8f0; border:1px solid #334155; padding:8.5px 10px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px; }
   .api-btn:hover { background:#334155; }
@@ -114,6 +118,13 @@
     <button class="nav-btn" data-page="page-history.html" onclick="openPage('page-history.html','Rekap Tren Tahunan',this)">
       <i class="fas fa-chart-line"></i> Rekap Tren Tahunan
     </button>
+
+   <div class="nav-sec">Portal Terhubung</div>
+    <div class="nav-btn portal-link" role="button" tabindex="0" data-page="https://graparipainan.github.io/graparipainan/" onclick="openPage('https://graparipainan.github.io/graparipainan/','Portal Aplikasi GraPARI',this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPage('https://graparipainan.github.io/graparipainan/','Portal Aplikasi GraPARI',this);}">
+      <i class="fas fa-table-cells-large"></i>
+      <span>Portal Aplikasi GraPARI</span>
+      <a class="nav-ext-a" href="https://graparipainan.github.io/graparipainan/" target="_blank" rel="noopener noreferrer" title="Buka di Tab Baru" onclick="event.stopPropagation()"><i class="fas fa-arrow-up-right-from-square"></i></a>
+    </div>
   </nav>
 
   <div class="side-foot">
