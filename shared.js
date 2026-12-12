@@ -324,6 +324,21 @@ function getLast3Months(tahun, bulan) {
   return res;
 }
 
+function getFullYearMonths(tahun) {
+  const y = Number(tahun);
+  const res = [];
+  for (let mm = 1; mm <= 12; mm++) {
+    res.push({
+      tahun: y, bulan: mm,
+      periodeKey: makePeriodeKey(y, mm),
+      label: BULAN_UPPER[mm],
+      labelTitle: BULAN_ID[mm],
+      shortLabel: BULAN_UPPER[mm].slice(0, 3)
+    });
+  }
+  return res;
+}
+
 function escHtmlSafe(s) {
   return String(s == null ? "" : s)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;")
@@ -453,13 +468,13 @@ const PPTX_DATALABEL_PLUGIN = {
         };
         if (isBar) {
           const barH = Math.abs(chartArea.bottom - pt.y);
-          if (barH >= h + 10) {
+          if (!cfg.barLabelsAbove && barH >= h + 10) {
             entry.insideBar = true;
             entry.y = Math.min(pt.y + 8 + h / 2, chartArea.bottom - h / 2 - 4);
           } else {
             entry.insideBar = false;
             entry.color = "#0f172a";
-            entry.y = pt.y - h / 2 - 5;
+            entry.y = pt.y - h / 2 - 4;
           }
         }
         items.push(entry);
@@ -597,11 +612,14 @@ function buildPptxVisitBarChart(canvas, labels, values, fontSize) {
   if (!window.Chart) return null;
   const stageLock = prepareUnscaledStageCanvas(canvas);
   const isOff = !!(stageLock && stageLock.isOffscreen);
+  const isDense = Array.isArray(labels) && labels.length > 6;
   const nums = values.map(v => (v === "" || v == null || isNaN(Number(v))) ? 0 : Number(v));
   const nonZero = nums.filter(v => v > 0);
   const maxV = nonZero.length ? Math.max(...nonZero) : 1000;
-  const minV = nonZero.length ? Math.max(0, Math.floor((Math.min(...nonZero) * 0.72) / 100) * 100) : 0;
-  const suggestedMax = Math.ceil((maxV * 1.15) / 100) * 100;
+  const minV = isDense ? 0 : (nonZero.length ? Math.max(0, Math.floor((Math.min(...nonZero) * 0.72) / 100) * 100) : 0);
+  const suggestedMax = Math.ceil((maxV * (isDense ? 1.24 : 1.15)) / 100) * 100;
+  const effFs = isDense ? Math.max(8, (fontSize || 12) - (isOff ? 4 : 3.5)) : (fontSize || 13);
+  const xTickFs = isDense ? Math.max(8, effFs - 0.5) : (fontSize ? fontSize - 1 : 11);
   return new Chart(canvas, {
     type: "bar",
     data: {
@@ -611,11 +629,11 @@ function buildPptxVisitBarChart(canvas, labels, values, fontSize) {
         data: nums,
         backgroundColor: "#be3b36",
         hoverBackgroundColor: "#a32f2b",
-        borderRadius: { topLeft: 10, topRight: 10, bottomLeft: 0, bottomRight: 0 },
+        borderRadius: { topLeft: isDense ? 5 : 10, topRight: isDense ? 5 : 10, bottomLeft: 0, bottomRight: 0 },
         borderSkipped: "bottom",
-        barPercentage: 0.78,
-        categoryPercentage: 0.82,
-        _labelColor: "#ffffff"
+        barPercentage: isDense ? 0.72 : 0.78,
+        categoryPercentage: isDense ? 0.84 : 0.82,
+        _labelColor: isDense ? "#0f172a" : "#ffffff"
       }]
     },
     options: {
@@ -624,17 +642,17 @@ function buildPptxVisitBarChart(canvas, labels, values, fontSize) {
       devicePixelRatio: stageLock ? stageLock.devicePixelRatio : undefined,
       animation: isOff ? false : { duration: 450 },
       animations: isOff ? false : undefined,
-      layout: { padding: { top: 8, right: 8, left: 4, bottom: 0 } },
+      layout: { padding: { top: isDense ? 16 : 8, right: 8, left: 4, bottom: 0 } },
       plugins: {
         legend: { display: false },
         tooltip: { callbacks: { label: c => "Visit: " + Number(c.raw || 0).toLocaleString("id-ID") } },
-        pptxDataLabels: { enabled: true, fontSize: fontSize || 13, mode: "visit" }
+        pptxDataLabels: { enabled: true, fontSize: effFs, mode: "visit", barLabelsAbove: isDense }
       },
       scales: {
         x: {
           grid: { display: false },
           border: { display: false },
-          ticks: { color: "#111111", font: { family: "Inter", weight: "800", size: fontSize ? fontSize - 1 : 11 } }
+          ticks: { color: "#111111", autoSkip: false, maxRotation: 0, font: { family: "Inter", weight: "800", size: xTickFs } }
         },
         y: {
           min: minV,
@@ -643,7 +661,8 @@ function buildPptxVisitBarChart(canvas, labels, values, fontSize) {
           grid: { color: "#e5e7eb" },
           ticks: {
             color: "#111111",
-            font: { family: "Inter", weight: "800", size: fontSize ? fontSize - 2 : 10 },
+            maxTicksLimit: isDense ? 5 : 6,
+            font: { family: "Inter", weight: "800", size: isDense ? Math.max(8, xTickFs - 0.5) : (fontSize ? fontSize - 2 : 10) },
             callback: v => Number(v).toLocaleString("id-ID")
           }
         }
@@ -679,6 +698,9 @@ function buildPptxDualLineChart(canvas, labels, actualArr, targetArr, opts) {
   const actualColor = o.actualColor || "#0f172a";
   const targetColor = o.targetColor || "#dc2626";
   const areaTint = actualColor === "#0f172a" || actualColor === "#111111" ? "rgba(15,23,42,0.08)" : "rgba(229,9,20,0.09)";
+  const isDense = Array.isArray(labels) && labels.length > 6;
+  const effFont = isDense ? Math.max(8, (o.fontSize || 11) - (isOff ? 3 : 2.2)) : (o.fontSize || 11);
+  const effTick = isDense ? Math.max(8, (o.tickSize || 10.5) - (isOff ? 2.5 : 1.8)) : (o.tickSize || 10.5);
   return new Chart(canvas, {
     type: "line",
     data: {
@@ -689,13 +711,13 @@ function buildPptxDualLineChart(canvas, labels, actualArr, targetArr, opts) {
           data: targets,
           borderColor: targetColor,
           backgroundColor: "transparent",
-          borderWidth: 2.3,
+          borderWidth: isDense ? 1.8 : 2.3,
           borderDash: [6, 4],
-          pointRadius: o.showTargetLabels ? 4 : 3,
+          pointRadius: isDense ? (o.showTargetLabels ? 2.8 : 1.8) : (o.showTargetLabels ? 4 : 3),
           pointBackgroundColor: "#ffffff",
           pointBorderColor: targetColor,
-          pointBorderWidth: 2,
-          pointHoverRadius: 6,
+          pointBorderWidth: isDense ? 1.5 : 2,
+          pointHoverRadius: 5.5,
           tension: 0,
           spanGaps: true,
           _hideLabels: o.showTargetLabels ? false : true,
@@ -708,12 +730,12 @@ function buildPptxDualLineChart(canvas, labels, actualArr, targetArr, opts) {
           borderColor: actualColor,
           backgroundColor: areaTint,
           fill: "start",
-          borderWidth: o.borderWidth || 3.4,
-          pointRadius: o.pointRadius || 5.5,
+          borderWidth: o.borderWidth || (isDense ? 2.6 : 3.4),
+          pointRadius: o.pointRadius || (isDense ? 3.8 : 5.5),
           pointBackgroundColor: "#ffffff",
           pointBorderColor: actualColor,
-          pointBorderWidth: 3,
-          pointHoverRadius: 7.5,
+          pointBorderWidth: isDense ? 2.2 : 3,
+          pointHoverRadius: 6.5,
           tension: 0.22,
           spanGaps: true,
           _labelPos: "top",
@@ -727,7 +749,7 @@ function buildPptxDualLineChart(canvas, labels, actualArr, targetArr, opts) {
       devicePixelRatio: stageLock ? stageLock.devicePixelRatio : undefined,
       animation: isOff ? false : { duration: 400 },
       animations: isOff ? false : undefined,
-      layout: { padding: { top: 24, right: 20, left: 10, bottom: 8 } },
+      layout: { padding: { top: 22, right: isDense ? 14 : 20, left: isDense ? 6 : 10, bottom: 6 } },
       plugins: {
         legend: {
           display: o.showLegend === true,
@@ -739,13 +761,13 @@ function buildPptxDualLineChart(canvas, labels, actualArr, targetArr, opts) {
             label: c => c.dataset.label + ": " + (c.raw == null ? "-" : fmtNumClean(c.raw, o.isUnit ? 0 : 2) + suffix)
           }
         },
-        pptxDataLabels: { enabled: true, fontSize: o.fontSize || 11, mode: o.isUnit ? "unit" : "pct" }
+        pptxDataLabels: { enabled: true, fontSize: effFont, mode: o.isUnit ? "unit" : "pct" }
       },
       scales: {
         x: {
           grid: { display: false },
           border: { display: false },
-          ticks: { color: "#111111", font: { family: "Inter", weight: "800", size: o.tickSize || 10.5 } }
+          ticks: { color: "#111111", autoSkip: false, maxRotation: 0, font: { family: "Inter", weight: "800", size: effTick } }
         },
         y: {
           min: yMin,
@@ -755,7 +777,7 @@ function buildPptxDualLineChart(canvas, labels, actualArr, targetArr, opts) {
           ticks: {
             color: "#111111",
             maxTicksLimit: 6,
-            font: { family: "Inter", weight: "800", size: o.tickSize ? o.tickSize - 0.5 : 10 },
+            font: { family: "Inter", weight: "800", size: Math.max(8, effTick - 0.5) },
             callback: v => Number(v).toFixed(o.isUnit ? 0 : 1)
           }
         }
@@ -1010,7 +1032,7 @@ function summarizeTnpsForPeriod(rows, tahun, bulan, maxNotes) {
   const y = Number(tahun), m = Number(bulan);
   const filtered = list.filter(r => {
     const ym = parseTnpsYearMonth(r);
-    return ym && ym.tahun === y && ym.bulan === m;
+    return ym && ym.tahun === y && (!m || ym.bulan === m);
   });
 
   let promoter = 0, passive = 0, detractor = 0, validTotal = 0;
@@ -1168,6 +1190,7 @@ function findTeamMemberByName(teamList, nama) {
     } catch (e) {}
     return false;
   }
+
   let forceFreshLogin = checkAndConsumeForceLogin();
 
   function getTodayWibKey() {
@@ -1240,10 +1263,14 @@ function findTeamMemberByName(teamList, nama) {
     return cur;
   }
 
-  if (forceFreshLogin) { getAuthHost().__gpAuthSession = null; clearDailyGasCookie(); } // <-- TAMBAH (tepat di atas function getSession)
+  // Jika masuk lewat link ?forceLogin=1 (dari portal graparipainan), hapus sesi lama & wajib login ulang
+  if (forceFreshLogin) {
+    getAuthHost().__gpAuthSession = null;
+    clearDailyGasCookie();
+  }
 
   function getSession() {
-    if (forceFreshLogin) return null; // <-- TAMBAH
+    if (forceFreshLogin) return null;
     const host = getAuthHost();
     const s = host.__gpAuthSession;
     if (!s || !s.token || !s.exp || Date.now() > s.exp || (s.dayKey && s.dayKey !== getTodayWibKey())) {
@@ -1255,7 +1282,7 @@ function findTeamMemberByName(teamList, nama) {
 
   function setSession(sess) {
     const host = getAuthHost();
-    if (sess) forceFreshLogin = false; // <-- TAMBAH
+    if (sess) forceFreshLogin = false;
     host.__gpAuthSession = sess;
     if (!sess) {
       clearDailyGasCookie();
@@ -1290,7 +1317,7 @@ function findTeamMemberByName(teamList, nama) {
   }
 
   async function tryRestoreDailySession() {
-    if (forceFreshLogin) return null; // <-- TAMBAH
+    if (forceFreshLogin) return null;
     const inMem = getSession();
     if (inMem) return inMem;
 
@@ -1593,7 +1620,9 @@ function findTeamMemberByName(teamList, nama) {
             fConf.inp.required = true;
             btn.textContent = "Buat Password Admin & Masuk";
           } else {
-            sub.textContent = "Login harian — cukup 1x masuk untuk hari ini (berlaku hingga 23:59 WIB).";
+            sub.textContent = forceFreshLogin
+              ? "Akses dari Portal Aplikasi — wajib login ulang (mengabaikan sesi harian)."
+              : "Login harian — cukup 1x masuk untuk hari ini (berlaku hingga 23:59 WIB).";
             fConf.wrap.style.display = "none";
             fConf.inp.required = false;
             btn.textContent = "Masuk ke Portal";
@@ -1708,6 +1737,3 @@ function findTeamMemberByName(teamList, nama) {
     else document.addEventListener("DOMContentLoaded", mountShield, { once: true });
   }
 })();
-
-
-
