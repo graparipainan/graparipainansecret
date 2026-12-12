@@ -33,22 +33,40 @@ function isApiConfigured() {
 
 async function apiGet(params) {
   if (!isApiConfigured()) throw new Error("URL Web App API belum diatur. Klik 'Atur URL API Sheet' di kiri bawah sidebar atau edit shared.js.");
-  const qs = new URLSearchParams(params).toString();
+  const sess = await gpEnsureAuthenticated();
+  const reqParams = Object.assign({}, params || {});
+  if (sess && sess.backend === "gas" && sess.token) reqParams.token = sess.token;
+  const qs = new URLSearchParams(reqParams).toString();
   const res = await fetch(getApiUrl() + "?" + qs, { method: "GET", redirect: "follow" });
   const text = await res.text();
-  try { return JSON.parse(text); } catch (e) { throw new Error("Respon server bukan JSON. Pastikan Deploy Web App akses = Anyone."); }
+  let parsed;
+  try { parsed = JSON.parse(text); } catch (e) { throw new Error("Respon server bukan JSON. Pastikan Deploy Web App akses = Anyone."); }
+  if (parsed && parsed.unauthorized) {
+    gpClearSession(true);
+    throw new Error(parsed.error || "Sesi berakhir. Silakan login kembali.");
+  }
+  return parsed;
 }
 
 async function apiPost(payload) {
   if (!isApiConfigured()) throw new Error("URL Web App API belum diatur. Klik 'Atur URL API Sheet' di kiri bawah sidebar atau edit shared.js.");
+  const sess = await gpEnsureAuthenticated();
+  const bodyObj = Object.assign({}, payload || {});
+  if (sess && sess.backend === "gas" && sess.token) bodyObj.token = sess.token;
   const res = await fetch(getApiUrl(), {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(bodyObj),
     redirect: "follow"
   });
   const text = await res.text();
-  try { return JSON.parse(text); } catch (e) { throw new Error("Gagal simpan ke server. Pastikan Deploy Web App akses = Anyone."); }
+  let parsed;
+  try { parsed = JSON.parse(text); } catch (e) { throw new Error("Gagal simpan ke server. Pastikan Deploy Web App akses = Anyone."); }
+  if (parsed && parsed.unauthorized) {
+    gpClearSession(true);
+    throw new Error(parsed.error || "Sesi berakhir. Silakan login kembali.");
+  }
+  return parsed;
 }
 
 function makeDefaultCsInput(namaCs, fixThrPct) {
@@ -857,6 +875,7 @@ function getTnpsApiUrl() {
 }
 
 async function fetchTnpsAllData() {
+  await gpEnsureAuthenticated();
   const url = getTnpsApiUrl();
   if (!url) return { mobile: [], fix: [] };
   const fetchOne = async action => {
@@ -1087,4 +1106,343 @@ function findTeamMemberByName(teamList, nama) {
   return best;
 }
 
+/* ========================================================================
+ * GLOBAL PORTAL AUTH SHIELD — PROTEKSI SEMUA HALAMAN HTML (ANTI-BOCOR)
+ * - Token sesi hanya disimpan di memori JS same-origin parent (tanpa localStorage)
+ * - Verifikasi password 100% di server (Apps Script AuthGuard.gs / Preview Server)
+ * - Setiap HTML yang dibuka langsung lewat URL otomatis terkunci sebelum data dimuat
+ * ======================================================================== */
+(function initGlobalAuthShield() {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
 
+  function getAuthHost() {
+    let cur = window;
+    try {
+      while (cur.parent && cur.parent !== cur) {
+        // Test same-origin access safely
+        void cur.parent.location.origin;
+        cur = cur.parent;
+      }
+    } catch (e) {}
+    return cur;
+  }
+
+  function getSession() {
+    const host = getAuthHost();
+    const s = host.__gpAuthSession;
+    if (!s || !s.token || !s.exp || Date.now() > s.exp) {
+      if (s) host.__gpAuthSession = null;
+      return null;
+    }
+    return s;
+  }
+
+  function setSession(sess) {
+    const host = getAuthHost();
+    host.__gpAuthSession = sess;
+  }
+
+  const waiters = [];
+  function resolveWaiters(sess) {
+    while (waiters.length) {
+      const fn = waiters.shift();
+      try { fn(sess); } catch (e) {}
+    }
+  }
+
+  function setPageLocked(locked) {
+    const styleId = "gpAuthLockStyle";
+    let st = document.getElementById(styleId);
+    if (locked) {
+      if (!st) {
+        st = document.createElement("style");
+        st.id = styleId;
+        st.textContent = "body > *:not(#gpAuthShield){visibility:hidden !important;pointer-events:none !important;}";
+        (document.head || document.documentElement).appendChild(st);
+      }
+    } else if (st) {
+      st.remove();
+    }
+  }
+
+  async function detectAuthBackend() {
+    // 1. Prioritas utama: Google Apps Script BestCS_API (AuthGuard.gs)
+    if (isApiConfigured()) {
+      try {
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
+        const r = await fetch(getApiUrl() + "?action=authStatus", { method: "GET", redirect: "follow", signal: ctrl ? ctrl.signal : undefined });
+        if (timer) clearTimeout(timer);
+        const j = JSON.parse(await r.text());
+        if (j && j.success === true && typeof j.configured === "boolean") {
+          return { backend: "gas", configured: j.configured, mode: j.mode || "gas", hintUser: j.hintUser || "" };
+        }
+      } catch (e) {}
+    }
+    // 2. Preview Server Auth (/api/auth/status)
+    try {
+      const r2 = await fetch("/api/auth/status", { method: "GET" });
+      if (r2.ok) {
+        const j2 = JSON.parse(await r2.text());
+        if (j2 && j2.success === true && typeof j2.configured === "boolean") {
+          return { backend: "local", configured: j2.configured, mode: j2.mode || "local", hintUser: j2.hintUser || "" };
+        }
+      }
+    } catch (e) {}
+    // 3. Fail-closed: AuthGuard.gs belum dipasang di Apps Script (tetap terkunci)
+    return { backend: "unconfigured", configured: false, mode: "missing", hintUser: "" };
+  }
+
+  async function submitAuthRequest(backend, isSetup, username, password) {
+    if (backend === "gas") {
+      const res = await fetch(getApiUrl(), {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: isSetup ? "authSetup" : "authLogin", username, password }),
+        redirect: "follow"
+      });
+      return JSON.parse(await res.text());
+    }
+    if (backend === "local") {
+      const res = await fetch(isSetup ? "/api/auth/setup" : "/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      });
+      return JSON.parse(await res.text());
+    }
+    return { success: false, error: "Server autentikasi belum aktif. Pasang AuthGuard.gs di Apps Script terlebih dahulu." };
+  }
+
+  function removeShield() {
+    const el = document.getElementById("gpAuthShield");
+    if (el) el.remove();
+    setPageLocked(false);
+  }
+
+  function mountShield() {
+    if (getSession()) {
+      removeShield();
+      return;
+    }
+    setPageLocked(true);
+    if (!document.body) {
+      document.addEventListener("DOMContentLoaded", mountShield, { once: true });
+      return;
+    }
+    if (document.getElementById("gpAuthShield")) return;
+
+    const overlay = document.createElement("div");
+    overlay.id = "gpAuthShield";
+    overlay.style.cssText = [
+      "position:fixed", "inset:0", "z-index:2147483647",
+      "background:radial-gradient(circle at 20% 20%, #2a0a10 0%, #090d16 55%, #05070e 100%)",
+      "display:flex", "align-items:center", "justify-content:center",
+      "padding:20px", "font-family:Inter,system-ui,-apple-system,sans-serif", "color:#f8fafc"
+    ].join(";");
+
+    const card = document.createElement("div");
+    card.style.cssText = [
+      "width:100%", "max-width:410px",
+      "background:rgba(15,23,42,0.92)", "border:1px solid rgba(255,255,255,0.12)",
+      "border-top:4px solid #e50914", "border-radius:18px",
+      "padding:28px 26px 24px", "box-shadow:0 28px 80px rgba(0,0,0,0.65)",
+      "backdrop-filter:blur(12px)"
+    ].join(";");
+
+    const head = document.createElement("div");
+    head.style.cssText = "text-align:center;margin-bottom:20px;";
+
+    const badge = document.createElement("div");
+    badge.style.cssText = "width:52px;height:52px;margin:0 auto 12px;border-radius:14px;background:linear-gradient(135deg,#e50914,#f97316);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#fff;box-shadow:0 10px 24px rgba(229,9,20,0.4);";
+    badge.textContent = "GP";
+
+    const title = document.createElement("h2");
+    title.style.cssText = "margin:0;font-size:19px;font-weight:900;letter-spacing:-0.02em;color:#ffffff;";
+    title.textContent = "Portal Internal GraPARI Painan";
+
+    const sub = document.createElement("p");
+    sub.id = "gpAuthSub";
+    sub.style.cssText = "margin:6px 0 0;font-size:12px;color:#94a3b8;line-height:1.45;";
+    sub.textContent = "Memeriksa koneksi keamanan server...";
+
+    head.appendChild(badge);
+    head.appendChild(title);
+    head.appendChild(sub);
+    card.appendChild(head);
+
+    const errBox = document.createElement("div");
+    errBox.id = "gpAuthErr";
+    errBox.style.cssText = "display:none;background:rgba(220,38,38,0.16);border:1px solid rgba(248,113,113,0.45);color:#fecaca;border-radius:10px;padding:9px 11px;font-size:12px;font-weight:600;margin-bottom:14px;line-height:1.4;";
+    card.appendChild(errBox);
+
+    const form = document.createElement("form");
+    form.style.cssText = "display:flex;flex-direction:column;gap:12px;";
+    form.autocomplete = "off";
+
+    const makeField = (id, labelText, type, placeholder) => {
+      const wrap = document.createElement("div");
+      const lbl = document.createElement("label");
+      lbl.htmlFor = id;
+      lbl.style.cssText = "display:block;font-size:11.5px;font-weight:700;color:#cbd5e1;margin-bottom:5px;";
+      lbl.textContent = labelText;
+      const inp = document.createElement("input");
+      inp.id = id;
+      inp.type = type;
+      inp.placeholder = placeholder;
+      inp.required = true;
+      inp.style.cssText = "width:100%;box-sizing:border-box;background:#0b1120;border:1.5px solid #334155;border-radius:10px;padding:10px 12px;font-size:13.5px;color:#ffffff;font-family:inherit;outline:none;";
+      inp.addEventListener("focus", () => { inp.style.borderColor = "#e50914"; });
+      inp.addEventListener("blur", () => { inp.style.borderColor = "#334155"; });
+      wrap.appendChild(lbl);
+      wrap.appendChild(inp);
+      return { wrap, inp };
+    };
+
+    const fUser = makeField("gpAuthUser", "Username", "text", "Masukkan username admin");
+    const fPass = makeField("gpAuthPass", "Password", "password", "Masukkan password");
+    const fConf = makeField("gpAuthConf", "Konfirmasi Password", "password", "Ulangi password");
+    fConf.wrap.style.display = "none";
+    fConf.inp.required = false;
+
+    const btn = document.createElement("button");
+    btn.type = "submit";
+    btn.disabled = true;
+    btn.style.cssText = "margin-top:4px;width:100%;border:none;border-radius:10px;padding:11px 14px;background:linear-gradient(135deg,#e50914,#dc2626);color:#fff;font-size:13.5px;font-weight:800;cursor:pointer;font-family:inherit;box-shadow:0 8px 20px rgba(229,9,20,0.35);";
+    btn.textContent = "Menghubungkan...";
+
+    const foot = document.createElement("div");
+    foot.id = "gpAuthFoot";
+    foot.style.cssText = "margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.08);font-size:11px;color:#64748b;text-align:center;line-height:1.45;";
+    foot.textContent = "Akses terbatas khusus internal GraPARI Painan. Data performa dilindungi verifikasi server.";
+
+    form.appendChild(fUser.wrap);
+    form.appendChild(fPass.wrap);
+    form.appendChild(fConf.wrap);
+    form.appendChild(btn);
+    card.appendChild(form);
+    card.appendChild(foot);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+
+    let authState = { backend: "unconfigured", configured: false };
+
+    const showErr = msg => {
+      errBox.textContent = msg;
+      errBox.style.display = msg ? "block" : "none";
+    };
+
+    detectAuthBackend().then(info => {
+      authState = info;
+      if (info.backend === "unconfigured") {
+        form.style.display = "none";
+        sub.textContent = "Proteksi login server Apps Script belum diaktifkan.";
+        showErr("Halaman terkunci demi keamanan. Pasang file AuthGuard.gs di project Apps Script BestCS_API Anda lalu Deploy New Version agar login aktif di GitHub Pages.");
+        return;
+      }
+      btn.disabled = false;
+      if (!info.configured) {
+        sub.textContent = "Pertama kali masuk: buat akun & password Admin untuk mengunci seluruh halaman portal.";
+        fUser.inp.value = "admin";
+        fConf.wrap.style.display = "block";
+        fConf.inp.required = true;
+        btn.textContent = "Buat Password Admin & Masuk";
+      } else {
+        sub.textContent = "Silakan masuk untuk melihat data Review Performance & Best CS.";
+        if (info.hintUser) fUser.inp.placeholder = "Username (contoh: " + info.hintUser + ")";
+        btn.textContent = "Masuk ke Portal";
+      }
+      fUser.inp.focus();
+    });
+
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      showErr("");
+      const username = fUser.inp.value.trim();
+      const password = fPass.inp.value;
+      const isSetup = !authState.configured;
+      if (isSetup) {
+        if (password.length < 6) { showErr("Password minimal 6 karakter."); return; }
+        if (password !== fConf.inp.value) { showErr("Konfirmasi password tidak cocok."); return; }
+      }
+      btn.disabled = true;
+      const prevTxt = btn.textContent;
+      btn.textContent = "Memverifikasi...";
+      try {
+        const res = await submitAuthRequest(authState.backend, isSetup, username, password);
+        if (!res || !res.success || !res.token) {
+          showErr((res && res.error) || "Login gagal. Periksa username & password Anda.");
+          btn.disabled = false;
+          btn.textContent = prevTxt;
+          return;
+        }
+        const sess = {
+          token: res.token,
+          user: res.user || username,
+          role: res.role || "admin",
+          exp: res.exp || (Date.now() + 8 * 60 * 60 * 1000),
+          backend: authState.backend
+        };
+        setSession(sess);
+        removeShield();
+        try { window.parent.postMessage({ type: "GP_AUTH_CHANGED", authenticated: true, user: sess.user }, "*"); } catch (err) {}
+        resolveWaiters(sess);
+      } catch (err) {
+        showErr("Gagal menghubungi server login: " + (err && err.message ? err.message : "Coba lagi"));
+        btn.disabled = false;
+        btn.textContent = prevTxt;
+      }
+    });
+  }
+
+  window.gpGetCurrentUser = function () {
+    const s = getSession();
+    return s ? { user: s.user, role: s.role, backend: s.backend } : null;
+  };
+
+  window.gpEnsureAuthenticated = function () {
+    const existing = getSession();
+    if (existing) {
+      removeShield();
+      return Promise.resolve(existing);
+    }
+    mountShield();
+    return new Promise(resolve => { waiters.push(resolve); });
+  };
+
+  window.gpClearSession = function (remount) {
+    setSession(null);
+    if (remount !== false) mountShield();
+  };
+
+  window.gpLogout = async function () {
+    const s = getSession();
+    setSession(null);
+    try {
+      if (s && s.token) {
+        if (s.backend === "gas" && isApiConfigured()) {
+          await fetch(getApiUrl(), {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "authLogout", token: s.token }),
+            redirect: "follow"
+          }).catch(() => {});
+        } else if (s.backend === "local") {
+          await fetch("/api/auth/logout", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + s.token }
+          }).catch(() => {});
+        }
+      }
+    } catch (e) {}
+    try { window.parent.postMessage({ type: "GP_AUTH_CHANGED", authenticated: false }, "*"); } catch (e) {}
+    mountShield();
+  };
+
+  // Kunci otomatis halaman saat file ini dimuat jika belum ada sesi aktif di memori
+  if (!getSession()) {
+    setPageLocked(true);
+    if (document.body) mountShield();
+    else document.addEventListener("DOMContentLoaded", mountShield, { once: true });
+  }
+})();
