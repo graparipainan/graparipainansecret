@@ -154,7 +154,7 @@
   </div>
 </div>
 
-<script src="shared.js?v=14"></script>
+<script src="shared.js?v=16"></script>
 <script>
 const ACTIVE_PAGE_KEY = "bestcs_active_page_v2";
 function toggleMenu(open) {
@@ -169,7 +169,7 @@ function openPage(file, title, btnEl) {
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
   if (btnEl) btnEl.classList.add("active");
   document.getElementById("mobTitle").textContent = title;
-  document.getElementById("appFrame").src = file;
+  document.getElementById("appFrame").src = file + (file.includes("?") ? "&" : "?") + "v=16";
   try { localStorage.setItem(ACTIVE_PAGE_KEY, file); } catch (e) {}
   toggleMenu(false);
   if (file !== "page-presentasi.html") setSidebarCollapsed(false);
