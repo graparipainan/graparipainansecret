@@ -472,7 +472,7 @@
   </div>
 </div>
 
-<script src="shared.js?v=15"></script>
+<script src="shared.js?v=16"></script>
 <script>
 window.__GP_SLIDE_STAGE_MODE = true;
 const SLIDES_META = [
@@ -1418,6 +1418,24 @@ function renderTnpsStatStrip(stat, sheetLabel, isYearly) {
     </div>`;
 }
 
+function renderTnpsCsBreakdown(stat) {
+  if (!stat || !Array.isArray(stat.byCs) || !stat.byCs.length) return "";
+  const cards = stat.byCs.slice(0, 6).map(c => {
+    const scoreTxt = Number.isInteger(c.tnpsScore) ? String(c.tnpsScore) : c.tnpsScore.toFixed(1);
+    const cls = c.tnpsScore < 97 ? "warn" : (c.isMachine ? "is-mach" : "");
+    const pdTxt = c.passive > 0 ? `${c.promoter}P/${c.passive}A/${c.detractor}D` : `${c.promoter}P/${c.detractor}D`;
+    const tip = `${c.name} (${c.nik}) — tNPS ${scoreTxt}% • ${c.total} respon (${c.promoter} Promoter, ${c.passive} Passive, ${c.detractor} Detractor)`;
+    return `<div class="s6-cs-card ${cls}" title="${escHtmlSafe(tip)}">
+      <div class="s6-cs-top">
+        <span class="s6-cs-name">${escHtmlSafe(c.name)}</span>
+        <span class="s6-cs-score">${scoreTxt}%</span>
+      </div>
+      <div class="s6-cs-sub">${c.total} resp • ${pdTxt}</div>
+    </div>`;
+  }).join("");
+  return `<div class="s6-cs-row">${cards}</div>`;
+}
+
 function renderSlide6(stage, ctx) {
   const keys = ["tnpsMobile", "tnpsFix"];
   const n = ctx.curDeck.notes || {};
@@ -1432,6 +1450,8 @@ function renderSlide6(stage, ctx) {
     return `<li class="${cls}" title="${escHtmlSafe(t)}">“${escHtmlSafe(t)}”</li>`;
   };
   const emptyMsg = ctx.isYearly ? "Belum ada catatan respon pelanggan tahun ini." : "Belum ada catatan respon pelanggan bulan ini.";
+  const hasCsMob = !!(t6.mobStat && Array.isArray(t6.mobStat.byCs) && t6.mobStat.byCs.length);
+  const mobShowNotes = hasCsMob ? t6.mobNotes.slice(0, 2) : t6.mobNotes;
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("service", ctx)}
     <div class="ppt-body">
@@ -1447,10 +1467,11 @@ function renderSlide6(stage, ctx) {
         <div class="s6-nbox">
           <div class="s6-nhd">
             <h4><i class="fas fa-comment-dots"></i> VOICE OF CUSTOMER — TNPS MOBILE</h4>
-            ${t6.mobStat.commentCount > 0 ? `<span style="font-size:9px;font-weight:800;color:#64748b;">Top ${t6.mobNotes.length} dari ${t6.mobStat.commentCount} catatan</span>` : ""}
+            ${t6.mobStat.commentCount > 0 ? `<span style="font-size:9px;font-weight:800;color:#64748b;">Top ${mobShowNotes.length} dari ${t6.mobStat.commentCount} catatan</span>` : ""}
           </div>
           ${renderTnpsStatStrip(t6.mobStat, "DATA_TNPS", ctx.isYearly)}
-          <ul>${t6.mobNotes.length ? t6.mobNotes.map(quoteLi).join("") : `<li>${emptyMsg}</li>`}</ul>
+          ${renderTnpsCsBreakdown(t6.mobStat)}
+          <ul>${mobShowNotes.length ? mobShowNotes.map(quoteLi).join("") : `<li>${emptyMsg}</li>`}</ul>
         </div>
         <div class="s6-nbox fix">
           <div class="s6-nhd">
@@ -1470,7 +1491,7 @@ function renderSlide6(stage, ctx) {
     slideCharts.push(buildPptxDualLineChart(document.getElementById("s6_" + k), ctx.labels, s.actuals, s.targets, { actualColor: m.lineColor }));
   });
 }
-
+  
 function renderSlide7(stage, ctx) {
   const keys = ["reduceDetractor", "shiftingSelfcare"];
   const seriesMap = {};
@@ -2455,10 +2476,10 @@ async function exportToPptx() {
     addDualLineCardToSlide(s6, "tnpsFix",    7.60, 0.84, 5.50, 4.18);
 
     const t6Ppt = getSlide6TnpsContext(ctx);
-    const drawTnpsBox = (bx, bw, topCol, heading, stat, sheetLbl, notesList, actionTxt) => {
+    const drawTnpsBox = (bx, bw, topCol, heading, stat, sheetLbl, notesList, actionTxt, showCsBreakdown) => {
       s6.addShape("roundRect", { x:bx, y:5.14, w:bw, h:2.14, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:0.9 }, rectRadius:0.09 });
       s6.addShape("rect", { x:bx, y:5.14, w:bw, h:0.055, fill:{ color:topCol }, line:{ type:"none" } });
-      s6.addText(heading, { x:bx + 0.14, y:5.24, w:bw - 0.28, h:0.24, bold:true, fontSize:9.2, color:topCol, fontFace:"Arial" });
+      s6.addText(heading, { x:bx + 0.14, y:5.22, w:bw - 0.28, h:0.22, bold:true, fontSize:9.2, color:topCol, fontFace:"Arial" });
 
       if (stat && stat.total > 0) {
         const pills = [
@@ -2469,34 +2490,63 @@ async function exportToPptx() {
         ];
         let px = bx + 0.14;
         pills.forEach(p => {
-          s6.addShape("roundRect", { x:px, y:5.50, w:p.w, h:0.22, fill:{ color:p.bg }, line:{ type:"none" }, rectRadius:0.1 });
-          s6.addText(p.t, { x:px, y:5.50, w:p.w, h:0.22, align:"center", valign:"middle", bold:true, fontSize:7.2, color:p.fg, fontFace:"Arial" });
+          s6.addShape("roundRect", { x:px, y:5.46, w:p.w, h:0.21, fill:{ color:p.bg }, line:{ type:"none" }, rectRadius:0.1 });
+          s6.addText(p.t, { x:px, y:5.46, w:p.w, h:0.21, align:"center", valign:"middle", bold:true, fontSize:7.2, color:p.fg, fontFace:"Arial" });
           px += p.w + 0.08;
         });
         // Stacked Ratio Bar
         const rw = bw - 0.28;
-        s6.addShape("rect", { x:bx + 0.14, y:5.78, w:rw, h:0.06, fill:{ color:"E2E8F0" }, line:{ type:"none" } });
+        s6.addShape("rect", { x:bx + 0.14, y:5.71, w:rw, h:0.05, fill:{ color:"E2E8F0" }, line:{ type:"none" } });
         let rx = bx + 0.14;
-        if (stat.pctProm > 0) { const wP = rw * stat.pctProm / 100; s6.addShape("rect", { x:rx, y:5.78, w:wP, h:0.06, fill:{ color:"10B981" }, line:{ type:"none" } }); rx += wP; }
-        if (stat.pctPass > 0) { const wA = rw * stat.pctPass / 100; s6.addShape("rect", { x:rx, y:5.78, w:wA, h:0.06, fill:{ color:"F59E0B" }, line:{ type:"none" } }); rx += wA; }
-        if (stat.pctDetr > 0) { const wD = rw * stat.pctDetr / 100; s6.addShape("rect", { x:rx, y:5.78, w:wD, h:0.06, fill:{ color:"EF4444" }, line:{ type:"none" } }); }
+        if (stat.pctProm > 0) { const wP = rw * stat.pctProm / 100; s6.addShape("rect", { x:rx, y:5.71, w:wP, h:0.05, fill:{ color:"10B981" }, line:{ type:"none" } }); rx += wP; }
+        if (stat.pctPass > 0) { const wA = rw * stat.pctPass / 100; s6.addShape("rect", { x:rx, y:5.71, w:wA, h:0.05, fill:{ color:"F59E0B" }, line:{ type:"none" } }); rx += wA; }
+        if (stat.pctDetr > 0) { const wD = rw * stat.pctDetr / 100; s6.addShape("rect", { x:rx, y:5.71, w:wD, h:0.05, fill:{ color:"EF4444" }, line:{ type:"none" } }); }
       } else {
-        s6.addShape("roundRect", { x:bx + 0.14, y:5.50, w:2.4, h:0.22, fill:{ color:"F1F5F9" }, line:{ color:"E2E8F0", pt:0.5 }, rectRadius:0.1 });
-        s6.addText(`${sheetLbl}: 0 respon ${ctx.isYearly ? "tahun" : "bulan"} ini`, { x:bx + 0.14, y:5.50, w:2.4, h:0.22, align:"center", valign:"middle", bold:true, fontSize:7.4, color:"64748B", fontFace:"Arial" });
+        s6.addShape("roundRect", { x:bx + 0.14, y:5.46, w:2.4, h:0.21, fill:{ color:"F1F5F9" }, line:{ color:"E2E8F0", pt:0.5 }, rectRadius:0.1 });
+        s6.addText(`${sheetLbl}: 0 respon ${ctx.isYearly ? "tahun" : "bulan"} ini`, { x:bx + 0.14, y:5.46, w:2.4, h:0.21, align:"center", valign:"middle", bold:true, fontSize:7.4, color:"64748B", fontFace:"Arial" });
       }
 
-      const maxShow = actionTxt ? 2 : 3;
+      const csList = (showCsBreakdown && stat && Array.isArray(stat.byCs) && stat.byCs.length) ? stat.byCs.slice(0, 6) : [];
+      if (csList.length) {
+        const innerW = bw - 0.28;
+        const gap = 0.06;
+        const cw = (innerW - gap * (csList.length - 1)) / csList.length;
+        const cy = 5.81, ch = 0.44;
+        csList.forEach((c, idx) => {
+          const cx = bx + 0.14 + idx * (cw + gap);
+          const isWarn = c.tnpsScore < 97;
+          const cardBg = isWarn ? "FEF2F2" : (c.isMachine ? "EEF2FF" : "F8FAFC");
+          const cardBorder = isWarn ? "FECACA" : (c.isMachine ? "C7D2FE" : "E2E8F0");
+          const barCol = isWarn ? "DC2626" : (c.isMachine ? "6366F1" : "10B981");
+          const scoreCol = isWarn ? "B91C1C" : (c.isMachine ? "4338CA" : "15803D");
+          const scoreTxt = (Number.isInteger(c.tnpsScore) ? String(c.tnpsScore) : c.tnpsScore.toFixed(1)) + "%";
+          const parts = c.name.split(/\s+/);
+          const shortName = (csList.length >= 4 && c.name.length > 10 && parts.length > 1)
+            ? (/^[A-Z]\.?$/i.test(parts[0]) ? parts.slice(0, 2).join(" ") : (parts[0].length >= 8 ? parts[0] : (parts[0] + " " + parts[1][0] + ".")))
+            : c.name;
+          const pdTxt = c.passive > 0 ? `${c.total}r • ${c.promoter}P/${c.passive}A/${c.detractor}D` : `${c.total}r • ${c.promoter}P/${c.detractor}D`;
+          s6.addShape("roundRect", { x:cx, y:cy, w:cw, h:ch, fill:{ color:cardBg }, line:{ color:cardBorder, pt:0.6 }, rectRadius:0.06 });
+          s6.addShape("rect", { x:cx, y:cy + 0.03, w:0.04, h:ch - 0.06, fill:{ color:barCol }, line:{ type:"none" } });
+          s6.addText(shortName, { x:cx + 0.07, y:cy + 0.03, w:cw - 0.44, h:0.19, valign:"middle", bold:true, fontSize:csList.length >= 5 ? 6.4 : 7.0, color:"0F172A", fontFace:"Arial", margin:0 });
+          s6.addText(scoreTxt, { x:cx + cw - 0.40, y:cy + 0.03, w:0.36, h:0.19, align:"right", valign:"middle", bold:true, fontSize:csList.length >= 5 ? 6.6 : 7.2, color:scoreCol, fontFace:"Arial", margin:0 });
+          s6.addText(pdTxt, { x:cx + 0.07, y:cy + 0.22, w:cw - 0.11, h:0.19, valign:"middle", bold:true, fontSize:6.1, color:"64748B", fontFace:"Arial", margin:0 });
+        });
+      }
+
+      const maxShow = (actionTxt || csList.length) ? 2 : 3;
       const items = (notesList && notesList.length) ? notesList.slice(0, maxShow) : [`Belum ada catatan respon pelanggan ${ctx.isYearly ? "tahun" : "bulan"} ini.`];
-      let ly = 5.92;
+      let ly = csList.length ? 6.32 : 5.88;
+      const itemH = csList.length ? 0.36 : 0.34;
+      const stepY = csList.length ? 0.42 : 0.39;
       items.forEach(txt => {
         const isD = /^\[Detractor\]/i.test(txt), isP = /^\[Passive\]/i.test(txt);
         const bg = isD ? "FEF2F2" : (isP ? "FFFBEB" : "F8FAFC");
         const bar = isD ? "DC2626" : (isP ? "F59E0B" : (topCol === "E50914" ? "10B981" : "64748B"));
         const fg = isD ? "7F1D1D" : (isP ? "78350F" : "1E293B");
-        s6.addShape("rect", { x:bx + 0.14, y:ly, w:bw - 0.28, h:0.34, fill:{ color:bg }, line:{ type:"none" } });
-        s6.addShape("rect", { x:bx + 0.14, y:ly, w:0.05, h:0.34, fill:{ color:bar }, line:{ type:"none" } });
-        s6.addText(`“${String(txt).slice(0, 92)}”`, { x:bx + 0.24, y:ly, w:bw - 0.42, h:0.34, valign:"middle", bold: isD || isP, fontSize:8, color:fg, fontFace:"Arial" });
-        ly += 0.39;
+        s6.addShape("rect", { x:bx + 0.14, y:ly, w:bw - 0.28, h:itemH, fill:{ color:bg }, line:{ type:"none" } });
+        s6.addShape("rect", { x:bx + 0.14, y:ly, w:0.05, h:itemH, fill:{ color:bar }, line:{ type:"none" } });
+        s6.addText(`“${String(txt).slice(0, 92)}”`, { x:bx + 0.24, y:ly, w:bw - 0.42, h:itemH, valign:"middle", bold: isD || isP, fontSize:8, color:fg, fontFace:"Arial" });
+        ly += stepY;
       });
       if (actionTxt) {
         s6.addShape("roundRect", { x:bx + 0.14, y:6.72, w:0.62, h:0.22, fill:{ color:"F97316" }, line:{ type:"none" }, rectRadius:0.04 });
@@ -2504,9 +2554,9 @@ async function exportToPptx() {
         s6.addText(String(actionTxt), { x:bx + 0.82, y:6.70, w:bw - 0.96, h:0.46, valign:"top", wrap:true, bold:true, fontSize:7.5, color:"0F172A", fontFace:"Arial" });
       }
     };
-    drawTnpsBox(1.95, 5.48, "E50914", "VOICE OF CUSTOMER — TNPS MOBILE", t6Ppt.mobStat, "DATA_TNPS", t6Ppt.mobNotes, "");
-    drawTnpsBox(7.60, 5.50, "0F172A", "VOICE OF CUSTOMER — TNPS FIX & ACTION", t6Ppt.fixStat, "DATA_TNPS_FIX", t6Ppt.fixNotes, n.tnpsAction || "");
-
+    drawTnpsBox(1.95, 5.48, "E50914", "VOICE OF CUSTOMER — TNPS MOBILE", t6Ppt.mobStat, "DATA_TNPS", t6Ppt.mobNotes, "", true);
+    drawTnpsBox(7.60, 5.50, "0F172A", "VOICE OF CUSTOMER — TNPS FIX & ACTION", t6Ppt.fixStat, "DATA_TNPS_FIX", t6Ppt.fixNotes, n.tnpsAction || "", false);
+    
     // ==================== SLIDE 7: REDUCE DETRACTOR & SHIFTING ====================
     setProg(62, "Slide 7/14: Reduce Detractor & Shifting...");
     let s7 = pptx.addSlide();
