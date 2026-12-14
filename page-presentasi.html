@@ -321,6 +321,16 @@
   .s6-nbox.fix li:not(.is-detr):not(.is-pass) { border-left-color:#64748b; }
   .s6-act { margin-top:auto; padding-top:6px; border-top:1px dashed #cbd5e1; display:flex; align-items:flex-start; gap:7px; font-size:10px; font-weight:800; color:#0f172a; line-height:1.38; white-space:normal; word-break:break-word; flex-shrink:0; }
   .s6-act .co-lbl { flex-shrink:0; margin-top:1px; margin-right:0; }
+  .s6-cs-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(84px, 1fr)); gap:5px; flex-shrink:0; }
+  .s6-cs-card { background:#f8fafc; border:1px solid #e2e8f0; border-left:3px solid #10b981; border-radius:7px; padding:4px 6px; min-width:0; display:flex; flex-direction:column; gap:1px; }
+  .s6-cs-card.warn { background:#fef2f2; border-color:#fecaca; border-left-color:#dc2626; }
+  .s6-cs-card.is-mach { background:#eef2ff; border-color:#c7d2fe; border-left-color:#6366f1; }
+  .s6-cs-top { display:flex; align-items:center; justify-content:space-between; gap:4px; min-width:0; }
+  .s6-cs-name { font-size:9px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .s6-cs-score { font-size:9.2px; font-weight:900; color:#15803d; flex-shrink:0; }
+  .s6-cs-card.warn .s6-cs-score { color:#b91c1c; }
+  .s6-cs-card.is-mach .s6-cs-score { color:#4338ca; }
+  .s6-cs-sub { font-size:8.2px; font-weight:700; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
   /* SLIDE 12 EXECUTIVE STEPPED PODIUM & LEADERBOARD */
   .s12-stage { position:relative; border-radius:16px; padding:14px 28px 0; margin-bottom:10px; flex-shrink:0; background:radial-gradient(ellipse 56% 78% at 50% 18%, rgba(250,204,21,.22), transparent 70%), linear-gradient(180deg, #0b1120 0%, #111827 78%, #090d16 100%); border:1px solid #1e293b; box-shadow:0 12px 30px rgba(15,23,42,.22); overflow:hidden; }
