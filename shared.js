@@ -1026,6 +1026,32 @@ function isDefaultTnpsPlaceholder(arr, kind) {
   return false;
 }
 
+const TNPS_CS_DIRECTORY = {
+  "25286808": { name: "Putri Rahayu", isMachine: false },
+  "25288220": { name: "Haura Putri", isMachine: false },
+  "24281602": { name: "M. Ari Rafli", isMachine: false },
+  "18011353": { name: "Sepryanda Yon", isMachine: false },
+  "24282395": { name: "Ratih Hairani", isMachine: false },
+  "T0000284": { name: "MyGraPARI", isMachine: true }
+};
+
+function resolveTnpsCsInfo(rawNik) {
+  const nik = String(rawNik || "").trim().toUpperCase();
+  if (!nik || nik === "-" || nik === "TANPA_LACCI" || nik === "N/A" || nik === "NULL") return null;
+  if (TNPS_CS_DIRECTORY[nik]) return { nik, ...TNPS_CS_DIRECTORY[nik] };
+  try {
+    if (typeof localStorage !== "undefined") {
+      const cfg = JSON.parse(localStorage.getItem("grapari_master_config_v1") || "null");
+      if (cfg && Array.isArray(cfg.csList)) {
+        const hit = cfg.csList.find(c => String(c.nik || c.id || "").trim().toUpperCase() === nik);
+        if (hit && hit.nama) return { nik, name: String(hit.nama).trim(), isMachine: /^T\d/i.test(nik) };
+      }
+    }
+  } catch (e) {}
+  const isMachine = /^T\d/i.test(nik) || /MYGRAPARI/i.test(nik);
+  return { nik, name: isMachine ? ("MyGraPARI (" + nik + ")") : nik, isMachine };
+}
+
 function summarizeTnpsForPeriod(rows, tahun, bulan, maxNotes) {
   const limit = maxNotes || 3;
   const list = Array.isArray(rows) ? rows : [];
@@ -1037,12 +1063,37 @@ function summarizeTnpsForPeriod(rows, tahun, bulan, maxNotes) {
 
   let promoter = 0, passive = 0, detractor = 0, validTotal = 0;
   const detractorItems = [], passiveItems = [], promoterItems = [];
+  const csMap = {};
 
   filtered.forEach(r => {
     const c = classifyTnpsRow(r);
     if (c.bucket === "promoter") { promoter++; validTotal++; }
     else if (c.bucket === "passive") { passive++; validTotal++; }
     else if (c.bucket === "detractor") { detractor++; validTotal++; }
+
+    if (c.bucket === "promoter" || c.bucket === "passive" || c.bucket === "detractor") {
+      const rawNik = r.area_lacci ?? r.AREA_LACCI ?? r.nik ?? r.NIK ?? "";
+      const csInfo = resolveTnpsCsInfo(rawNik);
+      if (csInfo) {
+        if (!csMap[csInfo.nik]) {
+          csMap[csInfo.nik] = {
+            nik: csInfo.nik,
+            name: csInfo.name,
+            isMachine: csInfo.isMachine,
+            total: 0,
+            promoter: 0,
+            passive: 0,
+            detractor: 0
+          };
+        }
+        const entry = csMap[csInfo.nik];
+        entry.total++;
+        if (c.bucket === "promoter") entry.promoter++;
+        else if (c.bucket === "passive") entry.passive++;
+        else if (c.bucket === "detractor") entry.detractor++;
+      }
+    }
+
     if (c.isMeaningful) {
       if (c.bucket === "detractor") detractorItems.push(c);
       else if (c.bucket === "passive") passiveItems.push(c);
@@ -1050,16 +1101,24 @@ function summarizeTnpsForPeriod(rows, tahun, bulan, maxNotes) {
     }
   });
 
+  const byCs = Object.values(csMap).map(item => ({
+    ...item,
+    tnpsScore: item.total > 0 ? Number((((item.promoter - item.detractor) / item.total) * 100).toFixed(1)) : 0
+  })).sort((a, b) => {
+    if (a.isMachine !== b.isMachine) return a.isMachine ? 1 : -1;
+    if (b.total !== a.total) return b.total - a.total;
+    if (b.tnpsScore !== a.tnpsScore) return b.tnpsScore - a.tnpsScore;
+    return a.name.localeCompare(b.name);
+  });
+
   const tnpsScore = validTotal > 0 ? Number((((promoter - detractor) / validTotal) * 100).toFixed(2)) : null;
   const pctProm = validTotal > 0 ? Math.round((promoter / validTotal) * 100) : 0;
   const pctPass = validTotal > 0 ? Math.round((passive / validTotal) * 100) : 0;
   const pctDetr = validTotal > 0 ? Math.round((detractor / validTotal) * 100) : 0;
 
-  // Format quote cleanly & concisely
   const formatQuote = (item, prefixTag) => {
     let txt = item.comment;
     if (txt.length > 98) txt = txt.slice(0, 95).trim() + "...";
-    // Add short topic context only when non-standard (e.g. Program Promo / Kualitas Jaringan / Produk)
     const isGenericTopic = !item.topic || /pelayanan pelanggan|customer service/i.test(item.topic);
     const body = (!isGenericTopic && item.subTopic)
       ? `${item.subTopic}: ${txt}`
@@ -1067,7 +1126,6 @@ function summarizeTnpsForPeriod(rows, tahun, bulan, maxNotes) {
     return prefixTag ? `${prefixTag} ${body}` : body;
   };
 
-  // Deduplicate similar generic praise (e.g. multiple "cs sangat ramah sekali")
   const normalizeFingerprint = txt => {
     const t = String(txt || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
     if (/^(cs|petugas|pelayanan|pelayana|kakak|mbak)?\s*(nya\s*)?(sangat+\s*)?(ramah+|baik|bagus|sopan)(\s*(banget|sekali+|dan|baik|ramah+|bagus|sopan|pelayanannya|sekalii+))*$/.test(t)) {
@@ -1086,11 +1144,8 @@ function summarizeTnpsForPeriod(rows, tahun, bulan, maxNotes) {
     highlights.push(formatQuote(item, tag));
   };
 
-  // Priority 1: Detractor comments (always show first!)
   detractorItems.sort((a, b) => b.comment.length - a.comment.length).forEach(it => pushUnique(it, "[Detractor]"));
-  // Priority 2: Passive comments
   passiveItems.sort((a, b) => b.comment.length - a.comment.length).forEach(it => pushUnique(it, "[Passive]"));
-  // Priority 3: Varied & informative Promoter comments (non-generic topic / detailed comment first)
   const scoredPromoters = promoterItems.slice().sort((a, b) => {
     const scoreItem = it => {
       let s = 0;
@@ -1106,7 +1161,6 @@ function summarizeTnpsForPeriod(rows, tahun, bulan, maxNotes) {
     return scoreItem(b) - scoreItem(a);
   });
   scoredPromoters.forEach(it => pushUnique(it, ""));
-  // Fallback if still fewer than limit (e.g. all were generic ramah)
   if (highlights.length < limit) {
     promoterItems.forEach(it => {
       if (highlights.length >= limit) return;
@@ -1126,7 +1180,8 @@ function summarizeTnpsForPeriod(rows, tahun, bulan, maxNotes) {
     pctDetr,
     tnpsScore,
     commentCount: detractorItems.length + passiveItems.length + promoterItems.length,
-    highlights
+    highlights,
+    byCs
   };
 }
 
