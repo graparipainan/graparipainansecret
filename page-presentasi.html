@@ -332,6 +332,32 @@
   .s6-cs-card.is-mach .s6-cs-score { color:#4338ca; }
   .s6-cs-sub { font-size:8.2px; font-weight:700; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
+  /* SALES MOM STRIP (GRAPARI & PER CSR — SLIDE 8 & 9) */
+  .s-mom-strip { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:6px; padding:6px 10px; border-radius:9px; background:#0f172a; color:#f8fafc; border-left:3.5px solid #e50914; flex-shrink:0; }
+  .s-mom-strip-l { display:flex; flex-direction:column; gap:1px; min-width:0; }
+  .s-mom-kicker { font-size:8.2px; font-weight:800; color:#fca5a5; text-transform:uppercase; letter-spacing:.45px; }
+  .s-mom-trail { font-size:10.5px; font-weight:800; color:#f8fafc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .s-mom-trail b { color:#fde047; }
+  .s-mom-pill { font-size:9.8px; font-weight:900; padding:3px 9px; border-radius:999px; white-space:nowrap; flex-shrink:0; }
+  .s-mom-pill.up { background:#16a34a; color:#fff; }
+  .s-mom-pill.dn { background:#dc2626; color:#fff; }
+  .s-mom-pill.flat { background:#334155; color:#e2e8f0; }
+  .s-cs-mom-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(96px, 1fr)); gap:5px; flex-shrink:0; margin-top:3px; }
+  .s-cs-mom-card { background:#f8fafc; border:1px solid #e2e8f0; border-left:3px solid #64748b; border-radius:7px; padding:4px 7px; min-width:0; display:flex; flex-direction:column; gap:1px; }
+  .s-cs-mom-card.up { background:#f0fdf4; border-color:#bbf7d0; border-left-color:#16a34a; }
+  .s-cs-mom-card.dn { background:#fef2f2; border-color:#fecaca; border-left-color:#dc2626; }
+  .s-cs-mom-top { display:flex; align-items:center; justify-content:space-between; gap:4px; min-width:0; }
+  .s-cs-mom-nm { font-size:9px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .s-cs-mom-val { font-size:9.8px; font-weight:900; color:#0f172a; flex-shrink:0; }
+  .s-cs-mom-sub { font-size:8.3px; font-weight:800; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .s-cs-mom-card.up .s-cs-mom-sub { color:#15803d; }
+  .s-cs-mom-card.dn .s-cs-mom-sub { color:#b91c1c; }
+  .s-cs-mom-row.compact .s-cs-mom-card { padding:2px 6px; flex-direction:row; align-items:center; justify-content:space-between; gap:4px; }
+  .s-cs-mom-row.compact .s-cs-mom-top { gap:4px; }
+  .s-cs-mom-row.compact .s-cs-mom-nm { font-size:8.6px; }
+  .s-cs-mom-row.compact .s-cs-mom-val { font-size:9px; }
+  .s-cs-mom-row.compact .s-cs-mom-sub { font-size:8.2px; flex-shrink:0; }
+
   /* SLIDE 12 EXECUTIVE STEPPED PODIUM & LEADERBOARD */
   .s12-stage { position:relative; border-radius:16px; padding:14px 28px 0; margin-bottom:10px; flex-shrink:0; background:radial-gradient(ellipse 56% 78% at 50% 18%, rgba(250,204,21,.22), transparent 70%), linear-gradient(180deg, #0b1120 0%, #111827 78%, #090d16 100%); border:1px solid #1e293b; box-shadow:0 12px 30px rgba(15,23,42,.22); overflow:hidden; }
   .s12-stage::after { content:""; position:absolute; left:0; right:0; bottom:0; height:4px; background:linear-gradient(90deg, #64748b 0%, #facc15 50%, #ea580c 100%); }
@@ -1353,6 +1379,7 @@ function slideLinePanelHtml(canvasId, title, actual, target, months, prevActual,
         ${secTxt ? `<span class="sp-pill ${secCls}">${secTxt}</span>` : ""}
       </div>
     </div>
+    ${o.extraFooterHtml || ""}
   </div>`;
 }
 
@@ -1519,24 +1546,225 @@ function renderSlide7(stage, ctx) {
   });
 }
 
+function normSalesCsKey(raw) {
+  const s = String(raw || "").trim().replace(/\s+/g, " ").toUpperCase();
+  if (!s) return "";
+  if (s.includes("ARI")) return "ARI";
+  if (s.includes("PUTRI RAHAYU") || s === "PUTRI") return "PUTRI";
+  if (s.includes("HAURA")) return "HAURA";
+  if (s.includes("RATIH")) return "RATIH";
+  if (s.includes("FADILA")) return "FADILA";
+  if (s.includes("SYAHIRAH")) return "SYAHIRAH";
+  return s.split(" ")[0];
+}
+
+function shortSalesCsLabel(raw) {
+  const k = normSalesCsKey(raw);
+  if (k === "ARI") return "Ari Rafli";
+  if (k === "PUTRI") return "Putri";
+  if (k === "HAURA") return "Haura";
+  if (k === "RATIH") return "Ratih";
+  if (k === "FADILA") return "Fadila";
+  if (k === "SYAHIRAH") return "Syahirah";
+  const parts = String(raw || "").trim().split(/\s+/);
+  return parts[0] || String(raw || "");
+}
+
+function getRekapMonthRec(periodeKey) {
+  const list = (rekapHarianData && rekapHarianData.months) || [];
+  return list.find(m => m.periodeKey === periodeKey) || null;
+}
+
+function getPrevPeriodeKey(tahun, bulan) {
+  if (!tahun || !bulan || bulan > 12) return null;
+  const py = bulan === 1 ? tahun - 1 : tahun;
+  const pm = bulan === 1 ? 12 : bulan - 1;
+  return { tahun: py, bulan: pm, periodeKey: `${py}-${String(pm).padStart(2, "0")}`, shortLbl: BULAN_UPPER[pm].slice(0, 3) };
+}
+
+function getSalesUnitFromPeriod(deck, periodeKey, kind) {
+  const rh = getRekapMonthRec(periodeKey);
+  if (kind === "halo") {
+    if (deck && deck.salesHalo) {
+      const ua = deck.salesHalo.unitActual;
+      if (ua !== "" && ua != null && !isNaN(Number(ua)) && Number(ua) > 0) return Number(ua);
+      const sumCs = (deck.salesHalo.perCs || []).reduce((s, c) => s + Number(c.actual || 0), 0);
+      if (sumCs > 0) return sumCs;
+    }
+    return rh && Number(rh.halo || 0) > 0 ? Number(rh.halo) : null;
+  }
+  if (kind === "fmc") {
+    if (deck && deck.salesFmc) {
+      const ua = deck.salesFmc.unitActual;
+      if (ua !== "" && ua != null && !isNaN(Number(ua)) && Number(ua) > 0) return Number(ua);
+      const sumIh  = (deck.salesFmc.indihomePerCs || []).reduce((s, c) => s + Number(c.actual || 0), 0);
+      const sumOrb = (deck.salesFmc.orbitPerCs || []).reduce((s, c) => s + Number(c.actual || 0), 0);
+      if (sumIh + sumOrb > 0) return sumIh + sumOrb;
+    }
+    return rh && Number(rh.fmc || 0) > 0 ? Number(rh.fmc) : null;
+  }
+  return null;
+}
+
+function computeCsMomList(curArr, prevArr, prevShortLbl) {
+  const prevMap = {};
+  (prevArr || []).forEach(c => {
+    const k = normSalesCsKey(c.nama);
+    if (k) prevMap[k] = Number(c.actual || 0);
+  });
+  return (curArr || []).map(c => {
+    const cur = Number(c.actual || 0);
+    const tgt = Number(c.target || 0);
+    const k = normSalesCsKey(c.nama);
+    const hasPrev = prevMap[k] !== undefined;
+    const prev = hasPrev ? prevMap[k] : null;
+    const diff = hasPrev ? (cur - prev) : null;
+    const pct = (hasPrev && prev > 0) ? ((cur - prev) / prev * 100) : null;
+    const cls = diff == null ? "flat" : (diff > 0 ? "up" : (diff < 0 ? "dn" : "flat"));
+    let badge = `Tgt ${tgt}`;
+    let compactBadge = `/${tgt}`;
+    if (diff != null) {
+      const sign = diff > 0 ? "+" : "";
+      const arrow = diff > 0 ? "▲" : (diff < 0 ? "▼" : "●");
+      const pctTxt = pct != null ? ` (${sign}${pct.toFixed(0)}%)` : "";
+      badge = diff === 0 ? `● Stabil vs ${prevShortLbl}` : `${arrow} ${sign}${diff}${pctTxt} vs ${prevShortLbl}`;
+      compactBadge = diff === 0 ? "●0" : `${arrow}${sign}${diff}${pct != null ? ` (${sign}${pct.toFixed(0)}%)` : ""}`;
+    }
+    return { nama: c.nama, shortNama: shortSalesCsLabel(c.nama), cur, tgt, prev, diff, pct, cls, badge, compactBadge };
+  });
+}
+
+function computeSalesMom(ctx, kind) {
+  if (ctx.isYearly) {
+    let curTotal = 0;
+    ctx.months.forEach(m => {
+      const u = getSalesUnitFromPeriod(getDeckFor(m.periodeKey), m.periodeKey, kind);
+      if (u != null) curTotal += u;
+    });
+    let prevYrTotal = 0, prevYrHas = false;
+    for (let m = 1; m <= 12; m++) {
+      const pk = `${ctx.tahun - 1}-${String(m).padStart(2, "0")}`;
+      const u = getSalesUnitFromPeriod(getDeckFor(pk), pk, kind);
+      if (u != null && u > 0) { prevYrTotal += u; prevYrHas = true; }
+    }
+    const diff = prevYrHas ? (curTotal - prevYrTotal) : null;
+    const pct = (prevYrHas && prevYrTotal > 0) ? (diff / prevYrTotal * 100) : null;
+    const cls = diff == null ? "flat" : (diff > 0 ? "up" : (diff < 0 ? "dn" : "flat"));
+    const pillTxt = diff == null
+      ? `Total ${curTotal} Unit`
+      : (diff === 0 ? `● Stabil vs ${ctx.tahun - 1}` : `${diff > 0 ? "▲ +" : "▼ "}${diff} unit (${diff > 0 ? "+" : ""}${pct.toFixed(1)}% YoY)`);
+    return {
+      isYearly: true, curUnit: curTotal, prevUnit: prevYrHas ? prevYrTotal : null,
+      diff, pct, cls, prevShortLbl: String(ctx.tahun - 1),
+      kicker: kind === "halo" ? `VOLUME UNIT HALO GRAPARI (${ctx.tahun})` : `VOLUME UNIT FMC GRAPARI (${ctx.tahun})`,
+      trailHtml: prevYrHas ? `${ctx.tahun - 1}: ${prevYrTotal} → ${ctx.tahun}: <b>${curTotal} unit</b>` : `Akumulasi ${ctx.tahun}: <b>${curTotal} unit</b>`,
+      trailPlain: prevYrHas ? `${ctx.tahun - 1}: ${prevYrTotal}  →  ${ctx.tahun}: ${curTotal} unit` : `Akumulasi ${ctx.tahun}: ${curTotal} unit`,
+      pillTxt,
+      csHalo: computeCsMomList((ctx.curDeck.salesHalo && ctx.curDeck.salesHalo.perCs) || [], [], ""),
+      csIh: computeCsMomList((ctx.curDeck.salesFmc && ctx.curDeck.salesFmc.indihomePerCs) || [], [], ""),
+      csOrb: computeCsMomList((ctx.curDeck.salesFmc && ctx.curDeck.salesFmc.orbitPerCs) || [], [], "")
+    };
+  }
+  const m0 = ctx.months[0], m1 = ctx.months[1], m2 = ctx.months[2];
+  const d0 = getDeckFor(m0.periodeKey), d1 = getDeckFor(m1.periodeKey), d2 = ctx.curDeck;
+  const u0 = getSalesUnitFromPeriod(d0, m0.periodeKey, kind);
+  const u1 = getSalesUnitFromPeriod(d1, m1.periodeKey, kind);
+  const u2 = getSalesUnitFromPeriod(d2, m2.periodeKey, kind);
+  const prevShort = m1.label.slice(0, 3);
+  const diff = (u2 != null && u1 != null) ? (u2 - u1) : null;
+  const pct = (diff != null && u1 > 0) ? (diff / u1 * 100) : null;
+  const cls = diff == null ? "flat" : (diff > 0 ? "up" : (diff < 0 ? "dn" : "flat"));
+  let pillTxt = u2 != null ? `${u2} Unit (${m2.label.slice(0,3)})` : "Data Unit Kosong";
+  if (diff != null) {
+    const sign = diff > 0 ? "+" : "";
+    const arrow = diff > 0 ? "▲" : (diff < 0 ? "▼" : "●");
+    pillTxt = diff === 0
+      ? `● Stabil vs ${prevShort}`
+      : `${arrow} ${sign}${diff} unit${pct != null ? ` (${sign}${pct.toFixed(1)}% MoM)` : ""}`;
+  }
+  const trailParts = [
+    u0 != null ? `${m0.label.slice(0,3)} ${u0}` : null,
+    u1 != null ? `${m1.label.slice(0,3)} ${u1}` : null,
+    u2 != null ? `${m2.label.slice(0,3)} <b>${u2}</b>` : null
+  ].filter(Boolean);
+  const trailPlainParts = [
+    u0 != null ? `${m0.label.slice(0,3)} ${u0}` : null,
+    u1 != null ? `${m1.label.slice(0,3)} ${u1}` : null,
+    u2 != null ? `${m2.label.slice(0,3)} ${u2}` : null
+  ].filter(Boolean);
+  return {
+    isYearly: false, curUnit: u2, prevUnit: u1, diff, pct, cls, prevShortLbl: prevShort,
+    kicker: kind === "halo" ? "MoM UNIT GRAPARI — HALO" : "MoM UNIT GRAPARI — FMC",
+    trailHtml: trailParts.length ? (trailParts.join(" → ") + " unit") : "Belum ada data unit 3 bulan",
+    trailPlain: trailPlainParts.length ? (trailPlainParts.join(" → ") + " unit") : "Belum ada data unit",
+    pillTxt,
+    csHalo: computeCsMomList((d2.salesHalo && d2.salesHalo.perCs) || [], (d1 && d1.salesHalo && d1.salesHalo.perCs) || [], prevShort),
+    csIh: computeCsMomList((d2.salesFmc && d2.salesFmc.indihomePerCs) || [], (d1 && d1.salesFmc && d1.salesFmc.indihomePerCs) || [], prevShort),
+    csOrb: computeCsMomList((d2.salesFmc && d2.salesFmc.orbitPerCs) || [], (d1 && d1.salesFmc && d1.salesFmc.orbitPerCs) || [], prevShort)
+  };
+}
+
+function salesMomStripHtml(mom) {
+  if (!mom) return "";
+  return `<div class="s-mom-strip">
+    <div class="s-mom-strip-l">
+      <div class="s-mom-kicker">${escHtmlSafe(mom.kicker)}</div>
+      <div class="s-mom-trail">${mom.trailHtml}</div>
+    </div>
+    <span class="s-mom-pill ${mom.cls}">${escHtmlSafe(mom.pillTxt)}</span>
+  </div>`;
+}
+
+function salesCsMomRowHtml(items, compact) {
+  if (!items || !items.length) return "";
+  return `<div class="s-cs-mom-row ${compact ? "compact" : ""}">${items.map(it => `
+    <div class="s-cs-mom-card ${it.cls}">
+      <div class="s-cs-mom-top">
+        <span class="s-cs-mom-nm" title="${escHtmlSafe(it.nama)}">${escHtmlSafe(compact ? it.shortNama : it.nama)}</span>
+        <span class="s-cs-mom-val">${it.cur}</span>
+      </div>
+      <div class="s-cs-mom-sub">${escHtmlSafe(compact ? it.compactBadge : it.badge)}</div>
+    </div>`).join("")}</div>`;
+}
+
+function getMtdMomInfo(mtd, field) {
+  if (!mtd || mtd.isYearly) return null;
+  const prev = getPrevPeriodeKey(mtd.tahun, mtd.bulan);
+  if (!prev) return null;
+  const prevRec = getRekapMonthRec(prev.periodeKey);
+  if (!prevRec || !Number(prevRec[field] || 0)) return null;
+  const curV = Number(mtd[field] || 0);
+  const prevV = Number(prevRec[field] || 0);
+  const diff = curV - prevV;
+  const pct = prevV > 0 ? (diff / prevV * 100) : 0;
+  const sign = diff > 0 ? "+" : "";
+  return {
+    diff, pct, prevV, prevShort: prev.shortLbl,
+    shortTxt: diff === 0 ? "0%" : `${sign}${pct.toFixed(1)}%`,
+    fullTxt: `${diff >= 0 ? "▲ +" : "▼ "}${diff} (${sign}${pct.toFixed(1)}% vs ${prev.shortLbl})`
+  };
+}
+
 function renderSlide8(stage, ctx) {
   const v = (ctx.curDeck.kpi && ctx.curDeck.kpi.acqMobile) || { actual:"", target:80 };
   const n = ctx.curDeck.notes || {};
   const haloCs = (ctx.curDeck.salesHalo && ctx.curDeck.salesHalo.perCs) || [];
   const s = get3MSeries(ctx.months, "acqMobile", 80);
+  const haloMom = computeSalesMom(ctx, "halo");
   const leftTitle = ctx.isYearly ? `TREN 12 BULAN ACQUISITION MOBILE (${ctx.tahun})` : "TREN 3 BULAN ACQUISITION MOBILE";
   const csTitle = ctx.isYearly ? `HALO PER CSR — AKUMULASI ${ctx.tahun}` : `HALO PER CSR — ${ctx.months[ctx.months.length - 1].label}`;
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("sales", ctx)}
     <div class="ppt-body">
-      <div class="ppt-hd"><h1>SALES PERFORMANCE — ACQUISITION MOBILE (HALO)</h1><span class="sub-tag">Target ${fmtNumClean(v.target,0)}%</span></div>
+      <div class="ppt-hd"><h1>SALES PERFORMANCE — ACQUISITION MOBILE (HALO)</h1><span class="sub-tag">Target ${fmtNumClean(v.target,0)}% • Ach &amp; MoM</span></div>
       <div class="s-cols-2">
-        ${slideLinePanelHtml("s8_mob", leftTitle, v.actual, v.target, ctx.months, s.actuals[1], { isYearly: ctx.isYearly, series: s.actuals })}
-        <div class="s-panel" style="gap:7px;">
+        ${slideLinePanelHtml("s8_mob", leftTitle, v.actual, v.target, ctx.months, s.actuals[1], { isYearly: ctx.isYearly, series: s.actuals, extraFooterHtml: salesMomStripHtml(haloMom) })}
+        <div class="s-panel" style="gap:6px;">
           ${ctx.rekapMtd ? (() => {
             const mtd = ctx.rekapMtd;
             const tgt = Number((ctx.curDeck.salesHalo && ctx.curDeck.salesHalo.unitTarget) || 90);
             const pct = tgt > 0 ? (mtd.halo / tgt * 100) : 0;
+            const mMom = getMtdMomInfo(mtd, "halo");
             const badgeLbl = mtd.isYearly ? `AKUMULASI ${mtd.tahun}` : "REALISASI BERJALAN";
             const barTitle = mtd.isYearly ? `HALO FULL YEAR — ${mtd.monthsCount} BULAN` : `HALO — ${BULAN_UPPER[mtd.bulan]} ${mtd.tahun}`;
             return `<div class="mtd-bar">
@@ -1548,11 +1776,13 @@ function renderSlide8(stage, ctx) {
                 <div class="mtd-pill hi"><div class="ml">${mtd.isYearly ? "Halo YTD" : "Halo MTD"}</div><div class="mv">${mtd.halo}</div></div>
                 <div class="mtd-pill"><div class="ml">Target</div><div class="mv">${tgt}</div></div>
                 <div class="mtd-pill"><div class="ml">% Ach</div><div class="mv">${pct.toFixed(1)}%</div></div>
+                ${mMom ? `<div class="mtd-pill" style="background:${mMom.diff>=0?'rgba(22,163,74,.28)':'rgba(220,38,38,.28)'};border-color:${mMom.diff>=0?'rgba(74,222,128,.55)':'rgba(248,113,113,.55)'};"><div class="ml">MoM ${mMom.prevShort}</div><div class="mv">${mMom.shortTxt}</div></div>` : ""}
               </div>
             </div>`;
           })() : ""}
-          <div class="s-panel-hd" style="margin-bottom:2px;"><h3>${csTitle}</h3><span>Realisasi vs Target</span></div>
+          <div class="s-panel-hd" style="margin-bottom:0;"><h3>${csTitle}</h3><span>Realisasi vs Target &amp; MoM</span></div>
           <div class="s-chart-area"><canvas id="s8_cs"></canvas></div>
+          ${salesCsMomRowHtml(haloMom.csHalo, false)}
           <div class="s-callout" style="margin-top:2px;"><span class="co-lbl hl">Highlight</span> ${escHtmlSafe(n.haloHighlight || "")}</div>
           <div class="s-callout dark" style="margin-top:2px;">
             ${(n.haloActions || []).map(a => `<div>• ${escHtmlSafe(a)}</div>`).join("")}
@@ -1571,15 +1801,17 @@ function renderSlide9(stage, ctx) {
   const ihCs  = (ctx.curDeck.salesFmc && ctx.curDeck.salesFmc.indihomePerCs) || [];
   const orbCs = (ctx.curDeck.salesFmc && ctx.curDeck.salesFmc.orbitPerCs) || [];
   const s = get3MSeries(ctx.months, "acqFmc", 85);
+  const fmcMom = computeSalesMom(ctx, "fmc");
   const leftTitle = ctx.isYearly ? `TREN 12 BULAN ACQUISITION FMC (${ctx.tahun})` : "TREN 3 BULAN ACQUISITION FMC";
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("sales", ctx)}
     <div class="ppt-body">
-      <div class="ppt-hd"><h1>SALES PERFORMANCE — ACQUISITION FMC (INDIHOME &amp; ORBIT)</h1><span class="sub-tag">Target ${fmtNumClean(v.target,0)}%</span></div>
+      <div class="ppt-hd"><h1>SALES PERFORMANCE — ACQUISITION FMC (INDIHOME &amp; ORBIT)</h1><span class="sub-tag">Target ${fmtNumClean(v.target,0)}% • Ach &amp; MoM</span></div>
       ${ctx.rekapMtd ? (() => {
         const mtd = ctx.rekapMtd;
         const tgt = Number((ctx.curDeck.salesFmc && ctx.curDeck.salesFmc.unitTarget) || 39);
         const pct = tgt > 0 ? (mtd.fmc / tgt * 100) : 0;
+        const fMom = getMtdMomInfo(mtd, "fmc");
         const badgeLbl = mtd.isYearly ? `AKUMULASI ${mtd.tahun}` : "REALISASI BERJALAN";
         const barTitle = mtd.isYearly ? `INDIHOME & ORBIT (FMC) — ${mtd.monthsCount} BULAN` : `INDIHOME & ORBIT (FMC) — ${BULAN_UPPER[mtd.bulan]} ${mtd.tahun}`;
         return `<div class="mtd-bar" style="margin-bottom:8px;">
@@ -1593,19 +1825,22 @@ function renderSlide9(stage, ctx) {
             <div class="mtd-pill hi"><div class="ml">Total FMC</div><div class="mv">${mtd.fmc}</div></div>
             <div class="mtd-pill"><div class="ml">Target</div><div class="mv">${tgt}</div></div>
             <div class="mtd-pill"><div class="ml">% Ach</div><div class="mv">${pct.toFixed(1)}%</div></div>
+            ${fMom ? `<div class="mtd-pill" style="background:${fMom.diff>=0?'rgba(22,163,74,.28)':'rgba(220,38,38,.28)'};border-color:${fMom.diff>=0?'rgba(74,222,128,.55)':'rgba(248,113,113,.55)'};"><div class="ml">MoM ${fMom.prevShort}</div><div class="mv">${fMom.shortTxt}</div></div>` : ""}
           </div>
         </div>`;
       })() : ""}
       <div class="s-cols-2">
-        ${slideLinePanelHtml("s9_fmc", leftTitle, v.actual, v.target, ctx.months, s.actuals[1], { isYearly: ctx.isYearly, series: s.actuals })}
+        ${slideLinePanelHtml("s9_fmc", leftTitle, v.actual, v.target, ctx.months, s.actuals[1], { isYearly: ctx.isYearly, series: s.actuals, extraFooterHtml: salesMomStripHtml(fmcMom) })}
         <div style="display:flex;flex-direction:column;gap:8px;min-height:0;">
-          <div class="s-panel" style="flex:1;">
-            <div class="s-panel-hd"><h3>INDIHOME PER CSR${ctx.isYearly ? ` — TOTAL ${ctx.tahun}` : ""}</h3><span>Unit Realisasi vs Target</span></div>
+          <div class="s-panel" style="flex:1;gap:4px;">
+            <div class="s-panel-hd" style="margin-bottom:0;"><h3>INDIHOME PER CSR${ctx.isYearly ? ` — TOTAL ${ctx.tahun}` : ""}</h3><span>Realisasi vs Target &amp; MoM</span></div>
             <div class="s-chart-area"><canvas id="s9_ih"></canvas></div>
+            ${salesCsMomRowHtml(fmcMom.csIh, true)}
           </div>
-          <div class="s-panel" style="flex:1;">
-            <div class="s-panel-hd"><h3>ORBIT PER CSR${ctx.isYearly ? ` — TOTAL ${ctx.tahun}` : ""}</h3><span>Unit Realisasi vs Target</span></div>
+          <div class="s-panel" style="flex:1;gap:4px;">
+            <div class="s-panel-hd" style="margin-bottom:0;"><h3>ORBIT PER CSR${ctx.isYearly ? ` — TOTAL ${ctx.tahun}` : ""}</h3><span>Realisasi vs Target &amp; MoM</span></div>
             <div class="s-chart-area"><canvas id="s9_orb"></canvas></div>
+            ${salesCsMomRowHtml(fmcMom.csOrb, true)}
           </div>
         </div>
       </div>
@@ -1619,7 +1854,7 @@ function renderSlide9(stage, ctx) {
   slideCharts.push(buildPptxDualLineChart(document.getElementById("s9_ih"),  ihCs.map(c=>c.nama),  ihCs.map(c=>c.actual),  ihCs.map(c=>c.target),  { isUnit:true, showTargetLabels:true }));
   slideCharts.push(buildPptxDualLineChart(document.getElementById("s9_orb"), orbCs.map(c=>c.nama), orbCs.map(c=>c.actual), orbCs.map(c=>c.target), { isUnit:true, showTargetLabels:true }));
 }
-
+  
 function renderSlide10(stage, ctx) {
   const keys = ["churnPrevMobile", "churnPrevFix"];
   const n = ctx.curDeck.notes || {};
@@ -2395,7 +2630,7 @@ async function exportToPptx() {
     addPptxCallouts(s4, 6.46, 0.84, n.kpiHighlight || "SECARA OVERALL SEMUA KPI TERCAPAI DIATAS TARGET", n.kpiAction || "MONITORING SELURUH PARAMETER KPI");
 
     // ==================== HELPER CARD DUAL-LINE + HERO STRIP (SLIDE 5–11) ====================
-    const addDualLineCardToSlide = (sl, kpiKey, x, y, w, h, titleOverride) => {
+    const addDualLineCardToSlide = (sl, kpiKey, x, y, w, h, titleOverride, extraMom) => {
       const m = KPI_DECK_ITEMS.find(it => it.key === kpiKey);
       const v = (d.kpi && d.kpi[kpiKey]) || { actual:"", target:m.defaultTarget };
       const s = get3MSeries(ctx.months, kpiKey, m.defaultTarget);
@@ -2417,9 +2652,10 @@ async function exportToPptx() {
 
       addPptxRangeRibbon(sl, x + 0.14, y + 0.41, w - 0.28, ctx.months);
 
-      const heroH = 0.92;
+      const momStripH = extraMom ? 0.46 : 0;
+      const heroH = extraMom ? 0.86 : 0.92;
       const chartY = y + 0.68;
-      const chartH = Math.max(1.2, h - 0.68 - heroH - 0.18);
+      const chartH = Math.max(1.15, h - 0.68 - heroH - (extraMom ? momStripH + 0.08 : 0) - 0.18);
       const pxW = Math.round((w - 0.24) * (ctx.isYearly ? 175 : 145));
       const pxH = Math.round(chartH * (ctx.isYearly ? 160 : 145));
       const chPng = renderOffscreenChartPng(pxW, pxH, c => buildPptxDualLineChart(c, ctx.labels, s.actuals, s.targets, {
@@ -2429,36 +2665,71 @@ async function exportToPptx() {
       }));
       sl.addImage({ data: chPng, x:x + 0.12, y:chartY, w:w - 0.24, h:chartH });
 
-      // Executive Metric Hero Strip (matching .sp-hero)
-      const hy = y + h - heroH - 0.10;
+      const hy = y + h - heroH - (extraMom ? momStripH + 0.07 : 0) - 0.10;
       sl.addShape("roundRect", {
         x:x + 0.12, y:hy, w:w - 0.24, h:heroH,
         fill:{ color: !hasVal ? "F8FAFC" : (isOk ? "F0FDF4" : "FFFBEB") },
         line:{ color: !hasVal ? "E2E8F0" : (isOk ? "BBF7D0" : "FDE68A"), pt:0.9 },
         rectRadius:0.08
       });
-      sl.addImage({ data: renderGaugePng(v.actual, v.target, 200), x:x + 0.22, y:hy + 0.10, w:0.72, h:0.72 });
-      sl.addText(ctx.isYearly ? `RATA-RATA ${ctx.tahun}` : `CAPAIAN ${endLbl}`, { x:x + 1.02, y:hy + 0.14, w:1.7, h:0.20, bold:true, fontSize:7.5, color:"64748B", fontFace:"Arial" });
-      sl.addText(hasVal ? fmtNumClean(v.actual, 2) + "%" : "-", { x:x + 1.02, y:hy + 0.34, w:1.7, h:0.44, bold:true, fontSize:17, color:"0F172A", fontFace:"Arial" });
+      const gSz = extraMom ? 0.66 : 0.72;
+      sl.addImage({ data: renderGaugePng(v.actual, v.target, 200), x:x + 0.22, y:hy + (heroH - gSz) / 2, w:gSz, h:gSz });
+      sl.addText(ctx.isYearly ? `RATA-RATA ${ctx.tahun}` : `CAPAIAN ${endLbl}`, { x:x + 0.98, y:hy + 0.12, w:1.75, h:0.20, bold:true, fontSize:7.5, color:"64748B", fontFace:"Arial" });
+      sl.addText(hasVal ? fmtNumClean(v.actual, 2) + "%" : "-", { x:x + 0.98, y:hy + 0.32, w:1.75, h:0.42, bold:true, fontSize:16.5, color:"0F172A", fontFace:"Arial" });
 
       if (hasVal) {
         const badgeW = Math.min(1.68, w * 0.44);
         const bx = x + w - badgeW - 0.20;
-        sl.addShape("roundRect", { x:bx, y:hy + 0.15, w:badgeW, h:0.27, fill:{ color: isOk ? "10B981" : "F59E0B" }, line:{ type:"none" }, rectRadius:0.12 });
-        sl.addText(`${isOk ? "ACHIEVED" : "BELOW"} (${gap >= 0 ? "+" : ""}${gap.toFixed(1)}%)`, { x:bx, y:hy + 0.15, w:badgeW, h:0.27, align:"center", valign:"middle", bold:true, fontSize:7.6, color:"FFFFFF", fontFace:"Arial" });
+        sl.addShape("roundRect", { x:bx, y:hy + 0.13, w:badgeW, h:0.26, fill:{ color: isOk ? "10B981" : "F59E0B" }, line:{ type:"none" }, rectRadius:0.12 });
+        sl.addText(`${isOk ? "ACHIEVED" : "BELOW"} (${gap >= 0 ? "+" : ""}${gap.toFixed(1)}%)`, { x:bx, y:hy + 0.13, w:badgeW, h:0.26, align:"center", valign:"middle", bold:true, fontSize:7.5, color:"FFFFFF", fontFace:"Arial" });
         if (ctx.isYearly && validNums.length) {
           const yMeta = `${validNums.length}/12 Bln • Peak ${fmtNumClean(peakVal, 1)}%`;
-          sl.addShape("roundRect", { x:bx, y:hy + 0.48, w:badgeW, h:0.25, fill:{ color:"E2E8F0" }, line:{ type:"none" }, rectRadius:0.12 });
-          sl.addText(yMeta, { x:bx, y:hy + 0.48, w:badgeW, h:0.25, align:"center", valign:"middle", bold:true, fontSize:7.2, color:"334155", fontFace:"Arial" });
+          sl.addShape("roundRect", { x:bx, y:hy + 0.45, w:badgeW, h:0.24, fill:{ color:"E2E8F0" }, line:{ type:"none" }, rectRadius:0.12 });
+          sl.addText(yMeta, { x:bx, y:hy + 0.45, w:badgeW, h:0.24, align:"center", valign:"middle", bold:true, fontSize:7.2, color:"334155", fontFace:"Arial" });
         } else if (mom != null) {
           const mUp = mom > 0.05, mDn = mom < -0.05;
           const mTxt = mUp ? `▲ +${mom.toFixed(1)}% vs ${ctx.months[1].label.slice(0,3)}` : (mDn ? `▼ ${mom.toFixed(1)}% vs ${ctx.months[1].label.slice(0,3)}` : `Stabil vs ${ctx.months[1].label.slice(0,3)}`);
-          sl.addShape("roundRect", { x:bx, y:hy + 0.48, w:badgeW, h:0.25, fill:{ color: mUp ? "DCFCE7" : (mDn ? "FEE2E2" : "E2E8F0") }, line:{ type:"none" }, rectRadius:0.12 });
-          sl.addText(mTxt, { x:bx, y:hy + 0.48, w:badgeW, h:0.25, align:"center", valign:"middle", bold:true, fontSize:7.4, color: mUp ? "15803D" : (mDn ? "B91C1C" : "475569"), fontFace:"Arial" });
+          sl.addShape("roundRect", { x:bx, y:hy + 0.45, w:badgeW, h:0.24, fill:{ color: mUp ? "DCFCE7" : (mDn ? "FEE2E2" : "E2E8F0") }, line:{ type:"none" }, rectRadius:0.12 });
+          sl.addText(mTxt, { x:bx, y:hy + 0.45, w:badgeW, h:0.24, align:"center", valign:"middle", bold:true, fontSize:7.3, color: mUp ? "15803D" : (mDn ? "B91C1C" : "475569"), fontFace:"Arial" });
         }
+      }
+
+      if (extraMom) {
+        const my = hy + heroH + 0.07;
+        sl.addShape("roundRect", { x:x + 0.12, y:my, w:w - 0.24, h:momStripH, fill:{ color:"0F172A" }, line:{ color:"334155", pt:0.6 }, rectRadius:0.07 });
+        sl.addShape("rect", { x:x + 0.12, y:my, w:0.06, h:momStripH, fill:{ color:"E50914" }, line:{ type:"none" } });
+        sl.addText(extraMom.kicker || "MoM UNIT GRAPARI", { x:x + 0.24, y:my + 0.04, w:2.95, h:0.16, bold:true, fontSize:6.8, color:"FCA5A5", fontFace:"Arial" });
+        sl.addText(extraMom.trailPlain || "-", { x:x + 0.24, y:my + 0.20, w:2.95, h:0.21, bold:true, fontSize:8.5, color:"FFFFFF", fontFace:"Arial" });
+        const mpW = Math.min(2.00, w * 0.39);
+        const mpX = x + w - mpW - 0.20;
+        const mpBg = extraMom.cls === "up" ? "16A34A" : (extraMom.cls === "dn" ? "DC2626" : "334155");
+        sl.addShape("roundRect", { x:mpX, y:my + 0.09, w:mpW, h:0.28, fill:{ color: mpBg }, line:{ type:"none" }, rectRadius:0.12 });
+        sl.addText(extraMom.pillTxt || "-", { x:mpX + 0.04, y:my + 0.09, w:mpW - 0.08, h:0.28, align:"center", valign:"middle", bold:true, fontSize:7.3, color:"FFFFFF", fontFace:"Arial" });
       }
     };
 
+    const addPptxCsMomStrip = (sl, items, x, y, w, h, compact) => {
+      if (!items || !items.length) return;
+      const gap = 0.07;
+      const cw = (w - gap * (items.length - 1)) / items.length;
+      items.forEach((it, idx) => {
+        const cx = x + idx * (cw + gap);
+        const bg = it.cls === "up" ? "F0FDF4" : (it.cls === "dn" ? "FEF2F2" : "F8FAFC");
+        const bd = it.cls === "up" ? "BBF7D0" : (it.cls === "dn" ? "FECACA" : "E2E8F0");
+        const ac = it.cls === "up" ? "16A34A" : (it.cls === "dn" ? "DC2626" : "64748B");
+        const tx = it.cls === "up" ? "15803D" : (it.cls === "dn" ? "B91C1C" : "475569");
+        sl.addShape("roundRect", { x:cx, y, w:cw, h, fill:{ color:bg }, line:{ color:bd, pt:0.7 }, rectRadius:0.06 });
+        sl.addShape("rect", { x:cx, y, w:0.045, h, fill:{ color:ac }, line:{ type:"none" } });
+        if (compact) {
+          sl.addText(`${it.shortNama || it.nama}: ${it.cur}`, { x:cx + 0.07, y:y + 0.02, w:cw * 0.54, h:h - 0.04, valign:"middle", bold:true, fontSize:7.0, color:"0F172A", fontFace:"Arial" });
+          sl.addText(it.compactBadge || "", { x:cx + cw * 0.54, y:y + 0.02, w:cw * 0.43, h:h - 0.04, align:"right", valign:"middle", bold:true, fontSize:6.8, color:tx, fontFace:"Arial" });
+        } else {
+          sl.addText(it.nama, { x:cx + 0.08, y:y + 0.03, w:cw - 0.42, h:0.17, bold:true, fontSize:7.4, color:"0F172A", fontFace:"Arial" });
+          sl.addText(String(it.cur), { x:cx + cw - 0.36, y:y + 0.03, w:0.30, h:0.17, align:"right", bold:true, fontSize:8.2, color:"0F172A", fontFace:"Arial" });
+          sl.addText(it.badge || "", { x:cx + 0.08, y:y + 0.20, w:cw - 0.14, h:0.17, bold:true, fontSize:6.7, color:tx, fontFace:"Arial" });
+        }
+      });
+    };
     // ==================== SLIDE 5: SERVICE (WAITING, FCR, SLA) ====================
     setProg(46, "Slide 5/14: Service (Waiting, FCR, SLA)...");
     let s5 = pptx.addSlide();
@@ -2567,8 +2838,9 @@ async function exportToPptx() {
     // ==================== SLIDE 8: SALES HALO ====================
     setProg(70, "Slide 8/14: Acquisition Mobile (Halo)...");
     let s8 = pptx.addSlide();
-    addPptxChrome(s8, "sales", "SALES PERFORMANCE — ACQUISITION MOBILE (HALO)", `Target ${fmtNumClean((d.kpi && d.kpi.acqMobile && d.kpi.acqMobile.target) || 80, 0)}%`, ctx, thPptx);
-    addDualLineCardToSlide(s8, "acqMobile", 1.95, 0.86, 5.48, 6.38, ctx.isYearly ? `TREN 12 BULAN ACQUISITION MOBILE (${ctx.tahun})` : "TREN 3 BULAN ACQUISITION MOBILE");
+    const haloMomPptx = computeSalesMom(ctx, "halo");
+    addPptxChrome(s8, "sales", "SALES PERFORMANCE — ACQUISITION MOBILE (HALO)", `Target ${fmtNumClean((d.kpi && d.kpi.acqMobile && d.kpi.acqMobile.target) || 80, 0)}% • Ach & MoM`, ctx, thPptx);
+    addDualLineCardToSlide(s8, "acqMobile", 1.95, 0.86, 5.48, 6.38, ctx.isYearly ? `TREN 12 BULAN ACQUISITION MOBILE (${ctx.tahun})` : "TREN 3 BULAN ACQUISITION MOBILE", haloMomPptx);
 
     const haloCs = (d.salesHalo && d.salesHalo.perCs) || [];
     s8.addShape("roundRect", { x:7.60, y:0.86, w:5.50, h:6.38, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:0.9 }, rectRadius:0.1 });
@@ -2577,64 +2849,79 @@ async function exportToPptx() {
       const mtd = ctx.rekapMtd;
       const hTgt = Number((d.salesHalo && d.salesHalo.unitTarget) || 90);
       const hPct = hTgt > 0 ? (mtd.halo / hTgt * 100).toFixed(1) : "0.0";
+      const hMtdMom = getMtdMomInfo(mtd, "halo");
       const s8BarTitle = mtd.isYearly
         ? `AKUMULASI HALO ${mtd.tahun} (${mtd.monthsCount} BULAN)`
         : `REALISASI BERJALAN HALO — ${BULAN_UPPER[mtd.bulan]} ${mtd.tahun}`;
       s8.addShape("roundRect", { x:7.74, y:s8CurY, w:5.22, h:0.74, fill:{ color:"0F172A" }, line:{ color:"E50914", pt:1.2 }, rectRadius:0.08 });
-      s8.addText(s8BarTitle, { x:7.88, y:s8CurY + 0.08, w:3.2, h:0.24, bold:true, fontSize:8.2, color:"FCA5A5", fontFace:"Arial" });
-      s8.addText(`s/d ${mtd.lastDate} (${mtd.activeDays} hari) • Rev Rp ${Number(mtd.revenueHalo||0).toLocaleString("id-ID")}`, { x:7.88, y:s8CurY + 0.36, w:3.2, h:0.24, fontSize:7.5, color:"CBD5E1", fontFace:"Arial" });
-      s8.addText(`${mtd.halo} / ${hTgt} (${hPct}%)`, { x:11.12, y:s8CurY + 0.12, w:1.72, h:0.50, align:"right", valign:"middle", bold:true, fontSize:12, color:"FFFFFF", fontFace:"Arial" });
+      s8.addText(s8BarTitle, { x:7.88, y:s8CurY + 0.08, w:3.1, h:0.24, bold:true, fontSize:8.0, color:"FCA5A5", fontFace:"Arial" });
+      s8.addText(`s/d ${mtd.lastDate} (${mtd.activeDays} hari) • Rev Rp ${Number(mtd.revenueHalo||0).toLocaleString("id-ID")}`, { x:7.88, y:s8CurY + 0.36, w:3.1, h:0.24, fontSize:7.3, color:"CBD5E1", fontFace:"Arial" });
+      s8.addText(`${mtd.halo} / ${hTgt} (${hPct}%)`, { x:10.95, y:s8CurY + 0.08, w:1.90, h:0.32, align:"right", valign:"middle", bold:true, fontSize:11.5, color:"FFFFFF", fontFace:"Arial" });
+      if (hMtdMom) {
+        s8.addText(`MoM ${hMtdMom.prevShort}: ${hMtdMom.shortTxt}`, { x:10.95, y:s8CurY + 0.42, w:1.90, h:0.22, align:"right", valign:"middle", bold:true, fontSize:7.8, color: hMtdMom.diff >= 0 ? "86EFAC" : "FCA5A5", fontFace:"Arial" });
+      }
       s8CurY += 0.84;
     }
-    s8.addText(ctx.isYearly ? `HALO PER CSR — AKUMULASI ${ctx.tahun}` : `HALO PER CSR — ${endLbl}`, { x:7.74, y:s8CurY, w:3.5, h:0.24, bold:true, fontSize:10, color:"0F172A", fontFace:"Arial" });
-    s8.addText("Realisasi vs Target", { x:11.2, y:s8CurY, w:1.75, h:0.24, align:"right", bold:true, fontSize:8.2, color:"BE3B36", fontFace:"Arial" });
-    const s8ChH = ctx.rekapMtd ? 2.52 : 3.36;
+    s8.addText(ctx.isYearly ? `HALO PER CSR — AKUMULASI ${ctx.tahun}` : `HALO PER CSR — ${endLbl}`, { x:7.74, y:s8CurY, w:3.3, h:0.24, bold:true, fontSize:9.8, color:"0F172A", fontFace:"Arial" });
+    s8.addText("Realisasi vs Target & MoM", { x:11.0, y:s8CurY, w:1.95, h:0.24, align:"right", bold:true, fontSize:8.0, color:"BE3B36", fontFace:"Arial" });
+    const s8MomH = haloMomPptx.csHalo.length ? 0.40 : 0;
+    const s8ChH = (ctx.rekapMtd ? 2.52 : 3.36) - (s8MomH ? s8MomH + 0.08 : 0);
     const haloCsPng = renderOffscreenChartPng(720, Math.round(s8ChH * 145), c => buildPptxDualLineChart(c, haloCs.map(x=>x.nama), haloCs.map(x=>x.actual), haloCs.map(x=>x.target), { isUnit:true, showTargetLabels:true, fontSize:15, tickSize:13.5 }));
-    s8.addImage({ data: haloCsPng, x:7.74, y:s8CurY + 0.28, w:5.22, h:s8ChH });
+    s8.addImage({ data: haloCsPng, x:7.74, y:s8CurY + 0.26, w:5.22, h:s8ChH });
+    if (s8MomH) {
+      addPptxCsMomStrip(s8, haloMomPptx.csHalo, 7.74, s8CurY + 0.30 + s8ChH, 5.22, s8MomH, false);
+    }
 
-    const s8HlY = s8CurY + 0.34 + s8ChH;
-    s8.addShape("roundRect", { x:7.74, y:s8HlY, w:5.22, h:0.86, fill:{ color:"FFF5F5" }, line:{ color:"FECACA", pt:0.8 }, rectRadius:0.07 });
-    s8.addShape("rect", { x:7.74, y:s8HlY, w:0.06, h:0.86, fill:{ color:"E50914" }, line:{ type:"none" } });
-    s8.addText(n.haloHighlight || "-", { x:7.88, y:s8HlY + 0.06, w:5.00, h:0.74, valign:"middle", bold:true, fontSize:8.4, color:"111827", fontFace:"Arial" });
+    const s8HlY = s8CurY + 0.34 + s8ChH + (s8MomH ? s8MomH + 0.06 : 0);
+    s8.addShape("roundRect", { x:7.74, y:s8HlY, w:5.22, h:0.84, fill:{ color:"FFF5F5" }, line:{ color:"FECACA", pt:0.8 }, rectRadius:0.07 });
+    s8.addShape("rect", { x:7.74, y:s8HlY, w:0.06, h:0.84, fill:{ color:"E50914" }, line:{ type:"none" } });
+    s8.addText(n.haloHighlight || "-", { x:7.88, y:s8HlY + 0.06, w:5.00, h:0.72, valign:"middle", bold:true, fontSize:8.3, color:"111827", fontFace:"Arial" });
 
-    const s8ApY = s8HlY + 0.94;
-    const s8ApH = Math.max(0.92, 7.14 - s8ApY);
+    const s8ApY = s8HlY + 0.92;
+    const s8ApH = Math.max(0.88, 7.14 - s8ApY);
     s8.addShape("roundRect", { x:7.74, y:s8ApY, w:5.22, h:s8ApH, fill:{ color:"0F172A" }, line:{ color:"334155", pt:0.8 }, rectRadius:0.07 });
     s8.addShape("rect", { x:7.74, y:s8ApY, w:0.06, h:s8ApH, fill:{ color:"F97316" }, line:{ type:"none" } });
-    s8.addText((n.haloActions || []).map(a=>"• "+a).join("\n"), { x:7.88, y:s8ApY + 0.06, w:5.00, h:s8ApH - 0.12, valign:"middle", bold:true, fontSize:8, color:"F8FAFC", fontFace:"Arial" });
+    s8.addText((n.haloActions || []).map(a=>"• "+a).join("\n"), { x:7.88, y:s8ApY + 0.06, w:5.00, h:s8ApH - 0.12, valign:"middle", bold:true, fontSize:7.9, color:"F8FAFC", fontFace:"Arial" });
 
     // ==================== SLIDE 9: SALES FMC ====================
     setProg(78, "Slide 9/14: Acquisition FMC (IndiHome & Orbit)...");
     let s9 = pptx.addSlide();
-    addPptxChrome(s9, "sales", "SALES PERFORMANCE — ACQUISITION FMC (INDIHOME & ORBIT)", `Target ${fmtNumClean((d.kpi && d.kpi.acqFmc && d.kpi.acqFmc.target) || 85, 0)}%`, ctx, thPptx);
+    const fmcMomPptx = computeSalesMom(ctx, "fmc");
+    addPptxChrome(s9, "sales", "SALES PERFORMANCE — ACQUISITION FMC (INDIHOME & ORBIT)", `Target ${fmtNumClean((d.kpi && d.kpi.acqFmc && d.kpi.acqFmc.target) || 85, 0)}% • Ach & MoM`, ctx, thPptx);
     if (ctx.rekapMtd) {
       const mtd = ctx.rekapMtd;
       const fTgt = Number((d.salesFmc && d.salesFmc.unitTarget) || 39);
       const fPct = fTgt > 0 ? (mtd.fmc / fTgt * 100).toFixed(1) : "0.0";
+      const fMtdMom = getMtdMomInfo(mtd, "fmc");
       const s9BarTitle = mtd.isYearly
         ? `AKUMULASI INDIHOME & ORBIT ${mtd.tahun} (${mtd.monthsCount} Bln • s/d ${mtd.lastDate})`
         : `REALISASI BERJALAN INDIHOME & ORBIT — ${BULAN_UPPER[mtd.bulan]} ${mtd.tahun} (s/d ${mtd.lastDate})`;
       s9.addShape("roundRect", { x:1.95, y:0.82, w:11.15, h:0.60, fill:{ color:"0F172A" }, line:{ color:"E50914", pt:1.2 }, rectRadius:0.08 });
-      s9.addText(s9BarTitle, { x:2.12, y:0.90, w:5.4, h:0.42, valign:"middle", bold:true, fontSize:9.2, color:"FCA5A5", fontFace:"Arial" });
-      s9.addText(`IndiHome: ${mtd.indihome}   |   Orbit: ${mtd.orbit}   |   Total FMC: ${mtd.fmc} / ${fTgt} (${fPct}%)`, { x:7.6, y:0.90, w:5.35, h:0.42, align:"right", valign:"middle", bold:true, fontSize:10.5, color:"FFFFFF", fontFace:"Arial" });
+      s9.addText(s9BarTitle, { x:2.12, y:0.90, w:5.0, h:0.42, valign:"middle", bold:true, fontSize:8.8, color:"FCA5A5", fontFace:"Arial" });
+      s9.addText(`IH: ${mtd.indihome}  |  Orb: ${mtd.orbit}  |  FMC: ${mtd.fmc}/${fTgt} (${fPct}%)${fMtdMom ? `  |  MoM ${fMtdMom.prevShort}: ${fMtdMom.shortTxt}` : ""}`, { x:7.1, y:0.90, w:5.85, h:0.42, align:"right", valign:"middle", bold:true, fontSize:9.6, color:"FFFFFF", fontFace:"Arial" });
     }
     const s9Y = ctx.rekapMtd ? 1.52 : 0.84;
     const s9H = ctx.rekapMtd ? 4.82 : 5.50;
     const s9Half = (s9H - 0.12) / 2;
-    addDualLineCardToSlide(s9, "acqFmc", 1.95, s9Y, 5.48, s9H, ctx.isYearly ? `TREN 12 BULAN ACQUISITION FMC (${ctx.tahun})` : "TREN 3 BULAN ACQUISITION FMC");
+    addDualLineCardToSlide(s9, "acqFmc", 1.95, s9Y, 5.48, s9H, ctx.isYearly ? `TREN 12 BULAN ACQUISITION FMC (${ctx.tahun})` : "TREN 3 BULAN ACQUISITION FMC", fmcMomPptx);
     const ihCs  = (d.salesFmc && d.salesFmc.indihomePerCs) || [];
     const orbCs = (d.salesFmc && d.salesFmc.orbitPerCs) || [];
-    const ihPng  = renderOffscreenChartPng(720, Math.round((s9Half - 0.36) * 145), c => buildPptxDualLineChart(c, ihCs.map(x=>x.nama),  ihCs.map(x=>x.actual),  ihCs.map(x=>x.target),  { isUnit:true, showTargetLabels:true, fontSize:15, tickSize:13.5 }));
-    const orbPng = renderOffscreenChartPng(720, Math.round((s9Half - 0.36) * 145), c => buildPptxDualLineChart(c, orbCs.map(x=>x.nama), orbCs.map(x=>x.actual), orbCs.map(x=>x.target), { isUnit:true, showTargetLabels:true, fontSize:15, tickSize:13.5 }));
+    const s9StripH = 0.25;
+    const s9ChH = s9Half - 0.38 - (s9StripH + 0.05);
+    const ihPng  = renderOffscreenChartPng(720, Math.round(s9ChH * 145), c => buildPptxDualLineChart(c, ihCs.map(x=>x.nama),  ihCs.map(x=>x.actual),  ihCs.map(x=>x.target),  { isUnit:true, showTargetLabels:true, fontSize:15, tickSize:13.5 }));
+    const orbPng = renderOffscreenChartPng(720, Math.round(s9ChH * 145), c => buildPptxDualLineChart(c, orbCs.map(x=>x.nama), orbCs.map(x=>x.actual), orbCs.map(x=>x.target), { isUnit:true, showTargetLabels:true, fontSize:15, tickSize:13.5 }));
     s9.addShape("roundRect", { x:7.60, y:s9Y, w:5.50, h:s9Half, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:0.9 }, rectRadius:0.09 });
-    s9.addText(ctx.isYearly ? `INDIHOME PER CSR (${ctx.tahun})` : "INDIHOME PER CSR", { x:7.75, y:s9Y + 0.06, w:3.4, h:0.24, bold:true, fontSize:9.8, color:"0F172A", fontFace:"Arial" });
-    s9.addText("Unit Realisasi vs Target", { x:11.1, y:s9Y + 0.06, w:1.85, h:0.24, align:"right", bold:true, fontSize:8, color:"BE3B36", fontFace:"Arial" });
-    s9.addImage({ data: ihPng, x:7.72, y:s9Y + 0.31, w:5.26, h:s9Half - 0.38 });
+    s9.addText(ctx.isYearly ? `INDIHOME PER CSR (${ctx.tahun})` : "INDIHOME PER CSR", { x:7.75, y:s9Y + 0.05, w:3.1, h:0.22, bold:true, fontSize:9.5, color:"0F172A", fontFace:"Arial" });
+    s9.addText("Realisasi vs Target & MoM", { x:10.9, y:s9Y + 0.05, w:2.05, h:0.22, align:"right", bold:true, fontSize:7.8, color:"BE3B36", fontFace:"Arial" });
+    s9.addImage({ data: ihPng, x:7.72, y:s9Y + 0.28, w:5.26, h:s9ChH });
+    addPptxCsMomStrip(s9, fmcMomPptx.csIh, 7.72, s9Y + s9Half - s9StripH - 0.06, 5.26, s9StripH, true);
 
-    s9.addShape("roundRect", { x:7.60, y:s9Y + s9Half + 0.12, w:5.50, h:s9Half, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:0.9 }, rectRadius:0.09 });
-    s9.addText(ctx.isYearly ? `ORBIT PER CSR (${ctx.tahun})` : "ORBIT PER CSR", { x:7.75, y:s9Y + s9Half + 0.18, w:3.4, h:0.24, bold:true, fontSize:9.8, color:"0F172A", fontFace:"Arial" });
-    s9.addText("Unit Realisasi vs Target", { x:11.1, y:s9Y + s9Half + 0.18, w:1.85, h:0.24, align:"right", bold:true, fontSize:8, color:"BE3B36", fontFace:"Arial" });
-    s9.addImage({ data: orbPng, x:7.72, y:s9Y + s9Half + 0.43, w:5.26, h:s9Half - 0.38 });
+    const s9OrbY = s9Y + s9Half + 0.12;
+    s9.addShape("roundRect", { x:7.60, y:s9OrbY, w:5.50, h:s9Half, fill:{ color:"FFFFFF" }, line:{ color:"E2E8F0", pt:0.9 }, rectRadius:0.09 });
+    s9.addText(ctx.isYearly ? `ORBIT PER CSR (${ctx.tahun})` : "ORBIT PER CSR", { x:7.75, y:s9OrbY + 0.05, w:3.1, h:0.22, bold:true, fontSize:9.5, color:"0F172A", fontFace:"Arial" });
+    s9.addText("Realisasi vs Target & MoM", { x:10.9, y:s9OrbY + 0.05, w:2.05, h:0.22, align:"right", bold:true, fontSize:7.8, color:"BE3B36", fontFace:"Arial" });
+    s9.addImage({ data: orbPng, x:7.72, y:s9OrbY + 0.28, w:5.26, h:s9ChH });
+    addPptxCsMomStrip(s9, fmcMomPptx.csOrb, 7.72, s9OrbY + s9Half - s9StripH - 0.06, 5.26, s9StripH, true);
     addPptxCallouts(s9, 6.46, 0.82, n.fmcHighlight || "", n.fmcAction || "");
 
     // ==================== SLIDE 10: CHURN PREVENTION ====================
