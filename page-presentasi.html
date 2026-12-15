@@ -161,16 +161,22 @@
   .exp-box { background:#fff; color:#0f172a; border-radius:16px; padding:24px 28px; width:380px; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.4); }
   .exp-bar { height:10px; background:#e2e8f0; border-radius:999px; overflow:hidden; margin:14px 0 8px; }
   .exp-bar-in { height:100%; background:linear-gradient(90deg,#e50914,#f97316); width:0%; transition:width .25s; }
-  .mtd-bar { background:linear-gradient(135deg,#0f172a,#1e293b); color:#fff; border-radius:10px; padding:7px 12px; border-left:4px solid #e50914; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-shrink:0; }
-  .mtd-badge { background:#e50914; color:#fff; font-size:9px; font-weight:900; padding:2px 7px; border-radius:999px; letter-spacing:.5px; white-space:nowrap; }
-  .mtd-title { font-size:10.5px; font-weight:900; color:#f8fafc; letter-spacing:.2px; }
-  .mtd-sub { font-size:9.5px; color:#cbd5e1; font-weight:600; }
-  .mtd-metrics { display:flex; align-items:center; gap:8px; }
-  .mtd-pill { background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.15); border-radius:8px; padding:4px 10px; text-align:center; min-width:74px; }
-  .mtd-pill .ml { font-size:8.5px; font-weight:800; color:#cbd5e1; text-transform:uppercase; }
-  .mtd-pill .mv { font-size:15px; font-weight:900; color:#fff; line-height:1.15; }
+  .mtd-bar { background:linear-gradient(135deg,#0f172a,#1e293b); color:#fff; border-radius:10px; padding:7px 12px; border-left:4px solid #e50914; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-shrink:0; overflow:hidden; }
+  .mtd-bar > div:first-child { min-width:0; }
+  .mtd-badge { background:#e50914; color:#fff; font-size:8.5px; font-weight:900; padding:2px 7px; border-radius:999px; letter-spacing:.45px; white-space:nowrap; flex-shrink:0; }
+  .mtd-title { font-size:10.5px; font-weight:900; color:#f8fafc; letter-spacing:.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mtd-sub { font-size:9px; color:#cbd5e1; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mtd-metrics { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+  .mtd-pill { background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.15); border-radius:8px; padding:4px 8px; text-align:center; min-width:64px; }
+  .mtd-pill .ml { font-size:8px; font-weight:800; color:#cbd5e1; text-transform:uppercase; white-space:nowrap; }
+  .mtd-pill .mv { font-size:14px; font-weight:900; color:#fff; line-height:1.15; white-space:nowrap; }
   .mtd-pill.hi { background:rgba(229,9,20,.28); border-color:rgba(248,113,113,.55); }
   .mtd-pill.hi .mv { color:#fecaca; }
+  .mtd-bar.compact { flex-direction:column; align-items:stretch; gap:5px; padding:6px 10px; }
+  .mtd-bar.compact .mtd-top { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+  .mtd-bar.compact .mtd-metrics { width:100%; gap:6px; }
+  .mtd-bar.compact .mtd-pill { flex:1; min-width:0; padding:3px 6px; }
+  .mtd-bar.compact .mtd-pill .mv { font-size:13.5px; }
   .note-modal { display:none; position:fixed; inset:0; background:rgba(9,14,26,.82); z-index:115; align-items:center; justify-content:center; padding:20px; backdrop-filter:blur(5px); }
   .note-modal.show { display:flex; }
   .note-box { background:#fff; color:#0f172a; border-radius:16px; width:100%; max-width:640px; max-height:88vh; overflow:auto; box-shadow:0 24px 60px rgba(0,0,0,.45); }
@@ -1767,10 +1773,10 @@ function renderSlide8(stage, ctx) {
             const mMom = getMtdMomInfo(mtd, "halo");
             const badgeLbl = mtd.isYearly ? `AKUMULASI ${mtd.tahun}` : "REALISASI BERJALAN";
             const barTitle = mtd.isYearly ? `HALO FULL YEAR — ${mtd.monthsCount} BULAN` : `HALO — ${BULAN_UPPER[mtd.bulan]} ${mtd.tahun}`;
-            return `<div class="mtd-bar">
-              <div>
-                <div style="display:flex;align-items:center;gap:6px;"><span class="mtd-badge">${badgeLbl}</span><span class="mtd-title">${barTitle}</span></div>
-                <div class="mtd-sub">Sumber: Sheet Rekap Harian • s/d ${escHtmlSafe(mtd.lastDate)} (${mtd.activeDays} hari) • Rev Rp ${Number(mtd.revenueHalo||0).toLocaleString("id-ID")}</div>
+            return `<div class="mtd-bar compact">
+              <div class="mtd-top">
+                <div style="display:flex;align-items:center;gap:6px;min-width:0;"><span class="mtd-badge">${badgeLbl}</span><span class="mtd-title">${barTitle}</span></div>
+                <div class="mtd-sub">s/d ${escHtmlSafe(mtd.lastDate)} (${mtd.activeDays} hr) • Rev Rp ${Number(mtd.revenueHalo||0).toLocaleString("id-ID")}</div>
               </div>
               <div class="mtd-metrics">
                 <div class="mtd-pill hi"><div class="ml">${mtd.isYearly ? "Halo YTD" : "Halo MTD"}</div><div class="mv">${mtd.halo}</div></div>
