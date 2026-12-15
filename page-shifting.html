@@ -32,12 +32,12 @@
   .toolbar-row { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   .ctrl-group { display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap; }
   .fld label { display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:4px; }
-  .fld select, .fld input[type="number"], .fld input[type="text"] { height:36px; padding:0 10px; border:1px solid var(--border-strong); border-radius:8px; font-family:inherit; font-size:13px; font-weight:600; color:var(--text); background:var(--surface); }
+  .fld select, .fld input[type="number"], .fld input[type="text"], .fld input[type="date"] { height:36px; padding:0 10px; border:1px solid var(--border-strong); border-radius:8px; font-family:inherit; font-size:13px; font-weight:600; color:var(--text); background:var(--surface); width:100%; }
   .fld select:focus, .fld input:focus { outline:2px solid rgba(220,38,38,.22); border-color:var(--accent); }
-  .chk-inline { display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface-sub); font-size:12px; font-weight:600; cursor:pointer; user-select:none; }
+  .chk-inline { display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface-sub); font-size:12px; font-weight:600; cursor:pointer; user-select:none; white-space:nowrap; }
   .chk-inline input { accent-color:var(--accent); width:14px; height:14px; }
   .sub-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding-top:12px; margin-top:12px; border-top:1px solid var(--border); }
-  .seg-tabs { display:inline-flex; align-items:center; gap:4px; padding:3px; background:#f1f5f9; border-radius:8px; }
+  .seg-tabs { display:inline-flex; align-items:center; gap:4px; padding:3px; background:#f1f5f9; border-radius:8px; flex-wrap:wrap; }
   .seg-btn { border:none; background:transparent; padding:6px 12px; border-radius:6px; font-family:inherit; font-size:12px; font-weight:700; color:var(--text-muted); cursor:pointer; white-space:nowrap; }
   .seg-btn.active { background:#fff; color:var(--text); box-shadow:0 1px 2px rgba(15,23,42,.08); }
   .brush-bar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
@@ -111,6 +111,21 @@
   .hidden { display:none !important; }
   .holiday-list { margin-top:8px; font-size:11.5px; color:var(--text-muted); }
   .holiday-list b { color:#b91c1c; }
+  .hol-form { display:grid; grid-template-columns:145px 145px minmax(200px,1.5fr) 150px auto auto; gap:10px; align-items:end; }
+  .hol-tbl { width:100%; border-collapse:collapse; font-size:12.5px; }
+  .hol-tbl th { text-align:left; font-size:10.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:.3px; padding:8px; border-bottom:1px solid var(--border); background:#f8fafc; }
+  .hol-tbl td { padding:6px 8px; border-bottom:1px solid var(--border); vertical-align:middle; }
+  .hol-tbl tr.hol-cur-month { background:#fffbeb; }
+  .hol-tbl tr.hol-inactive { opacity:.62; }
+  .hol-tbl input[type="text"], .hol-tbl input[type="date"], .hol-tbl select { width:100%; padding:5px 8px; border:1px solid var(--border-strong); border-radius:6px; font-size:12px; font-family:inherit; background:#fff; }
+  .hol-date-wrap { display:flex; align-items:center; gap:4px; }
+  .hol-date-wrap input[type="date"] { width:132px; }
+  .btn-step { padding:4px 6px; border:1px solid var(--border-strong); background:#fff; border-radius:5px; font-size:10.5px; font-weight:800; color:var(--text); cursor:pointer; line-height:1.1; }
+  .btn-step:hover { background:#f1f5f9; border-color:#64748b; }
+  .tag-tent { display:inline-flex; align-items:center; gap:4px; margin-left:6px; padding:1px 6px; border-radius:4px; font-size:10px; font-weight:700; background:#fef3c7; color:#92400e; border:1px solid #fcd34d; cursor:pointer; }
+  .tag-tent:hover { background:#fde68a; }
+  .hol-notice { margin-top:8px; padding:8px 12px; border-radius:8px; background:#fffbeb; border:1px solid #fde68a; color:#92400e; font-size:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  @media (max-width:980px) { .hol-form { grid-template-columns:1fr 1fr; } }
 </style>
 </head>
 <body>
@@ -168,6 +183,7 @@
     <div class="seg-tabs">
       <button class="seg-btn active" id="tabBtnCs" onclick="switchTab('cs')"><i class="fas fa-users"></i> Jadwal Share CS (Edit)</button>
       <button class="seg-btn" id="tabBtnRoster" onclick="switchTab('roster')"><i class="fas fa-file-code"></i> Preview Upload ROSTER (4 Karyawan)</button>
+      <button class="seg-btn" id="tabBtnHol" onclick="switchTab('hol')"><i class="fas fa-calendar-days"></i> Hari Libur Nasional <span id="badgeHolCnt" class="mono" style="margin-left:4px;opacity:.85;"></span></button>
       <button class="seg-btn" id="tabBtnCfg" onclick="switchTab('cfg')"><i class="fas fa-sliders"></i> Mapping Kode &amp; Daftar Tim</button>
     </div>
 
@@ -191,6 +207,7 @@
   </div>
   <div class="table-wrap"><table class="shift-tbl" id="tblShift"></table></div>
   <div class="holiday-list" id="lblHolidays"></div>
+  <div id="holTentatifNotice" class="hol-notice hidden"></div>
   <div class="legend-box">
     <div class="legend-grid">
       <b>FULL</b>       <span class="mono">07.30 - 17.00 (SENIN - JUMAT), 07.30 - 12.31 (SABTU)</span>
@@ -216,14 +233,70 @@
   </div>
 </div>
 
-<!-- TAB 3: MAPPING KODE & DAFTAR TIM -->
+<!-- TAB 3: MAPPING HARI LIBUR NASIONAL -->
+<div id="viewHol" class="hidden">
+  <div class="panel">
+    <div class="sec-title">Tambah / Mapping Hari Libur Nasional &amp; Cuti Bersama</div>
+    <div class="sec-desc">Tanggal hari besar keagamaan (seperti <b>1 Syawal / Idul Fitri</b> atau <b>Idul Adha</b>) bisa berubah mengikuti keputusan <b>Sidang Isbat pemerintah</b>. Anda dapat menambah, menghapus, atau menggeser tanggal (<b>-1 / +1 hari</b>) kapan saja.</div>
+    <div class="hol-form">
+      <div class="fld">
+        <label>Dari Tanggal</label>
+        <input type="date" id="holAddFrom">
+      </div>
+      <div class="fld">
+        <label>Sampai (Opsional)</label>
+        <input type="date" id="holAddTo">
+      </div>
+      <div class="fld">
+        <label>Nama Hari Libur</label>
+        <input type="text" id="holAddName" placeholder="Contoh: Idul Fitri 1 Syawal (Sidang Isbat)">
+      </div>
+      <div class="fld">
+        <label>Kategori</label>
+        <select id="holAddCat">
+          <option value="NASIONAL">Libur Nasional</option>
+          <option value="CUTI_BERSAMA">Cuti Bersama</option>
+          <option value="KHUSUS">Libur Khusus</option>
+        </select>
+      </div>
+      <label class="chk-inline" title="Centang jika GraPARI tutup / semua karyawan OFF pada tanggal ini">
+        <input type="checkbox" id="holAddAktif" checked>
+        Tutup (OFF)
+      </label>
+      <button class="btn btn-primary" onclick="addHolidayEntry()"><i class="fas fa-plus"></i> Tambah</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+      <div>
+        <div class="sec-title" style="margin:0;">Daftar Hari Libur Terdaftar</div>
+        <div class="sec-desc" style="margin:2px 0 0;">Baris kuning adalah bulan aktif. Gunakan tombol <b>-1</b> / <b>+1</b> jika Sidang Isbat menggeser tanggal, atau uncheck <b>Tutup (OFF)</b> bila GraPARI tetap buka (misal saat Cuti Bersama).</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <select id="holFilterYear" onchange="renderHolidayTab()" style="padding:6px 10px;border:1px solid var(--border-strong);border-radius:7px;font-size:12px;font-weight:700;"></select>
+        <select id="holFilterMode" onchange="renderHolidayTab()" style="padding:6px 10px;border:1px solid var(--border-strong);border-radius:7px;font-size:12px;font-weight:700;">
+          <option value="all">Semua Bulan</option>
+          <option value="month">Bulan Aktif Saja</option>
+          <option value="tentatif">Tentatif (Sidang Isbat)</option>
+        </select>
+        <button class="btn btn-sm btn-primary" onclick="applyMasterHolidaysToCurrentMonth(true)"><i class="fas fa-check-double"></i> Terapkan ke Bulan Aktif</button>
+        <button class="btn btn-sm" onclick="seedFixedHolidaysForYear()"><i class="fas fa-calendar-plus"></i> Isi Libur Tetap</button>
+        <button class="btn btn-sm" onclick="resetDefaultHolidaysForYear()">Reset Default</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto;"><table class="hol-tbl" id="tblHolMaster"></table></div>
+  </div>
+</div>
+
+<!-- TAB 4: MAPPING KODE & DAFTAR TIM -->
 <div id="viewCfg" class="hidden">
   <div class="two-col">
     <div class="panel">
       <div class="sec-title">Mapping Kode Shift ke Sistem ROSTER</div>
       <div class="sec-desc">Sesuaikan kode upload ROSTER jika ada perubahan ketentuan HR. Default mengikuti format file upload terakhir.</div>
       <div class="map-grid">
-        <div class="fld"><label>FULL (Senin–Jumat · 08.00–17.00)</label><input type="text" id="mapFull" onchange="saveMappingFromUi()"></div>
+        <div class="fld"><label>FULL Senin–Jumat (08.00–17.00)</label><input type="text" id="mapFull" onchange="saveMappingFromUi()"></div>
         <div class="fld"><label>FULL Sabtu (default F / opsi N13)</label><input type="text" id="mapFullSat" onchange="saveMappingFromUi()"></div>
         <div class="fld"><label>S1 / Shift 1 (08.00–16.00)</label><input type="text" id="mapS1" onchange="saveMappingFromUi()"></div>
         <div class="fld"><label>S2 / Shift 2 (09.00–17.00)</label><input type="text" id="mapS2" onchange="saveMappingFromUi()"></div>
@@ -296,37 +369,67 @@ const DEFAULT_TEAM = [
 
 const DEFAULT_ROSTER_MAP = { FULL: "F", FULL_SAT: "F", S1: "B13", S2: "B17", OFF: "OFF", CUTI: "F" };
 
-const ID_HOLIDAYS = {
-  "2025-01": { 1: "Tahun Baru", 27: "Isra Mikraj", 29: "Imlek" },
-  "2025-03": { 29: "Nyepi", 31: "Idul Fitri" },
-  "2025-04": { 1: "Idul Fitri", 18: "Wafat Yesus" },
-  "2025-05": { 1: "Hari Buruh", 12: "Waisak", 29: "Kenaikan Yesus" },
-  "2025-06": { 1: "Lahir Pancasila", 6: "Idul Adha", 27: "Tahun Baru Islam" },
-  "2025-08": { 17: "HUT RI" },
-  "2025-09": { 5: "Maulid Nabi" },
-  "2025-12": { 25: "Hari Raya Natal" },
-  "2026-01": { 1: "Tahun Baru", 16: "Isra Mikraj" },
-  "2026-02": { 17: "Imlek" },
-  "2026-03": { 19: "Nyepi", 21: "Idul Fitri", 22: "Idul Fitri" },
-  "2026-04": { 3: "Wafat Yesus" },
-  "2026-05": { 1: "Hari Buruh", 14: "Kenaikan Yesus", 27: "Idul Adha", 31: "Waisak" },
-  "2026-06": { 1: "Lahir Pancasila", 16: "Tahun Baru Islam" },
-  "2026-08": { 17: "HUT RI", 25: "Maulid Nabi" },
-  "2026-12": { 25: "Hari Raya Natal" },
-  "2027-01": { 1: "Tahun Baru", 5: "Isra Mikraj" },
-  "2027-02": { 6: "Imlek" },
-  "2027-03": { 9: "Nyepi", 10: "Idul Fitri", 11: "Idul Fitri", 26: "Wafat Yesus" },
-  "2027-05": { 1: "Hari Buruh", 6: "Kenaikan Yesus", 16: "Idul Adha", 20: "Waisak" },
-  "2027-06": { 1: "Lahir Pancasila", 6: "Tahun Baru Islam" },
-  "2027-08": { 14: "Maulid Nabi", 17: "HUT RI" },
-  "2027-12": { 25: "Hari Raya Natal" }
-};
+const DEFAULT_HOLIDAY_MASTER = [
+  // 2025
+  { date:"2025-01-01", nama:"Tahun Baru 2025 Masehi", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2025-01-27", nama:"Isra Mikraj Nabi Muhammad SAW", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2025-01-29", nama:"Tahun Baru Imlek 2576", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2025-03-29", nama:"Hari Suci Nyepi", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2025-03-31", nama:"Idul Fitri 1446 H (1 Syawal)", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2025-04-01", nama:"Idul Fitri 1446 H (2 Syawal)", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2025-04-18", nama:"Wafat Yesus Kristus", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2025-05-01", nama:"Hari Buruh Internasional", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2025-05-12", nama:"Hari Raya Waisak 2569 BE", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2025-05-29", nama:"Kenaikan Yesus Kristus", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2025-06-01", nama:"Hari Lahir Pancasila", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2025-06-06", nama:"Idul Adha 1446 H", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2025-06-27", nama:"Tahun Baru Islam 1447 H", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2025-08-17", nama:"HUT Kemerdekaan RI", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2025-09-05", nama:"Maulid Nabi Muhammad SAW", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2025-12-25", nama:"Hari Raya Natal", jenis:"NASIONAL", aktif:true, tentatif:false },
+  // 2026
+  { date:"2026-01-01", nama:"Tahun Baru 2026 Masehi", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2026-01-16", nama:"Isra Mikraj Nabi Muhammad SAW", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2026-02-17", nama:"Tahun Baru Imlek 2577", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2026-03-19", nama:"Hari Suci Nyepi", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2026-03-21", nama:"Idul Fitri 1447 H (1 Syawal)", jenis:"NASIONAL", aktif:true, tentatif:true },
+  { date:"2026-03-22", nama:"Idul Fitri 1447 H (2 Syawal)", jenis:"NASIONAL", aktif:true, tentatif:true },
+  { date:"2026-04-03", nama:"Wafat Yesus Kristus", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2026-05-01", nama:"Hari Buruh Internasional", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2026-05-14", nama:"Kenaikan Yesus Kristus", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2026-05-27", nama:"Idul Adha 1447 H", jenis:"NASIONAL", aktif:true, tentatif:true },
+  { date:"2026-05-31", nama:"Hari Raya Waisak 2570 BE", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2026-06-01", nama:"Hari Lahir Pancasila", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2026-06-16", nama:"Tahun Baru Islam 1448 H", jenis:"NASIONAL", aktif:true, tentatif:true },
+  { date:"2026-08-17", nama:"HUT Kemerdekaan RI", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2026-08-25", nama:"Maulid Nabi Muhammad SAW", jenis:"NASIONAL", aktif:true, tentatif:true },
+  { date:"2026-12-25", nama:"Hari Raya Natal", jenis:"NASIONAL", aktif:true, tentatif:false },
+  // 2027
+  { date:"2027-01-01", nama:"Tahun Baru 2027 Masehi", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2027-01-05", nama:"Isra Mikraj Nabi Muhammad SAW", jenis:"NASIONAL", aktif:true, tentatif:true },
+  { date:"2027-02-06", nama:"Tahun Baru Imlek 2578", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2027-03-09", nama:"Hari Suci Nyepi", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2027-03-10", nama:"Idul Fitri 1448 H (1 Syawal)", jenis:"NASIONAL", aktif:true, tentatif:true },
+  { date:"2027-03-11", nama:"Idul Fitri 1448 H (2 Syawal)", jenis:"NASIONAL", aktif:true, tentatif:true },
+  { date:"2027-03-26", nama:"Wafat Yesus Kristus", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2027-05-01", nama:"Hari Buruh Internasional", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2027-05-06", nama:"Kenaikan Yesus Kristus", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2027-05-17", nama:"Idul Adha 1448 H", jenis:"NASIONAL", aktif:true, tentatif:true },
+  { date:"2027-05-20", nama:"Hari Raya Waisak 2571 BE", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2027-06-01", nama:"Hari Lahir Pancasila", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2027-06-06", nama:"Tahun Baru Islam 1449 H", jenis:"NASIONAL", aktif:true, tentatif:true },
+  { date:"2027-08-15", nama:"Maulid Nabi Muhammad SAW", jenis:"NASIONAL", aktif:true, tentatif:true },
+  { date:"2027-08-17", nama:"HUT Kemerdekaan RI", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2027-12-25", nama:"Hari Raya Natal", jenis:"NASIONAL", aktif:true, tentatif:false },
+  { date:"2027-12-26", nama:"Isra Mikraj 1449 H", jenis:"NASIONAL", aktif:true, tentatif:true }
+];
 
 const STORAGE_TEAM_KEY = "gp_shifting_team_v1";
 const STORAGE_MAP_KEY  = "gp_shifting_roster_map_v1";
+const STORAGE_HOL_KEY  = "gp_shifting_holidays_v1";
 const STORAGE_SCHED_PREFIX = "gp_shifting_sched_v1_";
 
-let teamList = [], rosterMap = { ...DEFAULT_ROSTER_MAP };
+let teamList = [], rosterMap = { ...DEFAULT_ROSTER_MAP }, holidayMaster = {};
 let curYear = new Date().getFullYear(), curMonth = new Date().getMonth() + 1;
 let curSchedule = {}, curHolidays = {};
 let sheetMonthsMap = {};
@@ -339,6 +442,62 @@ const getDaysInMonth = (y, m) => new Date(y, m, 0).getDate();
 const getDow = (y, m, d) => new Date(y, m - 1, d).getDay();
 const pad2 = n => String(n).padStart(2, "0");
 const periodKey = (y, m) => `${y}-${pad2(m)}`;
+const isoDateStr = (y, m, d) => `${y}-${pad2(m)}-${pad2(d)}`;
+
+function buildDefaultHolidayMap() {
+  const map = {};
+  DEFAULT_HOLIDAY_MASTER.forEach(item => {
+    map[item.date] = { nama: item.nama, jenis: item.jenis || "NASIONAL", aktif: item.aktif !== false, tentatif: !!item.tentatif };
+  });
+  return map;
+}
+
+function normalizeHolidayMaster(raw) {
+  if (!raw || typeof raw !== "object") return buildDefaultHolidayMap();
+  const out = {};
+  Object.keys(raw).forEach(k => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+    const v = raw[k];
+    if (typeof v === "string") {
+      out[k] = { nama: v, jenis: "NASIONAL", aktif: true, tentatif: false };
+    } else if (v && typeof v === "object") {
+      out[k] = {
+        nama: String(v.nama || "Hari Libur").trim() || "Hari Libur",
+        jenis: v.jenis || "NASIONAL",
+        aktif: v.aktif !== false,
+        tentatif: !!v.tentatif
+      };
+    }
+  });
+  return out;
+}
+
+function getActiveHolidaysForMonth(y, m) {
+  const prefix = periodKey(y, m) + "-";
+  const out = {};
+  Object.keys(holidayMaster).forEach(iso => {
+    if (!iso.startsWith(prefix)) return;
+    const item = holidayMaster[iso];
+    if (item && item.aktif !== false) {
+      const day = Number(iso.slice(8, 10));
+      if (day >= 1 && day <= 31) out[day] = item.nama || "Hari Libur";
+    }
+  });
+  return out;
+}
+
+function getTentativeHolidaysForMonth(y, m) {
+  const prefix = periodKey(y, m) + "-";
+  const out = [];
+  Object.keys(holidayMaster).sort().forEach(iso => {
+    if (!iso.startsWith(prefix)) return;
+    const item = holidayMaster[iso];
+    if (item && item.tentatif && item.aktif !== false) {
+      out.push({ iso, day: Number(iso.slice(8, 10)), nama: item.nama });
+    }
+  });
+  return out;
+}
 
 function normalizeTeamItems(list) {
   return (list || []).map((e, i) => ({
@@ -358,12 +517,17 @@ function loadConfig() {
     const rawMap = localStorage.getItem(STORAGE_MAP_KEY) || localStorage.getItem("gp_shifting_roses_map_v1");
     rosterMap = rawMap ? { ...DEFAULT_ROSTER_MAP, ...JSON.parse(rawMap) } : { ...DEFAULT_ROSTER_MAP };
   } catch (e) { rosterMap = { ...DEFAULT_ROSTER_MAP }; }
+  try {
+    const rawHol = localStorage.getItem(STORAGE_HOL_KEY);
+    holidayMaster = rawHol ? normalizeHolidayMaster(JSON.parse(rawHol)) : buildDefaultHolidayMap();
+  } catch (e) { holidayMaster = buildDefaultHolidayMap(); }
 }
 
 function saveConfig() {
   try {
     localStorage.setItem(STORAGE_TEAM_KEY, JSON.stringify(teamList));
     localStorage.setItem(STORAGE_MAP_KEY, JSON.stringify(rosterMap));
+    localStorage.setItem(STORAGE_HOL_KEY, JSON.stringify(holidayMaster));
   } catch (e) {}
 }
 
@@ -381,7 +545,7 @@ function loadMonthState(y, m) {
   const pk = periodKey(y, m);
   const cloudRec = sheetMonthsMap[pk];
   if (cloudRec && cloudRec.data && cloudRec.data.schedule) {
-    curHolidays = cloudRec.data.holidays || { ...(ID_HOLIDAYS[pk] || {}) };
+    curHolidays = cloudRec.data.holidays || getActiveHolidaysForMonth(y, m);
     curSchedule = cloudRec.data.schedule;
     if (cloudRec.data.seed != null) document.getElementById("selSeed").value = String(cloudRec.data.seed);
     ensureTeamDaysPopulated();
@@ -394,7 +558,7 @@ function loadMonthState(y, m) {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && parsed.schedule) {
-        curHolidays = parsed.holidays || { ...(ID_HOLIDAYS[pk] || {}) };
+        curHolidays = parsed.holidays || getActiveHolidaysForMonth(y, m);
         curSchedule = parsed.schedule;
         if (parsed.seed != null) document.getElementById("selSeed").value = String(parsed.seed);
         ensureTeamDaysPopulated();
@@ -403,7 +567,7 @@ function loadMonthState(y, m) {
       }
     }
   } catch (e) {}
-  curHolidays = { ...(ID_HOLIDAYS[pk] || {}) };
+  curHolidays = getActiveHolidaysForMonth(y, m);
   curSchedule = buildAutoSchedule(y, m, Number(document.getElementById("selSeed").value || 0), curHolidays, null);
   saveCurrentMonth();
   updateCloudBadge();
@@ -475,6 +639,9 @@ async function syncFromSheet(showNotif) {
       if (Array.isArray(res.config.teamList) && res.config.teamList.length) teamList = normalizeTeamItems(res.config.teamList);
       const cfgMap = res.config.rosterMap || res.config.rosesMap;
       if (cfgMap) rosterMap = { ...DEFAULT_ROSTER_MAP, ...cfgMap };
+      if (res.config.holidayMaster && typeof res.config.holidayMaster === "object") {
+        holidayMaster = normalizeHolidayMaster(res.config.holidayMaster);
+      }
       saveConfig();
     }
     sheetSyncedOnce = true;
@@ -504,7 +671,7 @@ async function saveToSheet() {
     const dataObj = { seed, holidays: curHolidays, schedule: curSchedule };
     const res = await apiPost({
       action: "simpanShifting",
-      tahun: curYear, bulan: curMonth, ringkasan, data: dataObj, teamList, rosterMap, rosesMap: rosterMap
+      tahun: curYear, bulan: curMonth, ringkasan, data: dataObj, teamList, rosterMap, rosesMap: rosterMap, holidayMaster
     });
     if (!res || !res.success) throw new Error((res && res.error) || "Gagal menyimpan ke Sheet");
     sheetMonthsMap[pk] = { periodeKey: pk, tahun: curYear, bulan: curMonth, ringkasan, data: dataObj, updatedAt: res.updatedAt || "Baru saja" };
@@ -534,12 +701,11 @@ function buildAutoSchedule(year, month, seedOffset, holidaysObj, prevScheduleFor
   const days = getDaysInMonth(year, month);
   const res = {};
   teamList.forEach(emp => { res[emp.id] = {}; });
-
   const csrList = teamList.filter(e => e.group === "CSR");
   const tlList  = teamList.filter(e => e.group === "TL");
   const supList = teamList.filter(e => e.group === "SUPPORT");
-
   let weekIdx = 0, satIdx = 0;
+
   const csrWeekPatterns3 = [
     ["S1",   "FULL", "S2"],
     ["FULL", "S2",   "FULL"],
@@ -556,12 +722,10 @@ function buildAutoSchedule(year, month, seedOffset, holidaysObj, prevScheduleFor
   for (let d = 1; d <= days; d++) {
     const dow = getDow(year, month, d);
     if (d > 1 && dow === 1) weekIdx++;
-
     if (dow === 0 || (holidaysObj && holidaysObj[d])) {
       teamList.forEach(emp => { res[emp.id][d] = "OFF"; });
       continue;
     }
-
     if (dow === 1) {
       teamList.forEach(emp => { res[emp.id][d] = "FULL"; });
     } else if (dow === 6) {
@@ -649,8 +813,8 @@ function renderCsTable() {
     const hk = cnt.FULL + cnt.S1 + cnt.S2;
     html += `<td class="sum-cell tnum">${cnt.FULL}</td><td class="sum-cell tnum">${cnt.S1}</td><td class="sum-cell tnum">${cnt.S2}</td><td class="sum-cell tnum">${cnt.OFF}</td><td class="sum-cell tnum">${cnt.CUTI}</td><td class="sum-cell tnum" style="color:#0f172a;background:#e2e8f0;">${hk}</td></tr>`;
   });
-  html += `</tbody><tfoot><tr><td class="name-cell">HADIR (CSR / TOTAL)</td>`;
 
+  html += `</tbody><tfoot><tr><td class="name-cell">HADIR (CSR / TOTAL)</td>`;
   const csrCount = teamList.filter(e => e.group === "CSR").length;
   const warnDays = [];
   for (let d = 1; d <= days; d++) {
@@ -672,9 +836,24 @@ function renderCsTable() {
   document.getElementById("tblShift").innerHTML = html;
 
   const holEntries = Object.keys(curHolidays).map(Number).sort((a,b) => a - b);
-  document.getElementById("lblHolidays").innerHTML = holEntries.length
-    ? `Tanggal Merah aktif: ` + holEntries.map(d => `<b>${d} ${MONTHS_LABEL[curMonth]}</b> (${escSafe(curHolidays[d])})`).join(" · ") + ` — klik tanggal di header untuk ubah.`
-    : `Tidak ada Tanggal Merah di bulan ini. Klik angka tanggal di header jika ingin menandai Tanggal Merah.`;
+  const holBadge = document.getElementById("badgeHolCnt");
+  if (holBadge) holBadge.textContent = holEntries.length ? `(${holEntries.length})` : "";
+  document.getElementById("lblHolidays").innerHTML = (holEntries.length
+    ? `Tanggal Merah aktif: ` + holEntries.map(d => `<b>${d} ${MONTHS_LABEL[curMonth]}</b> (${escSafe(curHolidays[d])})`).join(" · ")
+    : `Tidak ada Tanggal Merah di bulan ini.`)
+    + ` · <button type="button" onclick="switchTab('hol')" style="border:none;background:none;color:#b91c1c;font-weight:700;cursor:pointer;text-decoration:underline;padding:0;font-size:11.5px;">Kelola / Geser Libur Nasional</button>`;
+
+  const tentList = getTentativeHolidaysForMonth(curYear, curMonth);
+  const tentBox = document.getElementById("holTentatifNotice");
+  if (tentBox) {
+    if (tentList.length) {
+      tentBox.classList.remove("hidden");
+      tentBox.innerHTML = `<div><i class="fas fa-moon"></i> <b>Perhatian Sidang Isbat:</b> ${tentList.map(t => `<b>${t.day} ${MONTHS_LABEL[curMonth]}</b> (${escSafe(t.nama)})`).join(", ")} masih estimasi kalender. Jika pemerintah menetapkan tanggal berbeda, klik <b>Sesuaikan Tanggal</b>.</div><button class="btn btn-sm" onclick="switchTab('hol')">Sesuaikan Tanggal</button>`;
+    } else {
+      tentBox.classList.add("hidden");
+      tentBox.innerHTML = "";
+    }
+  }
 
   document.getElementById("lblSummaryRight").innerHTML = warnDays.length
     ? `<span class="warn-inline"><i class="fas fa-triangle-exclamation"></i> Cek kuota CSR tgl: ${warnDays.slice(0, 5).join(", ")}${warnDays.length > 5 ? " ..." : ""}</span>`
@@ -787,18 +966,265 @@ function onCellMouseEnter(empId, day) { if (isMouseDown && activeBrush !== "CYCL
 document.addEventListener("mouseup", () => { isMouseDown = false; });
 
 function toggleHoliday(day) {
+  const iso = isoDateStr(curYear, curMonth, day);
   if (curHolidays[day]) {
     delete curHolidays[day];
+    if (holidayMaster[iso]) holidayMaster[iso].aktif = false;
     if (getDow(curYear, curMonth, day) !== 0) {
-      teamList.forEach(emp => { if (curSchedule[emp.id][day] === "OFF") curSchedule[emp.id][day] = "FULL"; });
+      teamList.forEach(emp => { if (curSchedule[emp.id] && curSchedule[emp.id][day] === "OFF") curSchedule[emp.id][day] = "FULL"; });
     }
     toastSafe(`Tanggal ${day} ${MONTHS_LABEL[curMonth]} dibatalkan sebagai Tanggal Merah.`);
   } else {
-    curHolidays[day] = "Tanggal Merah";
-    teamList.forEach(emp => { curSchedule[emp.id][day] = "OFF"; });
+    const lbl = (holidayMaster[iso] && holidayMaster[iso].nama) ? holidayMaster[iso].nama : "Tanggal Merah";
+    curHolidays[day] = lbl;
+    holidayMaster[iso] = {
+      nama: lbl,
+      jenis: (holidayMaster[iso] && holidayMaster[iso].jenis) || "KHUSUS",
+      aktif: true,
+      tentatif: false
+    };
+    teamList.forEach(emp => { if (!curSchedule[emp.id]) curSchedule[emp.id] = {}; curSchedule[emp.id][day] = "OFF"; });
     toastSafe(`Tanggal ${day} ${MONTHS_LABEL[curMonth]} ditandai Tanggal Merah (semua OFF).`);
   }
-  saveCurrentMonth(); renderAll();
+  saveConfig(); saveCurrentMonth(); renderAll();
+}
+
+// ==================== MAPPING HARI LIBUR NASIONAL ====================
+function populateHolidayYearFilter() {
+  const sel = document.getElementById("holFilterYear");
+  if (!sel) return;
+  const years = new Set([curYear, curYear - 1, curYear + 1, curYear + 2, 2025, 2026, 2027]);
+  Object.keys(holidayMaster).forEach(k => { const y = Number(k.slice(0, 4)); if (y >= 2020) years.add(y); });
+  const prev = Number(sel.value) || curYear;
+  const sorted = [...years].sort((a, b) => b - a);
+  sel.innerHTML = sorted.map(y => `<option value="${y}" ${y === prev ? "selected" : ""}>Tahun ${y}</option>`).join("");
+}
+
+function renderHolidayTab() {
+  populateHolidayYearFilter();
+  const selY = document.getElementById("holFilterYear");
+  const selM = document.getElementById("holFilterMode");
+  const filterYear = Number(selY ? selY.value : curYear) || curYear;
+  const filterMode = selM ? selM.value : "all";
+  const curPk = periodKey(curYear, curMonth);
+
+  const fromEl = document.getElementById("holAddFrom");
+  if (fromEl && !fromEl.value) fromEl.value = isoDateStr(curYear, curMonth, 1);
+
+  const keys = Object.keys(holidayMaster).sort().filter(iso => {
+    if (!iso.startsWith(String(filterYear) + "-")) return false;
+    if (filterMode === "month") return iso.startsWith(curPk + "-");
+    if (filterMode === "tentatif") return !!holidayMaster[iso].tentatif;
+    return true;
+  });
+
+  let html = `<thead><tr>
+    <th style="width:205px;">Tanggal (Geser ±1 Hari)</th>
+    <th style="width:68px;">Hari</th>
+    <th>Nama Hari Libur</th>
+    <th style="width:142px;">Kategori</th>
+    <th style="width:82px;text-align:center;">Tutup (OFF)</th>
+    <th style="width:44px;"></th>
+  </tr></thead><tbody>`;
+
+  if (!keys.length) {
+    html += `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">Belum ada hari libur pada filter ini. Gunakan form di atas atau klik <b>Isi Libur Tetap</b>.</td></tr>`;
+  } else {
+    keys.forEach(iso => {
+      const item = holidayMaster[iso];
+      const [yy, mm, dd] = iso.split("-").map(Number);
+      const dow = getDow(yy, mm, dd);
+      const isCurM = iso.startsWith(curPk + "-");
+      const rowCls = [isCurM ? "hol-cur-month" : "", item.aktif === false ? "hol-inactive" : ""].filter(Boolean).join(" ");
+      const tentBtn = item.tentatif
+        ? `<span class="tag-tent" title="Klik untuk tandai sudah pasti sesuai Sidang Isbat" onclick="confirmTentativeHoliday('${iso}')"><i class="fas fa-moon"></i> Tentatif · Konfirmasi</span>`
+        : "";
+      html += `<tr class="${rowCls}">
+        <td>
+          <div class="hol-date-wrap">
+            <button type="button" class="btn-step" title="Geser maju 1 hari" onclick="shiftHolidayDate('${iso}',-1)">-1</button>
+            <input type="date" value="${iso}" onchange="moveHolidayDate('${iso}',this.value)">
+            <button type="button" class="btn-step" title="Geser mundur 1 hari" onclick="shiftHolidayDate('${iso}',1)">+1</button>
+          </div>
+        </td>
+        <td class="mono" style="font-weight:700;color:${dow === 0 ? "#b91c1c" : "#334155"};">${DOW_SHORT[dow]}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+            <input type="text" style="flex:1;min-width:170px;" value="${escSafe(item.nama)}" onchange="updateHolidayField('${iso}','nama',this.value)">
+            ${tentBtn}
+          </div>
+        </td>
+        <td>
+          <select onchange="updateHolidayField('${iso}','jenis',this.value)">
+            <option value="NASIONAL" ${item.jenis==="NASIONAL"?"selected":""}>Libur Nasional</option>
+            <option value="CUTI_BERSAMA" ${item.jenis==="CUTI_BERSAMA"?"selected":""}>Cuti Bersama</option>
+            <option value="KHUSUS" ${item.jenis==="KHUSUS"?"selected":""}>Libur Khusus</option>
+          </select>
+        </td>
+        <td style="text-align:center;">
+          <input type="checkbox" ${item.aktif!==false?"checked":""} style="width:16px;height:16px;accent-color:#dc2626;" onchange="updateHolidayField('${iso}','aktif',this.checked)">
+        </td>
+        <td>
+          <button type="button" class="btn btn-sm" style="padding:4px 7px;color:#b91c1c;" title="Hapus" onclick="deleteHolidayEntry('${iso}')"><i class="fas fa-trash"></i></button>
+        </td>
+      </tr>`;
+    });
+  }
+  document.getElementById("tblHolMaster").innerHTML = html + `</tbody>`;
+}
+
+function addDaysIso(iso, delta) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const dt = new Date(y, m - 1, d + delta);
+  return isoDateStr(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
+}
+
+function addHolidayEntry() {
+  const fromVal = (document.getElementById("holAddFrom").value || "").trim();
+  const toVal = (document.getElementById("holAddTo").value || "").trim() || fromVal;
+  const nama = (document.getElementById("holAddName").value || "").trim();
+  const jenis = document.getElementById("holAddCat").value || "NASIONAL";
+  const aktif = document.getElementById("holAddAktif").checked;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fromVal)) { toastSafe("Pilih tanggal mulai terlebih dahulu.", "error"); return; }
+  if (!nama) { toastSafe("Isi nama hari libur terlebih dahulu.", "error"); return; }
+  let start = fromVal, end = /^\d{4}-\d{2}-\d{2}$/.test(toVal) ? toVal : fromVal;
+  if (end < start) { const tmp = start; start = end; end = tmp; }
+
+  let cur = start, added = 0;
+  while (cur <= end && added < 31) {
+    holidayMaster[cur] = { nama, jenis, aktif, tentatif: false };
+    cur = addDaysIso(cur, 1);
+    added++;
+  }
+  const addYear = Number(start.slice(0, 4));
+  saveConfig();
+  const selY = document.getElementById("holFilterYear");
+  if (selY) {
+    populateHolidayYearFilter();
+    selY.value = String(addYear);
+  }
+  document.getElementById("holAddName").value = "";
+  document.getElementById("holAddTo").value = "";
+  applyMasterHolidaysToCurrentMonth(false);
+  renderAll();
+  toastSafe(`${added} tanggal libur berhasil ditambahkan.`);
+}
+
+function updateHolidayField(iso, field, val) {
+  if (!holidayMaster[iso]) return;
+  holidayMaster[iso][field] = typeof val === "string" ? val.trim() : val;
+  saveConfig();
+  if (iso.startsWith(periodKey(curYear, curMonth) + "-")) {
+    applyMasterHolidaysToCurrentMonth(false);
+  }
+  renderAll();
+}
+
+function confirmTentativeHoliday(iso) {
+  if (!holidayMaster[iso]) return;
+  holidayMaster[iso].tentatif = false;
+  saveConfig();
+  renderAll();
+  toastSafe(`Tanggal ${iso} dikonfirmasi tetap (bukan tentatif lagi).`);
+}
+
+function shiftHolidayDate(oldIso, delta) {
+  const newIso = addDaysIso(oldIso, delta);
+  moveHolidayDate(oldIso, newIso);
+}
+
+function moveHolidayDate(oldIso, newIso) {
+  if (!holidayMaster[oldIso] || !/^\d{4}-\d{2}-\d{2}$/.test(newIso) || oldIso === newIso) return;
+  if (holidayMaster[newIso]) {
+    toastSafe(`Tanggal ${newIso} sudah ada libur (${holidayMaster[newIso].nama}). Hapus/geser dulu tanggal tujuan.`, "error");
+    renderHolidayTab();
+    return;
+  }
+  const item = { ...holidayMaster[oldIso], tentatif: false };
+  delete holidayMaster[oldIso];
+  holidayMaster[newIso] = item;
+  saveConfig();
+  const curPk = periodKey(curYear, curMonth) + "-";
+  if (oldIso.startsWith(curPk) || newIso.startsWith(curPk)) {
+    applyMasterHolidaysToCurrentMonth(false);
+  }
+  renderAll();
+  toastSafe(`${item.nama} digeser ke ${newIso}.`);
+}
+
+function deleteHolidayEntry(iso) {
+  if (!holidayMaster[iso]) return;
+  const nama = holidayMaster[iso].nama;
+  delete holidayMaster[iso];
+  saveConfig();
+  if (iso.startsWith(periodKey(curYear, curMonth) + "-")) {
+    applyMasterHolidaysToCurrentMonth(false);
+  }
+  renderAll();
+  toastSafe(`Libur "${nama}" (${iso}) dihapus.`);
+}
+
+function applyMasterHolidaysToCurrentMonth(showNotif) {
+  const prevHols = { ...curHolidays };
+  const nextHols = getActiveHolidaysForMonth(curYear, curMonth);
+  const days = getDaysInMonth(curYear, curMonth);
+  for (let d = 1; d <= days; d++) {
+    const wasHol = Boolean(prevHols[d]);
+    const isHol = Boolean(nextHols[d]);
+    if (isHol && !wasHol) {
+      teamList.forEach(emp => { if (!curSchedule[emp.id]) curSchedule[emp.id] = {}; curSchedule[emp.id][d] = "OFF"; });
+    } else if (!isHol && wasHol && getDow(curYear, curMonth, d) !== 0) {
+      teamList.forEach(emp => { if (curSchedule[emp.id] && curSchedule[emp.id][d] === "OFF") curSchedule[emp.id][d] = "FULL"; });
+    }
+  }
+  curHolidays = nextHols;
+  saveCurrentMonth();
+  renderAll();
+  if (showNotif) toastSafe(`Mapping hari libur ${MONTHS_LABEL[curMonth]} ${curYear} diterapkan ke jadwal.`);
+}
+
+function seedFixedHolidaysForYear() {
+  const y = Number(document.getElementById("holFilterYear").value) || curYear;
+  const fixed = [
+    [1, 1, "Tahun Baru Masehi"],
+    [5, 1, "Hari Buruh Internasional"],
+    [6, 1, "Hari Lahir Pancasila"],
+    [8, 17, "HUT Kemerdekaan RI"],
+    [12, 25, "Hari Raya Natal"]
+  ];
+  let cnt = 0;
+  fixed.forEach(([m, d, nama]) => {
+    const iso = isoDateStr(y, m, d);
+    if (!holidayMaster[iso]) {
+      holidayMaster[iso] = { nama, jenis: "NASIONAL", aktif: true, tentatif: false };
+      cnt++;
+    }
+  });
+  saveConfig();
+  if (y === curYear) applyMasterHolidaysToCurrentMonth(false);
+  renderAll();
+  toastSafe(cnt ? `${cnt} libur nasional tetap tahun ${y} ditambahkan.` : `Semua libur tetap tahun ${y} sudah ada.`);
+}
+
+function resetDefaultHolidaysForYear() {
+  const y = Number(document.getElementById("holFilterYear").value) || curYear;
+  const prefix = String(y) + "-";
+  Object.keys(holidayMaster).forEach(k => { if (k.startsWith(prefix)) delete holidayMaster[k]; });
+  let cnt = 0;
+  DEFAULT_HOLIDAY_MASTER.forEach(item => {
+    if (item.date.startsWith(prefix)) {
+      holidayMaster[item.date] = { nama: item.nama, jenis: item.jenis || "NASIONAL", aktif: item.aktif !== false, tentatif: !!item.tentatif };
+      cnt++;
+    }
+  });
+  if (!cnt) {
+    seedFixedHolidaysForYear();
+    return;
+  }
+  saveConfig();
+  if (y === curYear) applyMasterHolidaysToCurrentMonth(false);
+  renderAll();
+  toastSafe(`Hari libur default tahun ${y} dipulihkan (${cnt} tanggal).`);
 }
 
 function runAutoGenerate() {
@@ -833,7 +1259,7 @@ function applyQuickRange() {
   toastSafe(`Status ${val} diterapkan untuk tanggal ${f}–${t}.`);
 }
 
-// ==================== EXPORT JPG HD (FORMAT SHARE CS GAMBAR 1) ====================
+// ==================== EXPORT JPG HD (FORMAT SHARE CS) ====================
 function downloadJpg() {
   const days = getDaysInMonth(curYear, curMonth), rows = getGroupedTeamOrder();
   const scale = 2, padX = 28, padY = 26, nameW = 240, dayW = 46;
@@ -942,7 +1368,6 @@ function populateRosterWorksheet(ws) {
     cell.border = THIN_BORDER;
     ws.getColumn(col).width = col === 1 ? 12 : 12.5;
   });
-
   members.forEach(emp => {
     const rowVals = [String(emp.empNo || "")], rawShifts = [null];
     for (let d = 1; d <= days; d++) {
@@ -1057,7 +1482,7 @@ async function downloadFullExcel() {
 }
 
 function exportJsonBackup() {
-  const blob = new Blob([JSON.stringify({ version:1, year:curYear, month:curMonth, teamList, rosterMap, holidays:curHolidays, schedule:curSchedule }, null, 2)], { type:"application/json" });
+  const blob = new Blob([JSON.stringify({ version:2, year:curYear, month:curMonth, teamList, rosterMap, holidayMaster, holidays:curHolidays, schedule:curSchedule }, null, 2)], { type:"application/json" });
   const url = URL.createObjectURL(blob), a = document.createElement("a");
   a.href = url; a.download = `Backup_Shifting_${curYear}-${pad2(curMonth)}.json`; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
@@ -1074,6 +1499,7 @@ function importJsonBackup(ev) {
       if (p.teamList) { teamList = normalizeTeamItems(p.teamList); saveConfig(); }
       const pMap = p.rosterMap || p.rosesMap;
       if (pMap) { rosterMap = { ...DEFAULT_ROSTER_MAP, ...pMap }; saveConfig(); }
+      if (p.holidayMaster && typeof p.holidayMaster === "object") { holidayMaster = normalizeHolidayMaster(p.holidayMaster); saveConfig(); }
       if (p.year && p.month) {
         curYear = Number(p.year); curMonth = Number(p.month);
         document.getElementById("selTahun").value = String(curYear);
@@ -1091,19 +1517,33 @@ function switchTab(tab) {
   activeTab = tab;
   document.getElementById("viewCs").classList.toggle("hidden", tab !== "cs");
   document.getElementById("viewRoster").classList.toggle("hidden", tab !== "roster");
+  document.getElementById("viewHol").classList.toggle("hidden", tab !== "hol");
   document.getElementById("viewCfg").classList.toggle("hidden", tab !== "cfg");
   document.getElementById("brushBar").classList.toggle("hidden", tab !== "cs");
   document.getElementById("tabBtnCs").classList.toggle("active", tab === "cs");
   document.getElementById("tabBtnRoster").classList.toggle("active", tab === "roster");
+  document.getElementById("tabBtnHol").classList.toggle("active", tab === "hol");
   document.getElementById("tabBtnCfg").classList.toggle("active", tab === "cfg");
   if (tab === "roster") renderRosterTable();
+  if (tab === "hol") {
+    const selY = document.getElementById("holFilterYear");
+    populateHolidayYearFilter();
+    if (selY) selY.value = String(curYear);
+    const fromEl = document.getElementById("holAddFrom");
+    if (fromEl) fromEl.value = isoDateStr(curYear, curMonth, 1);
+    renderHolidayTab();
+  }
   if (tab === "cfg") renderConfigTab();
 }
 
-function renderAll() { renderCsTable(); renderRosterTable(); renderConfigTab(); }
+function renderAll() { renderCsTable(); renderRosterTable(); renderHolidayTab(); renderConfigTab(); }
 function onPeriodChange() {
   curYear = Number(document.getElementById("selTahun").value);
   curMonth = Number(document.getElementById("selBulan").value);
+  const selY = document.getElementById("holFilterYear");
+  if (selY) { populateHolidayYearFilter(); selY.value = String(curYear); }
+  const fromEl = document.getElementById("holAddFrom");
+  if (fromEl) fromEl.value = isoDateStr(curYear, curMonth, 1);
   loadMonthState(curYear, curMonth); renderAll();
 }
 
