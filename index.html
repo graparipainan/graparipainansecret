@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
@@ -21,7 +21,7 @@
   .nav::-webkit-scrollbar-thumb { background:#334155; border-radius:4px; }
   .nav-sec { font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:.08em; padding:10px 10px 4px; margin-top:4px; }
   .nav-sec:first-child { margin-top:0; padding-top:4px; }
-  .nav-btn { width:100%; border:none; background:transparent; color:#cbd5e1; padding:9.5px 11px; border-radius:9px; display:flex; align-items:center; gap:10px; font-size:12.5px; font-weight:600; cursor:pointer; text-align:left; transition:.15s; position:relative; }
+  .nav-btn { width:100%; border:none; background:transparent; color:#cbd5e1; padding:9.5px 11px; border-radius:9px; display:flex; align-items:center; gap:10px; font-size:12.5px; font-weight:600; cursor:pointer; text-align:left; text-decoration:none; transition:.15s; position:relative; }
   .nav-btn:hover { background:#1e293b; color:#fff; }
   .nav-btn.active { background:linear-gradient(90deg,#e11d48,#be123c); color:#fff; box-shadow:0 4px 12px rgba(225,29,72,.35); }
   .nav-btn.pres-hero { background:linear-gradient(90deg,rgba(225,29,72,.2),rgba(249,115,22,.16)); border:1px solid rgba(225,29,72,.4); color:#fff; }
@@ -61,9 +61,10 @@
     .float-expand { display:none !important; }
   }
 </style>
-<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
+</head>
 <body>
 <div class="backdrop" id="backdrop" onclick="toggleMenu(false)"></div>
+
 <button class="float-expand" id="floatExpand" onclick="setSidebarCollapsed(false)" title="Tampilkan Menu Sidebar">
   <i class="fas fa-bars"></i> Menu
 </button>
@@ -76,61 +77,60 @@
       <small>Review Performance &amp; Best CS</small>
     </div>
   </div>
-
   <nav class="nav">
     <div class="nav-sec">Presentasi Executive</div>
-    <button class="nav-btn pres-hero" data-page="page-presentasi.html" onclick="openPage('page-presentasi.html','Slideshow Presentasi',this)">
+    <a class="nav-btn pres-hero" href="page-presentasi.html" data-page="page-presentasi.html" onclick="return openPage(event,'page-presentasi.html','Slideshow Presentasi',this)">
       <i class="fas fa-display"></i> Slideshow Presentasi
       <span class="nav-badge">PPTX</span>
-    </button>
+    </a>
 
     <div class="nav-sec">Menu Performance (3 Bln)</div>
-    <button class="nav-btn" data-page="page-kpi-dashboard.html?tab=team" onclick="openPage('page-kpi-dashboard.html?tab=team','Team Profile',this)">
+    <a class="nav-btn" href="page-kpi-dashboard.html?tab=team" data-page="page-kpi-dashboard.html?tab=team" onclick="return openPage(event,'page-kpi-dashboard.html?tab=team','Team Profile',this)">
       <i class="fas fa-users"></i> Team Profile
-    </button>
-    <button class="nav-btn" data-page="page-interaksi.html" onclick="openPage('page-interaksi.html','Interaction Performance',this)">
+    </a>
+    <a class="nav-btn" href="page-interaksi.html" data-page="page-interaksi.html" onclick="return openPage(event,'page-interaksi.html','Interaction Performance',this)">
       <i class="fas fa-comments"></i> Interaction Performance
-    </button>
-    <button class="nav-btn" data-page="page-kpi-dashboard.html?tab=kpi" onclick="openPage('page-kpi-dashboard.html?tab=kpi','KPI Performance',this)">
+    </a>
+    <a class="nav-btn" href="page-kpi-dashboard.html?tab=kpi" data-page="page-kpi-dashboard.html?tab=kpi" onclick="return openPage(event,'page-kpi-dashboard.html?tab=kpi','KPI Performance',this)">
       <i class="fas fa-gauge-high"></i> KPI Performance
-    </button>
-    <button class="nav-btn" data-page="page-kpi-dashboard.html?tab=service" onclick="openPage('page-kpi-dashboard.html?tab=service','Service Performance',this)">
+    </a>
+    <a class="nav-btn" href="page-kpi-dashboard.html?tab=service" data-page="page-kpi-dashboard.html?tab=service" onclick="return openPage(event,'page-kpi-dashboard.html?tab=service','Service Performance',this)">
       <i class="fas fa-headset"></i> Service Performance
-    </button>
-    <button class="nav-btn" data-page="page-kpi-dashboard.html?tab=sales" onclick="openPage('page-kpi-dashboard.html?tab=sales','Sales Performance',this)">
+    </a>
+    <a class="nav-btn" href="page-kpi-dashboard.html?tab=sales" data-page="page-kpi-dashboard.html?tab=sales" onclick="return openPage(event,'page-kpi-dashboard.html?tab=sales','Sales Performance',this)">
       <i class="fas fa-arrow-trend-up"></i> Sales Performance
-    </button>
+    </a>
 
     <div class="nav-sec">Input KPI Presentasi</div>
-    <button class="nav-btn" data-page="page-input-kpi.html" onclick="openPage('page-input-kpi.html','Input KPI GraPARI (Bulanan)',this)">
+    <a class="nav-btn" href="page-input-kpi.html" data-page="page-input-kpi.html" onclick="return openPage(event,'page-input-kpi.html','Input KPI GraPARI (Bulanan)',this)">
       <i class="fas fa-pen-to-square"></i> Input KPI GraPARI
-    </button>
+    </a>
 
     <div class="nav-sec">Best of the Best CS</div>
-    <button class="nav-btn" data-page="page-ranking.html" onclick="openPage('page-ranking.html','Ranking & Podium Best CS',this)">
+    <a class="nav-btn" href="page-ranking.html" data-page="page-ranking.html" onclick="return openPage(event,'page-ranking.html','Ranking & Podium Best CS',this)">
       <i class="fas fa-medal"></i> Ranking &amp; Podium
-    </button>
-    <button class="nav-btn" data-page="page-input.html" onclick="openPage('page-input.html','Input Penilaian Best CS',this)">
+    </a>
+    <a class="nav-btn" href="page-input.html" data-page="page-input.html" onclick="return openPage(event,'page-input.html','Input Penilaian Best CS',this)">
       <i class="fas fa-sliders-h"></i> Input Best CS
-    </button>
-    <button class="nav-btn" data-page="page-hk.html" onclick="openPage('page-hk.html','Master HK & Target Prod.',this)">
+    </a>
+    <a class="nav-btn" href="page-hk.html" data-page="page-hk.html" onclick="return openPage(event,'page-hk.html','Master HK & Target Prod.',this)">
       <i class="fas fa-calendar-check"></i> Master HK &amp; Target
-    </button>
-    <button class="nav-btn" data-page="page-history.html" onclick="openPage('page-history.html','Rekap Tren Tahunan',this)">
+    </a>
+    <a class="nav-btn" href="page-history.html" data-page="page-history.html" onclick="return openPage(event,'page-history.html','Rekap Tren Tahunan',this)">
       <i class="fas fa-chart-line"></i> Rekap Tren Tahunan
-    </button>
+    </a>
 
-   <div class="nav-sec">Operasional Internal</div>
-    <button class="nav-btn" data-page="page-shifting.html" onclick="openPage('page-shifting.html','Shifting Otomatis CSR',this)">
+    <div class="nav-sec">Operasional Internal</div>
+    <a class="nav-btn" href="page-shifting.html" data-page="page-shifting.html" onclick="return openPage(event,'page-shifting.html','Shifting Otomatis CSR',this)">
       <i class="fas fa-calendar-days"></i> Shifting Otomatis
-    </button>
+    </a>
 
     <div class="nav-sec">Portal Terhubung</div>
-    <div class="nav-btn portal-link" role="button" tabindex="0" data-page="https://graparipainan.github.io/graparipainan/" onclick="openPage('https://graparipainan.github.io/graparipainan/','Portal Aplikasi GraPARI',this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPage('https://graparipainan.github.io/graparipainan/','Portal Aplikasi GraPARI',this);}">
+    <a class="nav-btn portal-link" href="https://graparipainan.github.io/graparipainan/" data-page="https://graparipainan.github.io/graparipainan/" onclick="return openPage(event,'https://graparipainan.github.io/graparipainan/','Portal Aplikasi GraPARI',this)">
       <i class="fas fa-table-cells-large"></i>
       <span>Portal Aplikasi GraPARI</span>
-      <a class="nav-ext-a" href="https://graparipainan.github.io/graparipainan/" target="_blank" rel="noopener noreferrer" title="Buka di Tab Baru" onclick="event.stopPropagation()"><i class="fas fa-arrow-up-right-from-square"></i></a>
-    </div>
+      <span class="nav-ext-a" title="Buka di Tab Baru" onclick="event.preventDefault();event.stopPropagation();window.open('https://graparipainan.github.io/graparipainan/','_blank','noopener,noreferrer')"><i class="fas fa-arrow-up-right-from-square"></i></span>
+    </a>
   </nav>
 
   <div class="side-foot">
@@ -170,7 +170,11 @@ function setSidebarCollapsed(collapsed) {
   document.getElementById("sidebar").classList.toggle("hide-desktop", collapsed);
   document.getElementById("floatExpand").classList.toggle("show", collapsed);
 }
-function openPage(file, title, btnEl) {
+function openPage(ev, file, title, btnEl) {
+  if (ev && (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || ev.button === 1)) {
+    return true;
+  }
+  if (ev) ev.preventDefault();
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
   if (btnEl) btnEl.classList.add("active");
   document.getElementById("mobTitle").textContent = title;
@@ -178,6 +182,7 @@ function openPage(file, title, btnEl) {
   try { localStorage.setItem(ACTIVE_PAGE_KEY, file); } catch (e) {}
   toggleMenu(false);
   if (file !== "page-presentasi.html") setSidebarCollapsed(false);
+  return false;
 }
 async function doPortalLogout() {
   document.getElementById("appFrame").src = "about:blank";
