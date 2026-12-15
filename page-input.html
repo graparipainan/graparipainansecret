@@ -51,6 +51,7 @@
   <div class="fld"><label>Target Productivity CSR</label><input type="number" step="0.01" id="inpTargetProd" value="12.70" style="width:140px" oninput="recalcAll()"></div>
   <div class="fld"><label>Threshold Sales Fix (%)</label><input type="number" step="1" id="inpFixThr" value="85" style="width:120px" oninput="applyFixThrAll()"></div>
   <button class="btn btn-blue" id="btnPull" onclick="pullFromKpiSheets()"><i class="fas fa-cloud-download-alt"></i> Tarik Otomatis dari Sheet KPI</button>
+ <button class="btn" id="btnPullLiveSales" onclick="pullLiveSalesFromFos()" style="background:#059669;color:#fff"><i class="fas fa-bolt"></i> Tarik Live Halo &amp; IH &rarr; Sheet ACQ</button>
 </div>
 <div id="grapariCtx" class="ctx"></div>
 <div id="csContainer"></div>
@@ -125,6 +126,37 @@ async function pullFromKpiSheets() {
   } catch (e) { showToast(e.message, "error"); }
   finally { btn.disabled = false; btn.innerHTML = '<i class="fas fa-cloud-download-alt"></i> Tarik Otomatis dari Sheet KPI'; }
 }
+
+async function pullLiveSalesFromFos() {
+  const tahun = Number(document.getElementById("selTahun").value), bulan = Number(document.getElementById("selBulan").value);
+  const btn = document.getElementById("btnPullLiveSales");
+  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menarik &amp; Sync ke ACQ...';
+  try {
+    const res = await apiGet({ action: "tarikLiveSalesFos", tahun, bulan });
+    if (!res.success) throw new Error(res.error || "Gagal tarik live Halo & IndiHome");
+    const fixThr = Number(document.getElementById("inpFixThr").value) || 85;
+    const rows = res.csSales || [];
+    if (!rows.length) {
+      showToast(`Belum ada order COMPLETED (Halo/IndiHome) untuk ${BULAN_ID[bulan]} ${tahun}`, "warn");
+    } else {
+      rows.forEach(item => {
+        const key = String(item.namaCs || "").trim().toUpperCase();
+        let target = CURRENT_CS.find(c => String(c.namaCs || "").trim().toUpperCase() === key);
+        if (!target) {
+          target = makeDefaultCsInput(key, fixThr);
+          CURRENT_CS.push(target);
+        }
+        target.salesMobAch = Number(item.salesMobAch || 0);
+        target.salesFixIh = Number(item.salesFixIh || 0);
+      });
+      renderForms();
+      const s = res.summary || {};
+      showToast(`Tarik Live & Sync ACQ berhasil! Halo: ${s.haloCompleted || 0} Completed (${s.haloPsb || 0} PSB + ${s.haloReaktivasi || 0} Reaktivasi${s.haloOpen ? ", " + s.haloOpen + " Open" : ""}) • IndiHome: ${s.ihCompleted || 0} Completed. Sudah ditulis ke sheet ACQUISITION MOBILE & FIX!`);
+    }
+  } catch (e) { showToast(e.message, "error"); }
+  finally { btn.disabled = false; btn.innerHTML = '<i class="fas fa-bolt"></i> Tarik Live Halo &amp; IH → Sheet ACQ'; }
+}
+ 
 function addCsRow() {
   const nm = prompt("Masukkan Nama CS:");
   if (!nm || !nm.trim()) return;
