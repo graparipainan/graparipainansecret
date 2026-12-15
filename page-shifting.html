@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shifting Otomatis — GraPARI Painan</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<style>
+  :root { --bg:#f4f6f9; --surface:#fff; --surface-sub:#f8fafc; --border:#e2e8f0; --border-strong:#cbd5e1; --text:#0f172a; --text-muted:#64748b; --accent:#dc2626; --accent-hover:#b91c1c; --blue:#1d4ed8; --blue-bg:#dbeafe; --purple:#6d28d9; --purple-bg:#ede9fe; --off-bg:#dc2626; --off-fg:#fff; --cuti-bg:#facc15; --cuti-fg:#0f172a; --radius:10px; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Plus Jakarta Sans',sans-serif; background:var(--bg); color:var(--text); padding:18px 20px 32px; font-size:13px; line-height:1.45; }
+  .mono { font-family:'JetBrains Mono',monospace; font-variant-numeric:tabular-nums; }
+  .tnum { font-variant-numeric:tabular-nums; }
+  .page-hd { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; flex-wrap:wrap; }
+  .page-hd-left h1 { font-size:20px; font-weight:800; letter-spacing:-.02em; }
+  .page-hd-meta { font-size:12px; color:var(--text-muted); margin-top:2px; }
+  .hd-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .btn { display:inline-flex; align-items:center; gap:7px; padding:8px 14px; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface); color:var(--text); font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap; transition:background .15s,border-color .15s,transform .12s; }
+  .btn:hover { background:#f8fafc; border-color:#94a3b8; }
+  .btn:active { transform:translateY(1px); }
+  .btn-primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn-primary:hover { background:var(--accent-hover); border-color:var(--accent-hover); }
+  .btn-dark { background:#0f172a; border-color:#0f172a; color:#fff; }
+  .btn-dark:hover { background:#1e293b; border-color:#1e293b; }
+  .btn-green { background:#15803d; border-color:#15803d; color:#fff; }
+  .btn-green:hover { background:#166534; border-color:#166534; }
+  .btn-sm { padding:6px 11px; font-size:12px; }
+  .panel { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; margin-bottom:14px; }
+  .toolbar-row { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .ctrl-group { display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap; }
+  .fld label { display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:4px; }
+  .fld select, .fld input[type="number"], .fld input[type="text"] { height:36px; padding:0 10px; border:1px solid var(--border-strong); border-radius:8px; font-family:inherit; font-size:13px; font-weight:600; color:var(--text); background:var(--surface); }
+  .fld select:focus, .fld input:focus { outline:2px solid rgba(220,38,38,.22); border-color:var(--accent); }
+  .chk-inline { display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface-sub); font-size:12px; font-weight:600; cursor:pointer; user-select:none; }
+  .chk-inline input { accent-color:var(--accent); width:14px; height:14px; }
+  .sub-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding-top:12px; margin-top:12px; border-top:1px solid var(--border); }
+  .seg-tabs { display:inline-flex; align-items:center; gap:4px; padding:3px; background:#f1f5f9; border-radius:8px; }
+  .seg-btn { border:none; background:transparent; padding:6px 12px; border-radius:6px; font-family:inherit; font-size:12px; font-weight:700; color:var(--text-muted); cursor:pointer; white-space:nowrap; }
+  .seg-btn.active { background:#fff; color:var(--text); box-shadow:0 1px 2px rgba(15,23,42,.08); }
+  .brush-bar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .brush-lbl { font-size:11.5px; font-weight:700; color:var(--text-muted); margin-right:2px; }
+  .brush-btn { height:30px; padding:0 10px; border-radius:6px; border:1px solid var(--border-strong); background:#fff; font-family:inherit; font-size:11.5px; font-weight:700; color:var(--text); cursor:pointer; }
+  .brush-btn.active { outline:2px solid #0f172a; outline-offset:1px; }
+  .brush-btn[data-brush="S1"] { background:var(--blue-bg); color:var(--blue); border-color:#93c5fd; }
+  .brush-btn[data-brush="S2"] { background:var(--purple-bg); color:var(--purple); border-color:#c4b5fd; }
+  .brush-btn[data-brush="OFF"] { background:var(--off-bg); color:var(--off-fg); border-color:#b91c1c; }
+  .brush-btn[data-brush="CUTI"] { background:var(--cuti-bg); color:var(--cuti-fg); border-color:#eab308; }
+  .stats-line { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:10px; font-size:12px; color:var(--text-muted); }
+  .stats-line b { color:var(--text); font-weight:700; }
+  .warn-inline { color:#b91c1c; font-weight:700; }
+  .ok-inline { color:#15803d; font-weight:700; }
+  .table-wrap { overflow-x:auto; border:1px solid var(--border-strong); border-radius:8px; background:#fff; user-select:none; }
+  table.shift-tbl { width:100%; border-collapse:collapse; min-width:1080px; font-size:11.5px; }
+  .shift-tbl th, .shift-tbl td { border:1px solid #cbd5e1; text-align:center; vertical-align:middle; padding:0; }
+  .shift-tbl tr.month-banner th { background:#059669; color:#fff; font-size:13px; font-weight:800; letter-spacing:.06em; padding:7px 10px; border-color:#047857; }
+  .shift-tbl thead tr.col-hd th { background:#1e293b; color:#f8fafc; font-weight:700; height:40px; min-width:34px; }
+  .shift-tbl thead tr.col-hd th.name-col { text-align:left; padding:0 10px; min-width:185px; position:sticky; left:0; z-index:4; background:#0f172a; }
+  .shift-tbl thead tr.col-hd th.day-hd { cursor:pointer; }
+  .shift-tbl thead tr.col-hd th.day-hd:hover { background:#334155; }
+  .shift-tbl thead tr.col-hd th.day-hd.is-sun { background:#7f1d1d; color:#fecaca; }
+  .shift-tbl thead tr.col-hd th.day-hd.is-hol { background:#991b1b; color:#fef08a; }
+  .shift-tbl thead tr.col-hd th.day-hd.is-sat { background:#334155; color:#bae6fd; }
+  .day-dow { display:block; font-size:9px; font-weight:600; opacity:.85; line-height:1.1; }
+  .day-num { display:block; font-size:12px; font-weight:800; line-height:1.25; }
+  .shift-tbl thead tr.col-hd th.sum-col { background:#0f172a; min-width:42px; font-size:10px; }
+  .shift-tbl tbody td.name-cell { text-align:left; padding:6px 10px; font-weight:700; background:#fff; position:sticky; left:0; z-index:2; white-space:nowrap; }
+  .name-sub { display:block; font-size:10px; font-weight:500; color:var(--text-muted); }
+  .shift-tbl tbody tr.group-sep td { height:7px; background:#dc2626; border-color:#b91c1c; }
+  .shift-tbl tbody td.cell-val { height:36px; font-weight:800; font-size:10.5px; cursor:pointer; }
+  .shift-tbl tbody td.cell-val:hover { filter:brightness(.93); box-shadow:inset 0 0 0 2px #0f172a; }
+  .v-FULL { background:#fff; color:#0f172a; }
+  .v-S1 { background:#eff6ff; color:#1d4ed8; }
+  .v-S2 { background:#f5f3ff; color:#6d28d9; }
+  .v-OFF { background:#dc2626; color:#fff; }
+  .v-CUTI { background:#facc15; color:#0f172a; }
+  .shift-tbl tbody td.sum-cell { background:#f8fafc; font-weight:700; font-size:11px; color:#334155; padding:0 4px; }
+  .shift-tbl tfoot td { background:#f1f5f9; font-size:10.5px; font-weight:700; color:#334155; height:28px; }
+  .shift-tbl tfoot td.name-cell { text-align:left; padding:0 10px; position:sticky; left:0; z-index:2; background:#e2e8f0; color:#0f172a; }
+  .shift-tbl tfoot td.cov-warn { background:#fee2e2; color:#b91c1c; }
+  .shift-tbl tfoot td.cov-ok { background:#dcfce7; color:#166534; }
+  .legend-box { margin-top:12px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; padding:10px 14px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; font-size:12px; }
+  .legend-grid { display:grid; grid-template-columns:auto 1fr; gap:3px 16px; color:#0c4a6e; }
+  .legend-grid b { color:#0369a1; font-weight:800; }
+  table.roses-tbl { width:100%; border-collapse:collapse; min-width:1280px; font-size:11.5px; }
+  .roses-tbl th, .roses-tbl td { border:1px solid #cbd5e1; text-align:center; padding:6px 5px; white-space:nowrap; }
+  .roses-tbl thead th { background:#0f172a; color:#f8fafc; font-weight:700; font-size:11px; }
+  .roses-tbl thead th:first-child, .roses-tbl tbody td:first-child { position:sticky; left:0; z-index:2; background:#f8fafc; font-weight:800; color:#0f172a; min-width:84px; }
+  .roses-tbl thead th:first-child { background:#0f172a; color:#fff; }
+  .roses-tbl td.rc-OFF { background:#dc2626; color:#fff; font-weight:800; }
+  .roses-tbl td.rc-CUTI { background:#facc15; color:#0f172a; font-weight:800; }
+  .roses-tbl td.rc-NORM { background:#fff; color:#0f172a; font-weight:700; }
+  .two-col { display:grid; grid-template-columns:1fr 1.35fr; gap:14px; }
+  @media (max-width:980px) { .two-col { grid-template-columns:1fr; } }
+  .sec-title { font-size:14px; font-weight:800; margin-bottom:4px; }
+  .sec-desc { font-size:12px; color:var(--text-muted); margin-bottom:12px; }
+  .map-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .staff-tbl { width:100%; border-collapse:collapse; font-size:12px; }
+  .staff-tbl th, .staff-tbl td { padding:7px 8px; border-bottom:1px solid var(--border); text-align:left; }
+  .staff-tbl th { font-size:11px; color:var(--text-muted); font-weight:700; background:var(--surface-sub); }
+  .staff-tbl input[type="text"], .staff-tbl select { height:30px; padding:0 7px; border:1px solid var(--border-strong); border-radius:6px; font-family:inherit; font-size:12px; font-weight:600; width:100%; }
+  .modal-bg { position:fixed; inset:0; background:rgba(15,23,42,.55); display:none; align-items:center; justify-content:center; z-index:1000; padding:16px; }
+  .modal-bg.show { display:flex; }
+  .modal-box { background:#fff; border-radius:12px; padding:20px; width:100%; max-width:440px; border:1px solid var(--border); box-shadow:0 20px 50px rgba(15,23,42,.22); }
+  .modal-box h3 { font-size:16px; font-weight:800; margin-bottom:4px; }
+  .modal-box p { font-size:12px; color:var(--text-muted); margin-bottom:14px; }
+  .modal-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+  .modal-act { display:flex; justify-content:flex-end; gap:8px; margin-top:12px; }
+  .hidden { display:none !important; }
+  .holiday-list { margin-top:8px; font-size:11.5px; color:var(--text-muted); }
+  .holiday-list b { color:#b91c1c; }
+</style>
+</head>
+<body>
+
+<div class="page-hd">
+  <div class="page-hd-left">
+    <h1>Shifting Otomatis Bulanan — GraPARI Painan</h1>
+    <div class="page-hd-meta">Generator jadwal share CS (JPG) &amp; format upload absensi ROSES (Excel) · Khusus Portal Internal</div>
+  </div>
+  <div class="hd-actions">
+    <button class="btn btn-dark" onclick="downloadJpg()"><i class="fas fa-image"></i> Download JPG (Share CS)</button>
+    <button class="btn btn-green" onclick="downloadRosesExcel()"><i class="fas fa-file-excel"></i> Download Excel ROSES</button>
+    <button class="btn" onclick="downloadFullExcel()"><i class="fas fa-table"></i> Excel Arsip (2 Sheet)</button>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="toolbar-row">
+    <div class="ctrl-group">
+      <div class="fld">
+        <label>Bulan</label>
+        <select id="selBulan" onchange="onPeriodChange()"></select>
+      </div>
+      <div class="fld">
+        <label>Tahun</label>
+        <select id="selTahun" onchange="onPeriodChange()"></select>
+      </div>
+      <div class="fld">
+        <label>Pola Rotasi Minggu 1</label>
+        <select id="selSeed">
+          <option value="0">Pola A (Standar GraPARI)</option>
+          <option value="1">Pola B (Geser +1 Minggu)</option>
+          <option value="2">Pola C (Geser +2 Minggu)</option>
+          <option value="3">Pola D (Geser +3 Minggu)</option>
+        </select>
+      </div>
+      <label class="chk-inline" title="Tanggal yang sudah ditandai CUTI tidak tertimpa saat klik Generate Otomatis">
+        <input type="checkbox" id="chkKeepCuti" checked>
+        Pertahankan Cuti
+      </label>
+      <button class="btn btn-primary" onclick="runAutoGenerate()"><i class="fas fa-wand-magic-sparkles"></i> Generate Otomatis</button>
+    </div>
+
+    <div class="ctrl-group">
+      <button class="btn btn-sm" onclick="openCutiModal()"><i class="fas fa-calendar-minus" style="color:#ca8a04"></i> Atur Cuti Cepat</button>
+      <button class="btn btn-sm" onclick="exportJsonBackup()"><i class="fas fa-download"></i> Backup</button>
+      <button class="btn btn-sm" onclick="document.getElementById('inpImportJson').click()"><i class="fas fa-upload"></i> Restore</button>
+      <input type="file" id="inpImportJson" accept=".json" class="hidden" onchange="importJsonBackup(event)">
+    </div>
+  </div>
+
+  <div class="sub-toolbar">
+    <div class="seg-tabs">
+      <button class="seg-btn active" id="tabBtnCs" onclick="switchTab('cs')"><i class="fas fa-users"></i> Jadwal Share CS (Edit)</button>
+      <button class="seg-btn" id="tabBtnRoses" onclick="switchTab('roses')"><i class="fas fa-file-code"></i> Preview Upload ROSES (4 Karyawan)</button>
+      <button class="seg-btn" id="tabBtnCfg" onclick="switchTab('cfg')"><i class="fas fa-sliders"></i> Mapping Kode &amp; Daftar Tim</button>
+    </div>
+
+    <div class="brush-bar" id="brushBar">
+      <span class="brush-lbl">Mode Edit:</span>
+      <button class="brush-btn active" data-brush="CYCLE" onclick="setBrush('CYCLE')">Klik Putar</button>
+      <button class="brush-btn" data-brush="FULL" onclick="setBrush('FULL')">FULL</button>
+      <button class="brush-btn" data-brush="S1" onclick="setBrush('S1')">S1</button>
+      <button class="brush-btn" data-brush="S2" onclick="setBrush('S2')">S2</button>
+      <button class="brush-btn" data-brush="OFF" onclick="setBrush('OFF')">OFF</button>
+      <button class="brush-btn" data-brush="CUTI" onclick="setBrush('CUTI')">CUTI</button>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 1: JADWAL SHARE CS -->
+<div id="viewCs" class="panel">
+  <div class="stats-line">
+    <div>Klik sel untuk ubah shift (atau pilih kuas lalu klik/drag). Klik angka tanggal di header untuk menandai <b>Tanggal Merah</b>.</div>
+    <div id="lblSummaryRight"></div>
+  </div>
+  <div class="table-wrap"><table class="shift-tbl" id="tblShift"></table></div>
+  <div class="holiday-list" id="lblHolidays"></div>
+  <div class="legend-box">
+    <div class="legend-grid">
+      <b>FULL</b>       <span class="mono">07.30 - 17.00 (SENIN - JUMAT), 07.30 - 12.31 (SABTU)</span>
+      <b>SHIFT 1/S1</b> <span class="mono">07.30 - 16.01 (SENIN - JUMAT), 07.30 - 12.31 (SABTU)</span>
+      <b>SHIFT 2/S2</b> <span class="mono">09.00 - 17.00 (SENIN - JUMAT), 07.30 - 12.31 (SABTU)</span>
+    </div>
+    <div style="font-size:11.5px;color:#0369a1;font-weight:600;">Perubahan otomatis tersimpan per bulan di browser portal ini.</div>
+  </div>
+</div>
+
+<!-- TAB 2: PREVIEW UPLOAD ROSES -->
+<div id="viewRoses" class="panel hidden">
+  <div class="stats-line">
+    <div><b>Format Upload ROSES</b> · Hanya menyertakan karyawan dengan centang ROSES (<b>M TAUFIQ SYOBRI ATMAJA</b> &amp; <b>IQBAL</b> otomatis tidak disertakan).</div>
+    <div id="lblRosesMapSummary" class="mono"></div>
+  </div>
+  <div class="table-wrap"><table class="roses-tbl" id="tblRoses"></table></div>
+  <div style="margin-top:10px;font-size:12px;color:var(--text-muted);">
+    Sel berwarna kuning menandakan <b>CUTI</b> pada jadwal CS (default kode <code>F</code> seperti format ROSES sebelumnya; bisa diubah ke <code>CT</code> di tab <b>Mapping Kode &amp; Daftar Tim</b>).
+  </div>
+</div>
+
+<!-- TAB 3: MAPPING KODE & DAFTAR TIM -->
+<div id="viewCfg" class="hidden">
+  <div class="two-col">
+    <div class="panel">
+      <div class="sec-title">Mapping Kode Shift ke Sistem ROSES</div>
+      <div class="sec-desc">Sesuaikan kode upload ROSES jika ada perubahan ketentuan HR. Default mengikuti format file upload terakhir.</div>
+      <div class="map-grid">
+        <div class="fld"><label>FULL (Senin–Jumat · 08.00–17.00)</label><input type="text" id="mapFull" onchange="saveMappingFromUi()"></div>
+        <div class="fld"><label>FULL Sabtu (default F / opsi N13)</label><input type="text" id="mapFullSat" onchange="saveMappingFromUi()"></div>
+        <div class="fld"><label>S1 / Shift 1 (08.00–16.00)</label><input type="text" id="mapS1" onchange="saveMappingFromUi()"></div>
+        <div class="fld"><label>S2 / Shift 2 (09.00–17.00)</label><input type="text" id="mapS2" onchange="saveMappingFromUi()"></div>
+        <div class="fld"><label>OFF / Tanggal Merah (OFF / X)</label><input type="text" id="mapOff" onchange="saveMappingFromUi()"></div>
+        <div class="fld"><label>CUTI (F kuning / CT)</label><input type="text" id="mapCuti" onchange="saveMappingFromUi()"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
+        <button class="btn btn-sm" onclick="applyRosesPreset('default')">Preset Standar (F / B13 / B17 / OFF / Cuti=F)</button>
+        <button class="btn btn-sm" onclick="applyRosesPreset('strict')">Preset Kode Ketat (N13 Sabtu / X / CT)</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+        <div class="sec-title" style="margin:0;">Daftar Tim &amp; EmpNo ROSES</div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-sm" onclick="addStaffRow()"><i class="fas fa-plus"></i> Tambah</button>
+          <button class="btn btn-sm" onclick="resetDefaultTeam()">Reset Default</button>
+        </div>
+      </div>
+      <div class="sec-desc">Centang <b>ROSES</b> hanya untuk karyawan yang masuk file upload absensi ROSES. Urutan Excel ROSES mengikuti kolom <b>Urut</b>.</div>
+      <div style="overflow-x:auto;"><table class="staff-tbl" id="tblStaffCfg"></table></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ATUR CUTI CEPAT -->
+<div class="modal-bg" id="cutiModal" onclick="if(event.target===this)closeCutiModal()">
+  <div class="modal-box">
+    <h3>Atur Cuti / Blok Shift Cepat</h3>
+    <p>Terapkan status CUTI (atau shift lain) untuk rentang tanggal sekaligus pada karyawan terpilih.</p>
+    <div class="fld" style="margin-bottom:10px;"><label>Nama Karyawan</label><select id="cutiEmp" style="width:100%;"></select></div>
+    <div class="modal-grid">
+      <div class="fld"><label>Dari Tanggal</label><input type="number" id="cutiFrom" min="1" max="31" value="1"></div>
+      <div class="fld"><label>Sampai Tanggal</label><input type="number" id="cutiTo" min="1" max="31" value="3"></div>
+    </div>
+    <div class="fld" style="margin-bottom:10px;">
+      <label>Status yang Diterapkan</label>
+      <select id="cutiVal" style="width:100%;">
+        <option value="CUTI">CUTI (Kuning)</option>
+        <option value="OFF">OFF (Merah)</option>
+        <option value="FULL">FULL</option>
+        <option value="S1">S1</option>
+        <option value="S2">S2</option>
+      </select>
+    </div>
+    <label class="chk-inline" style="width:100%;"><input type="checkbox" id="cutiSkipOff" checked> Lewati hari Minggu &amp; Tanggal Merah (tetap OFF)</label>
+    <div class="modal-act">
+      <button class="btn" onclick="closeCutiModal()">Batal</button>
+      <button class="btn btn-primary" onclick="applyQuickRange()">Terapkan</button>
+    </div>
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+const SHIFT_ORDER = ["FULL", "S1", "S2", "OFF", "CUTI"];
+const DOW_SHORT = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+const MONTHS_UPPER = ["", "JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI", "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"];
+const MONTHS_LABEL = ["", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+const DEFAULT_TEAM = [
+  { id: "ari",    nama: "MUHAMMAD ARI RAFLI",     group: "CSR",     empNo: "212374", includeRoses: true,  rosesOrder: 2 },
+  { id: "putri",  nama: "PUTRI RAHAYU",           group: "CSR",     empNo: "261741", includeRoses: true,  rosesOrder: 3 },
+  { id: "haura",  nama: "HAURA PUTRI AZIZI",      group: "CSR",     empNo: "227316", includeRoses: true,  rosesOrder: 4 },
+  { id: "yon",    nama: "SEPRYANDA YON",          group: "TL",      empNo: "205818", includeRoses: true,  rosesOrder: 1 },
+  { id: "syobri", nama: "M TAUFIQ SYOBRI ATMAJA", group: "SUPPORT", empNo: "",       includeRoses: false, rosesOrder: 99 },
+  { id: "iqbal",  nama: "IQBAL",                  group: "SUPPORT", empNo: "",       includeRoses: false, rosesOrder: 100 }
+];
+
+const DEFAULT_ROSES_MAP = { FULL: "F", FULL_SAT: "F", S1: "B13", S2: "B17", OFF: "OFF", CUTI: "F" };
+
+const ID_HOLIDAYS = {
+  "2025-01": { 1: "Tahun Baru", 27: "Isra Mikraj", 29: "Imlek" },
+  "2025-03": { 29: "Nyepi", 31: "Idul Fitri" },
+  "2025-04": { 1: "Idul Fitri", 18: "Wafat Yesus" },
+  "2025-05": { 1: "Hari Buruh", 12: "Waisak", 29: "Kenaikan Yesus" },
+  "2025-06": { 1: "Lahir Pancasila", 6: "Idul Adha", 27: "Tahun Baru Islam" },
+  "2025-08": { 17: "HUT RI" },
+  "2025-09": { 5: "Maulid Nabi" },
+  "2025-12": { 25: "Hari Raya Natal" },
+  "2026-01": { 1: "Tahun Baru", 16: "Isra Mikraj" },
+  "2026-02": { 17: "Imlek" },
+  "2026-03": { 19: "Nyepi", 21: "Idul Fitri", 22: "Idul Fitri" },
+  "2026-04": { 3: "Wafat Yesus" },
+  "2026-05": { 1: "Hari Buruh", 14: "Kenaikan Yesus", 27: "Idul Adha", 31: "Waisak" },
+  "2026-06": { 1: "Lahir Pancasila", 16: "Tahun Baru Islam" },
+  "2026-08": { 17: "HUT RI", 25: "Maulid Nabi" },
+  "2026-12": { 25: "Hari Raya Natal" },
+  "2027-01": { 1: "Tahun Baru", 5: "Isra Mikraj" },
+  "2027-02": { 6: "Imlek" },
+  "2027-03": { 9: "Nyepi", 10: "Idul Fitri", 11: "Idul Fitri", 26: "Wafat Yesus" },
+  "2027-05": { 1: "Hari Buruh", 6: "Kenaikan Yesus", 16: "Idul Adha", 20: "Waisak" },
+  "2027-06": { 1: "Lahir Pancasila", 6: "Tahun Baru Islam" },
+  "2027-08": { 14: "Maulid Nabi", 17: "HUT RI" },
+  "2027-12": { 25: "Hari Raya Natal" }
+};
+
+const STORAGE_TEAM_KEY = "gp_shifting_team_v1";
+const STORAGE_MAP_KEY  = "gp_shifting_roses_map_v1";
+const STORAGE_SCHED_PREFIX = "gp_shifting_sched_v1_";
+
+let teamList = [], rosesMap = { ...DEFAULT_ROSES_MAP };
+let curYear = new Date().getFullYear(), curMonth = new Date().getMonth() + 1;
+let curSchedule = {}, curHolidays = {};
+let activeBrush = "CYCLE", isMouseDown = false, activeTab = "cs";
+
+const toastSafe = (msg, type) => typeof showToast === "function" ? showToast(msg, type || "success") : console.log(msg);
+const escSafe = s => typeof escHtmlSafe === "function" ? escHtmlSafe(s) : String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+const getDaysInMonth = (y, m) => new Date(y, m, 0).getDate();
+const getDow = (y, m, d) => new Date(y, m - 1, d).getDay();
+const pad2 = n => String(n).padStart(2, "0");
+const periodKey = (y, m) => `${y}-${pad2(m)}`;
+
+function loadConfig() {
+  try {
+    const rawTeam = localStorage.getItem(STORAGE_TEAM_KEY);
+    teamList = rawTeam ? JSON.parse(rawTeam) : JSON.parse(JSON.stringify(DEFAULT_TEAM));
+    if (!Array.isArray(teamList) || !teamList.length) teamList = JSON.parse(JSON.stringify(DEFAULT_TEAM));
+  } catch (e) { teamList = JSON.parse(JSON.stringify(DEFAULT_TEAM)); }
+  try {
+    const rawMap = localStorage.getItem(STORAGE_MAP_KEY);
+    rosesMap = rawMap ? { ...DEFAULT_ROSES_MAP, ...JSON.parse(rawMap) } : { ...DEFAULT_ROSES_MAP };
+  } catch (e) { rosesMap = { ...DEFAULT_ROSES_MAP }; }
+}
+
+function saveConfig() {
+  try {
+    localStorage.setItem(STORAGE_TEAM_KEY, JSON.stringify(teamList));
+    localStorage.setItem(STORAGE_MAP_KEY, JSON.stringify(rosesMap));
+  } catch (e) {}
+}
+
+function saveCurrentMonth() {
+  try {
+    localStorage.setItem(STORAGE_SCHED_PREFIX + periodKey(curYear, curMonth), JSON.stringify({
+      year: curYear, month: curMonth,
+      seed: Number(document.getElementById("selSeed").value || 0),
+      holidays: curHolidays, schedule: curSchedule, updatedAt: new Date().toISOString()
+    }));
+  } catch (e) {}
+}
+
+function loadMonthState(y, m) {
+  const pk = periodKey(y, m);
+  try {
+    const raw = localStorage.getItem(STORAGE_SCHED_PREFIX + pk);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.schedule) {
+        curHolidays = parsed.holidays || { ...(ID_HOLIDAYS[pk] || {}) };
+        curSchedule = parsed.schedule;
+        if (parsed.seed != null) document.getElementById("selSeed").value = String(parsed.seed);
+        ensureTeamDaysPopulated();
+        return;
+      }
+    }
+  } catch (e) {}
+  curHolidays = { ...(ID_HOLIDAYS[pk] || {}) };
+  curSchedule = buildAutoSchedule(y, m, Number(document.getElementById("selSeed").value || 0), curHolidays, null);
+  saveCurrentMonth();
+}
+
+function ensureTeamDaysPopulated() {
+  const days = getDaysInMonth(curYear, curMonth);
+  teamList.forEach(emp => {
+    if (!curSchedule[emp.id]) curSchedule[emp.id] = {};
+    for (let d = 1; d <= days; d++) {
+      if (!curSchedule[emp.id][d]) {
+        const dow = getDow(curYear, curMonth, d);
+        curSchedule[emp.id][d] = (dow === 0 || curHolidays[d]) ? "OFF" : "FULL";
+      }
+    }
+  });
+}
+
+function buildAutoSchedule(year, month, seedOffset, holidaysObj, prevScheduleForCuti) {
+  const days = getDaysInMonth(year, month);
+  const res = {};
+  teamList.forEach(emp => { res[emp.id] = {}; });
+
+  const csrList = teamList.filter(e => e.group === "CSR");
+  const tlList  = teamList.filter(e => e.group === "TL");
+  const supList = teamList.filter(e => e.group === "SUPPORT");
+
+  let weekIdx = 0, satIdx = 0;
+  const csrWeekPatterns3 = [
+    ["S1",   "FULL", "S2"],
+    ["FULL", "S2",   "FULL"],
+    ["FULL", "S1",   "S2"],
+    ["S2",   "FULL", "FULL"]
+  ];
+  const csrSatPatterns3 = [
+    ["FULL", "OFF",  "FULL"],
+    ["OFF",  "FULL", "OFF"],
+    ["OFF",  "FULL", "FULL"],
+    ["FULL", "OFF",  "OFF"]
+  ];
+
+  for (let d = 1; d <= days; d++) {
+    const dow = getDow(year, month, d);
+    if (d > 1 && dow === 1) weekIdx++;
+
+    if (dow === 0 || (holidaysObj && holidaysObj[d])) {
+      teamList.forEach(emp => { res[emp.id][d] = "OFF"; });
+      continue;
+    }
+
+    if (dow === 1) {
+      teamList.forEach(emp => { res[emp.id][d] = "FULL"; });
+    } else if (dow === 6) {
+      const sSlot = (satIdx + seedOffset) % 4;
+      if (csrList.length === 3) {
+        const pat = csrSatPatterns3[sSlot];
+        csrList.forEach((emp, i) => { res[emp.id][d] = pat[i]; });
+      } else {
+        csrList.forEach((emp, i) => { res[emp.id][d] = ((i + satIdx + seedOffset) % 2 === 0) ? "FULL" : "OFF"; });
+      }
+      tlList.forEach((emp, i) => { res[emp.id][d] = ((sSlot + i) % 2 === 1) ? "FULL" : "OFF"; });
+      supList.forEach((emp, i) => { res[emp.id][d] = ((sSlot + i) % 2 === 1) ? "FULL" : "OFF"; });
+      satIdx++;
+    } else {
+      const wSlot = (weekIdx + seedOffset) % 4;
+      if (csrList.length === 3) {
+        const pat = csrWeekPatterns3[wSlot];
+        csrList.forEach((emp, i) => { res[emp.id][d] = pat[(i + seedOffset) % 3]; });
+      } else {
+        const fb = ["S1", "FULL", "S2", "FULL"];
+        csrList.forEach((emp, i) => { res[emp.id][d] = fb[(i + weekIdx + seedOffset) % fb.length]; });
+      }
+      tlList.forEach((emp, i) => { res[emp.id][d] = ((wSlot + i) % 2 === 0) ? "FULL" : "S2"; });
+      supList.forEach((emp, i) => { res[emp.id][d] = ((wSlot + i) % 2 === 0) ? "FULL" : "S1"; });
+    }
+
+    if (prevScheduleForCuti) {
+      teamList.forEach(emp => {
+        if (prevScheduleForCuti[emp.id] && prevScheduleForCuti[emp.id][d] === "CUTI") res[emp.id][d] = "CUTI";
+      });
+    }
+  }
+  return res;
+}
+
+function mapToRosesCode(shiftVal, dow) {
+  if (shiftVal === "OFF") return rosesMap.OFF || "OFF";
+  if (shiftVal === "CUTI") return rosesMap.CUTI || "F";
+  if (shiftVal === "S1") return rosesMap.S1 || "B13";
+  if (shiftVal === "S2") return rosesMap.S2 || "B17";
+  if (shiftVal === "FULL" && dow === 6) return rosesMap.FULL_SAT || rosesMap.FULL || "F";
+  return rosesMap.FULL || "F";
+}
+
+function getRosesMembers() {
+  return teamList.filter(e => e.includeRoses).slice().sort((a, b) => (Number(a.rosesOrder) || 99) - (Number(b.rosesOrder) || 99));
+}
+
+function getGroupedTeamOrder() {
+  const ordered = [];
+  ["CSR", "TL", "SUPPORT"].forEach(g => {
+    const members = teamList.filter(e => e.group === g);
+    if (members.length) {
+      if (ordered.length) ordered.push({ isDivider: true });
+      members.forEach(m => ordered.push(m));
+    }
+  });
+  return ordered;
+}
+
+function renderCsTable() {
+  const days = getDaysInMonth(curYear, curMonth);
+  const rows = getGroupedTeamOrder();
+  let html = `<thead>
+    <tr class="month-banner"><th colspan="${days + 7}">${MONTHS_UPPER[curMonth]} ${curYear} — JADWAL SHIFTING GRAPARI PAINAN</th></tr>
+    <tr class="col-hd"><th class="name-col">NAMA CSR / TIM</th>`;
+  for (let d = 1; d <= days; d++) {
+    const dow = getDow(curYear, curMonth, d), isHol = Boolean(curHolidays[d]);
+    const cls = isHol ? "is-hol" : (dow === 0 ? "is-sun" : (dow === 6 ? "is-sat" : ""));
+    const tip = isHol ? `Tanggal Merah: ${curHolidays[d]} (klik batal)` : `Klik untuk Tanggal Merah (${DOW_SHORT[dow]} ${d})`;
+    html += `<th class="day-hd ${cls}" title="${escSafe(tip)}" onclick="toggleHoliday(${d})"><span class="day-dow">${DOW_SHORT[dow]}</span><span class="day-num tnum">${d}</span></th>`;
+  }
+  html += `<th class="sum-col">FULL</th><th class="sum-col">S1</th><th class="sum-col">S2</th><th class="sum-col">OFF</th><th class="sum-col">CUTI</th><th class="sum-col">HK</th></tr></thead><tbody>`;
+
+  rows.forEach(item => {
+    if (item.isDivider) { html += `<tr class="group-sep"><td colspan="${days + 7}"></td></tr>`; return; }
+    const emp = item, cnt = { FULL:0, S1:0, S2:0, OFF:0, CUTI:0 };
+    const subTxt = emp.includeRoses ? `${emp.group} · ROSES ${emp.empNo || "-"}` : `${emp.group} · Non-ROSES`;
+    html += `<tr><td class="name-cell">${escSafe(emp.nama)}<span class="name-sub">${escSafe(subTxt)}</span></td>`;
+    for (let d = 1; d <= days; d++) {
+      const val = (curSchedule[emp.id] && curSchedule[emp.id][d]) || "FULL";
+      if (cnt[val] !== undefined) cnt[val]++;
+      html += `<td class="cell-val v-${val}" onmousedown="onCellMouseDown(event,'${escSafe(emp.id)}',${d})" onmouseenter="onCellMouseEnter('${escSafe(emp.id)}',${d})">${val}</td>`;
+    }
+    const hk = cnt.FULL + cnt.S1 + cnt.S2;
+    html += `<td class="sum-cell tnum">${cnt.FULL}</td><td class="sum-cell tnum">${cnt.S1}</td><td class="sum-cell tnum">${cnt.S2}</td><td class="sum-cell tnum">${cnt.OFF}</td><td class="sum-cell tnum">${cnt.CUTI}</td><td class="sum-cell tnum" style="color:#0f172a;background:#e2e8f0;">${hk}</td></tr>`;
+  });
+  html += `</tbody><tfoot><tr><td class="name-cell">HADIR (CSR / TOTAL)</td>`;
+
+  const csrCount = teamList.filter(e => e.group === "CSR").length;
+  const warnDays = [];
+  for (let d = 1; d <= days; d++) {
+    const dow = getDow(curYear, curMonth, d), isHol = Boolean(curHolidays[d]);
+    let totIn = 0, csrIn = 0;
+    teamList.forEach(e => {
+      const v = (curSchedule[e.id] && curSchedule[e.id][d]) || "OFF";
+      if (v === "FULL" || v === "S1" || v === "S2") { totIn++; if (e.group === "CSR") csrIn++; }
+    });
+    let cls = "";
+    if (dow !== 0 && !isHol) {
+      const minCsr = dow === 6 ? 1 : Math.min(2, csrCount);
+      if (csrIn < minCsr) { cls = "cov-warn"; warnDays.push(`${d} (${DOW_SHORT[dow]}: ${csrIn} CSR)`); }
+      else cls = "cov-ok";
+    }
+    html += `<td class="tnum ${cls}" title="CSR hadir: ${csrIn}, Total tim: ${totIn}">${csrIn}/${totIn}</td>`;
+  }
+  html += `<td colspan="6" style="font-size:10px;color:#475569;">Hadir / Hari</td></tr></tfoot>`;
+  document.getElementById("tblShift").innerHTML = html;
+
+  const holEntries = Object.keys(curHolidays).map(Number).sort((a,b) => a - b);
+  document.getElementById("lblHolidays").innerHTML = holEntries.length
+    ? `Tanggal Merah aktif: ` + holEntries.map(d => `<b>${d} ${MONTHS_LABEL[curMonth]}</b> (${escSafe(curHolidays[d])})`).join(" · ") + ` — klik tanggal di header untuk ubah.`
+    : `Tidak ada Tanggal Merah di bulan ini. Klik angka tanggal di header jika ingin menandai Tanggal Merah.`;
+
+  document.getElementById("lblSummaryRight").innerHTML = warnDays.length
+    ? `<span class="warn-inline"><i class="fas fa-triangle-exclamation"></i> Cek kuota CSR tgl: ${warnDays.slice(0, 5).join(", ")}${warnDays.length > 5 ? " ..." : ""}</span>`
+    : `<span class="ok-inline"><i class="fas fa-circle-check"></i> Kuota CSR harian terpenuhi semua hari kerja</span>`;
+}
+
+function renderRosesTable() {
+  const days = getDaysInMonth(curYear, curMonth);
+  const members = getRosesMembers();
+  let html = `<thead><tr><th>EmpNo</th>`;
+  for (let d = 1; d <= days; d++) html += `<th class="mono">${pad2(d)}/${pad2(curMonth)}/${curYear}</th>`;
+  html += `</tr></thead><tbody>`;
+  members.forEach(emp => {
+    html += `<tr><td class="mono" title="${escSafe(emp.nama)}">${escSafe(emp.empNo || "-")}</td>`;
+    for (let d = 1; d <= days; d++) {
+      const dow = getDow(curYear, curMonth, d);
+      const rawVal = (curSchedule[emp.id] && curSchedule[emp.id][d]) || "FULL";
+      const code = mapToRosesCode(rawVal, dow);
+      const cls = rawVal === "OFF" ? "rc-OFF" : (rawVal === "CUTI" ? "rc-CUTI" : "rc-NORM");
+      html += `<td class="mono ${cls}" title="${escSafe(emp.nama)} · ${pad2(d)}/${pad2(curMonth)}/${curYear} (${rawVal})">${escSafe(code)}</td>`;
+    }
+    html += `</tr>`;
+  });
+  html += `</tbody>`;
+  document.getElementById("tblRoses").innerHTML = html;
+  document.getElementById("lblRosesMapSummary").textContent =
+    `FULL=${rosesMap.FULL} · Sabtu=${rosesMap.FULL_SAT} · S1=${rosesMap.S1} · S2=${rosesMap.S2} · OFF=${rosesMap.OFF} · CUTI=${rosesMap.CUTI}`;
+}
+
+function renderConfigTab() {
+  document.getElementById("mapFull").value    = rosesMap.FULL;
+  document.getElementById("mapFullSat").value = rosesMap.FULL_SAT;
+  document.getElementById("mapS1").value      = rosesMap.S1;
+  document.getElementById("mapS2").value      = rosesMap.S2;
+  document.getElementById("mapOff").value     = rosesMap.OFF;
+  document.getElementById("mapCuti").value    = rosesMap.CUTI;
+
+  let html = `<thead><tr><th>Nama</th><th style="width:92px;">Grup</th><th style="width:92px;">EmpNo</th><th style="width:58px;text-align:center;">ROSES</th><th style="width:62px;">Urut</th><th style="width:38px;"></th></tr></thead><tbody>`;
+  teamList.forEach((emp, idx) => {
+    html += `<tr>
+      <td><input type="text" value="${escSafe(emp.nama)}" onchange="updateStaffField(${idx},'nama',this.value)"></td>
+      <td><select onchange="updateStaffField(${idx},'group',this.value)"><option value="CSR" ${emp.group==="CSR"?"selected":""}>CSR</option><option value="TL" ${emp.group==="TL"?"selected":""}>TL</option><option value="SUPPORT" ${emp.group==="SUPPORT"?"selected":""}>SUPPORT</option></select></td>
+      <td><input type="text" class="mono" value="${escSafe(emp.empNo || "")}" placeholder="-" onchange="updateStaffField(${idx},'empNo',this.value)"></td>
+      <td style="text-align:center;"><input type="checkbox" ${emp.includeRoses?"checked":""} style="width:16px;height:16px;accent-color:#dc2626;" onchange="updateStaffField(${idx},'includeRoses',this.checked)"></td>
+      <td><input type="text" class="mono" value="${emp.rosesOrder || idx + 1}" onchange="updateStaffField(${idx},'rosesOrder',Number(this.value)||99)"></td>
+      <td><button class="btn btn-sm" style="padding:4px 7px;color:#b91c1c;" onclick="removeStaffRow(${idx})"><i class="fas fa-trash"></i></button></td>
+    </tr>`;
+  });
+  document.getElementById("tblStaffCfg").innerHTML = html + `</tbody>`;
+}
+
+function saveMappingFromUi() {
+  rosesMap = {
+    FULL: (document.getElementById("mapFull").value || "F").trim(),
+    FULL_SAT: (document.getElementById("mapFullSat").value || "F").trim(),
+    S1: (document.getElementById("mapS1").value || "B13").trim(),
+    S2: (document.getElementById("mapS2").value || "B17").trim(),
+    OFF: (document.getElementById("mapOff").value || "OFF").trim(),
+    CUTI: (document.getElementById("mapCuti").value || "F").trim()
+  };
+  saveConfig(); renderRosesTable(); toastSafe("Mapping kode ROSES tersimpan.");
+}
+
+function applyRosesPreset(mode) {
+  rosesMap = mode === "strict"
+    ? { FULL: "F", FULL_SAT: "N13", S1: "B13", S2: "B17", OFF: "X", CUTI: "CT" }
+    : { ...DEFAULT_ROSES_MAP };
+  saveConfig(); renderConfigTab(); renderRosesTable(); toastSafe("Preset kode ROSES diterapkan.");
+}
+
+function updateStaffField(idx, field, val) {
+  if (!teamList[idx]) return;
+  teamList[idx][field] = typeof val === "string" ? val.trim() : val;
+  saveConfig(); ensureTeamDaysPopulated(); renderAll();
+}
+
+function addStaffRow() {
+  teamList.push({ id: "emp_" + Date.now(), nama: "KARYAWAN BARU", group: "CSR", empNo: "", includeRoses: false, rosesOrder: teamList.length + 1 });
+  saveConfig(); ensureTeamDaysPopulated(); saveCurrentMonth(); renderAll();
+}
+
+function removeStaffRow(idx) {
+  if (teamList.length <= 1) { toastSafe("Minimal harus ada 1 karyawan.", "error"); return; }
+  teamList.splice(idx, 1); saveConfig(); renderAll();
+}
+
+function resetDefaultTeam() {
+  teamList = JSON.parse(JSON.stringify(DEFAULT_TEAM));
+  saveConfig(); ensureTeamDaysPopulated(); saveCurrentMonth(); renderAll();
+  toastSafe("Daftar tim dikembalikan ke default GraPARI Painan.");
+}
+
+function setBrush(b) {
+  activeBrush = b;
+  document.querySelectorAll(".brush-btn").forEach(el => el.classList.toggle("active", el.getAttribute("data-brush") === b));
+}
+
+function applyCellEdit(empId, day) {
+  if (!curSchedule[empId]) curSchedule[empId] = {};
+  const cur = curSchedule[empId][day] || "FULL";
+  const nextVal = activeBrush === "CYCLE" ? SHIFT_ORDER[(SHIFT_ORDER.indexOf(cur) + 1) % SHIFT_ORDER.length] : activeBrush;
+  if (cur === nextVal) return;
+  curSchedule[empId][day] = nextVal;
+  saveCurrentMonth(); renderCsTable();
+  if (activeTab === "roses") renderRosesTable();
+}
+
+function onCellMouseDown(ev, empId, day) { ev.preventDefault(); isMouseDown = true; applyCellEdit(empId, day); }
+function onCellMouseEnter(empId, day) { if (isMouseDown && activeBrush !== "CYCLE") applyCellEdit(empId, day); }
+document.addEventListener("mouseup", () => { isMouseDown = false; });
+
+function toggleHoliday(day) {
+  if (curHolidays[day]) {
+    delete curHolidays[day];
+    if (getDow(curYear, curMonth, day) !== 0) {
+      teamList.forEach(emp => { if (curSchedule[emp.id][day] === "OFF") curSchedule[emp.id][day] = "FULL"; });
+    }
+    toastSafe(`Tanggal ${day} ${MONTHS_LABEL[curMonth]} dibatalkan sebagai Tanggal Merah.`);
+  } else {
+    curHolidays[day] = "Tanggal Merah";
+    teamList.forEach(emp => { curSchedule[emp.id][day] = "OFF"; });
+    toastSafe(`Tanggal ${day} ${MONTHS_LABEL[curMonth]} ditandai Tanggal Merah (semua OFF).`);
+  }
+  saveCurrentMonth(); renderAll();
+}
+
+function runAutoGenerate() {
+  const seed = Number(document.getElementById("selSeed").value || 0);
+  const keepCuti = document.getElementById("chkKeepCuti").checked;
+  curSchedule = buildAutoSchedule(curYear, curMonth, seed, curHolidays, keepCuti ? curSchedule : null);
+  saveCurrentMonth(); renderAll();
+  toastSafe(`Jadwal otomatis ${MONTHS_LABEL[curMonth]} ${curYear} berhasil dibuat!`);
+}
+
+function openCutiModal() {
+  document.getElementById("cutiEmp").innerHTML = teamList.map(e => `<option value="${escSafe(e.id)}">${escSafe(e.nama)} (${e.group})</option>`).join("");
+  const maxD = getDaysInMonth(curYear, curMonth);
+  document.getElementById("cutiFrom").max = maxD;
+  document.getElementById("cutiTo").max = maxD;
+  document.getElementById("cutiModal").classList.add("show");
+}
+function closeCutiModal() { document.getElementById("cutiModal").classList.remove("show"); }
+
+function applyQuickRange() {
+  const empId = document.getElementById("cutiEmp").value, maxD = getDaysInMonth(curYear, curMonth);
+  let f = Math.max(1, Math.min(maxD, Number(document.getElementById("cutiFrom").value) || 1));
+  let t = Math.max(1, Math.min(maxD, Number(document.getElementById("cutiTo").value) || f));
+  if (t < f) { const tmp = f; f = t; t = tmp; }
+  const val = document.getElementById("cutiVal").value, skipOff = document.getElementById("cutiSkipOff").checked;
+  if (!curSchedule[empId]) curSchedule[empId] = {};
+  for (let d = f; d <= t; d++) {
+    if (skipOff && (getDow(curYear, curMonth, d) === 0 || curHolidays[d])) continue;
+    curSchedule[empId][d] = val;
+  }
+  saveCurrentMonth(); renderAll(); closeCutiModal();
+  toastSafe(`Status ${val} diterapkan untuk tanggal ${f}–${t}.`);
+}
+
+// ==================== EXPORT JPG HD (FORMAT SHARE CS GAMBAR 1) ====================
+function downloadJpg() {
+  const days = getDaysInMonth(curYear, curMonth), rows = getGroupedTeamOrder();
+  const scale = 2, padX = 28, padY = 26, nameW = 240, dayW = 46;
+  const tblW = nameW + days * dayW, bannerH = 38, hdH = 44, rowH = 34, divH = 12, legendH = 88;
+  const bodyH = rows.reduce((s, r) => s + (r.isDivider ? divH : rowH), 0);
+  const totalW = tblW + padX * 2, totalH = padY + bannerH + hdH + bodyH + 18 + legendH + padY;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = totalW * scale; canvas.height = totalH * scale;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(scale, scale);
+
+  ctx.fillStyle = "#e11d48"; ctx.fillRect(0, 0, totalW, totalH);
+  const x0 = padX; let y = padY;
+
+  ctx.fillStyle = "#00994d"; ctx.fillRect(x0, y, tblW, bannerH);
+  ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 1.2; ctx.strokeRect(x0, y, tblW, bannerH);
+  ctx.fillStyle = "#ffffff"; ctx.font = "800 18px 'Plus Jakarta Sans', Arial, sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(`${MONTHS_UPPER[curMonth]} ${curYear} — SHIFTING GRAPARI PAINAN`, x0 + tblW / 2, y + bannerH / 2);
+  y += bannerH;
+
+  ctx.fillStyle = "#7c5a00"; ctx.fillRect(x0, y, tblW, hdH);
+  ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 1; ctx.strokeRect(x0, y, nameW, hdH);
+  ctx.fillStyle = "#ffffff"; ctx.font = "800 13px 'Plus Jakarta Sans', Arial, sans-serif";
+  ctx.textAlign = "left"; ctx.fillText("NAMA CSR", x0 + 12, y + hdH / 2);
+
+  for (let d = 1; d <= days; d++) {
+    const cx = x0 + nameW + (d - 1) * dayW, dow = getDow(curYear, curMonth, d), isHol = Boolean(curHolidays[d]);
+    if (isHol || dow === 0) { ctx.fillStyle = "#991b1b"; ctx.fillRect(cx, y, dayW, hdH); }
+    else if (dow === 6) { ctx.fillStyle = "#5c4300"; ctx.fillRect(cx, y, dayW, hdH); }
+    ctx.strokeStyle = "#0f172a"; ctx.strokeRect(cx, y, dayW, hdH);
+    ctx.fillStyle = isHol ? "#fef08a" : (dow === 0 ? "#fecaca" : "#fef3c7");
+    ctx.font = "700 10px 'Plus Jakarta Sans', Arial, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(DOW_SHORT[dow], cx + dayW / 2, y + 13);
+    ctx.fillStyle = "#ffffff"; ctx.font = "800 13px 'Plus Jakarta Sans', Arial, sans-serif";
+    ctx.fillText(String(d), cx + dayW / 2, y + 30);
+  }
+  y += hdH;
+
+  rows.forEach(item => {
+    if (item.isDivider) {
+      ctx.fillStyle = "#e11d48"; ctx.fillRect(x0, y, tblW, divH);
+      ctx.strokeStyle = "#0f172a"; ctx.strokeRect(x0, y, tblW, divH);
+      y += divH; return;
+    }
+    const emp = item;
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(x0, y, nameW, rowH);
+    ctx.strokeStyle = "#0f172a"; ctx.strokeRect(x0, y, nameW, rowH);
+    ctx.fillStyle = "#0f172a"; ctx.font = "700 12.5px 'Plus Jakarta Sans', Arial, sans-serif";
+    ctx.textAlign = "left"; ctx.fillText(emp.nama, x0 + 10, y + rowH / 2);
+
+    for (let d = 1; d <= days; d++) {
+      const cx = x0 + nameW + (d - 1) * dayW, val = (curSchedule[emp.id] && curSchedule[emp.id][d]) || "FULL";
+      let bg = "#ffffff", fg = "#0f172a";
+      if (val === "OFF") { bg = "#dc2626"; fg = "#ffffff"; }
+      else if (val === "CUTI") { bg = "#facc15"; fg = "#0f172a"; }
+      else if (val === "S1") { bg = "#eff6ff"; fg = "#1d4ed8"; }
+      else if (val === "S2") { bg = "#f5f3ff"; fg = "#6d28d9"; }
+      ctx.fillStyle = bg; ctx.fillRect(cx, y, dayW, rowH);
+      ctx.strokeStyle = "#0f172a"; ctx.strokeRect(cx, y, dayW, rowH);
+      ctx.fillStyle = fg; ctx.font = "800 11.5px 'Plus Jakarta Sans', Arial, sans-serif";
+      ctx.textAlign = "center"; ctx.fillText(val, cx + dayW / 2, y + rowH / 2);
+    }
+    y += rowH;
+  });
+
+  y += 18;
+  const legW = Math.min(720, tblW), legX = x0 + (tblW - legW) / 2;
+  ctx.fillStyle = "#00b0f0"; ctx.fillRect(legX, y, legW, legendH);
+  ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 1.2; ctx.strokeRect(legX, y, legW, legendH);
+  const legLines = [
+    ["FULL",       "07.30 - 17.00 (SENIN - JUMAT), 07.30 - 12.31 (SABTU)"],
+    ["SHIFT 1/S1", "07.30 - 16.01 (SENIN - JUMAT), 07.30 - 12.31 (SABTU)"],
+    ["SHIFT 2/S2", "09.00 - 17.00 (SENIN - JUMAT), 07.30 - 12.31 (SABTU)"]
+  ];
+  ctx.fillStyle = "#ffffff"; ctx.textAlign = "left";
+  legLines.forEach((ln, idx) => {
+    const ly = y + 20 + idx * 24;
+    ctx.font = "800 13px 'Plus Jakarta Sans', Arial, sans-serif"; ctx.fillText(ln[0], legX + 20, ly);
+    ctx.font = "700 13px 'Plus Jakarta Sans', Arial, sans-serif"; ctx.fillText(ln[1], legX + 150, ly);
+  });
+
+  const a = document.createElement("a");
+  a.download = `Shifting_GraPARI_Painan_${MONTHS_UPPER[curMonth]}_${curYear}.jpg`;
+  a.href = canvas.toDataURL("image/jpeg", 0.96);
+  a.click();
+  toastSafe("JPG Jadwal Share CS berhasil diunduh!");
+}
+
+// ==================== EXPORT EXCEL ROSES & ARSIP (.XLSX) ====================
+const THIN_BORDER = {
+  top: { style: "thin", color: { argb: "FF000000" } }, left: { style: "thin", color: { argb: "FF000000" } },
+  bottom: { style: "thin", color: { argb: "FF000000" } }, right: { style: "thin", color: { argb: "FF000000" } }
+};
+
+function populateRosesWorksheet(ws) {
+  const days = getDaysInMonth(curYear, curMonth), members = getRosesMembers();
+  const headers = ["EmpNo"];
+  for (let d = 1; d <= days; d++) headers.push(`${pad2(d)}/${pad2(curMonth)}/${curYear}`);
+  const hRow = ws.addRow(headers);
+  hRow.height = 22;
+  hRow.eachCell((cell, col) => {
+    cell.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF000000" } };
+    cell.alignment = { horizontal: "center", vertical: "middle" };
+    cell.border = THIN_BORDER;
+    ws.getColumn(col).width = col === 1 ? 12 : 12.5;
+  });
+
+  members.forEach(emp => {
+    const rowVals = [String(emp.empNo || "")], rawShifts = [null];
+    for (let d = 1; d <= days; d++) {
+      const rawVal = (curSchedule[emp.id] && curSchedule[emp.id][d]) || "FULL";
+      rawShifts.push(rawVal);
+      rowVals.push(mapToRosesCode(rawVal, getDow(curYear, curMonth, d)));
+    }
+    const r = ws.addRow(rowVals);
+    r.height = 20;
+    r.eachCell((cell, col) => {
+      cell.alignment = { horizontal: "center", vertical: "middle" };
+      cell.border = THIN_BORDER;
+      if (col === 1) { cell.font = { name: "Calibri", size: 11 }; return; }
+      const rawVal = rawShifts[col - 1];
+      if (rawVal === "OFF") {
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFF0000" } };
+        cell.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
+      } else if (rawVal === "CUTI") {
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFF00" } };
+        cell.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF000000" } };
+      } else {
+        cell.font = { name: "Calibri", size: 11 };
+      }
+    });
+  });
+}
+
+function populateShareCsWorksheet(ws) {
+  const days = getDaysInMonth(curYear, curMonth), rows = getGroupedTeamOrder();
+  const rBanner = ws.addRow([`${MONTHS_UPPER[curMonth]} ${curYear}`]);
+  ws.mergeCells(1, 1, 1, days + 1); rBanner.height = 24;
+  rBanner.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF00994D" } };
+  rBanner.getCell(1).font = { name: "Calibri", size: 12, bold: true, color: { argb: "FFFFFFFF" } };
+  rBanner.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
+
+  const hd = ["NAMA CSR"];
+  for (let d = 1; d <= days; d++) hd.push(d);
+  const rHd = ws.addRow(hd); rHd.height = 21;
+  rHd.eachCell((cell, col) => {
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF7C5A00" } };
+    cell.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
+    cell.alignment = { horizontal: col === 1 ? "left" : "center", vertical: "middle" };
+    cell.border = THIN_BORDER;
+    ws.getColumn(col).width = col === 1 ? 28 : 7.5;
+  });
+
+  rows.forEach(item => {
+    if (item.isDivider) {
+      const rDiv = ws.addRow(new Array(days + 1).fill("")); rDiv.height = 10;
+      rDiv.eachCell(c => { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFF0000" } }; });
+      return;
+    }
+    const vals = [item.nama];
+    for (let d = 1; d <= days; d++) vals.push((curSchedule[item.id] && curSchedule[item.id][d]) || "FULL");
+    const r = ws.addRow(vals); r.height = 20;
+    r.eachCell((cell, col) => {
+      cell.border = THIN_BORDER;
+      cell.alignment = { horizontal: col === 1 ? "left" : "center", vertical: "middle" };
+      if (col === 1) { cell.font = { name: "Calibri", size: 11, bold: true }; return; }
+      if (cell.value === "OFF") {
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFF0000" } };
+        cell.font = { name: "Calibri", size: 10, bold: true, color: { argb: "FFFFFFFF" } };
+      } else if (cell.value === "CUTI") {
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFF00" } };
+        cell.font = { name: "Calibri", size: 10, bold: true, color: { argb: "FF000000" } };
+      } else cell.font = { name: "Calibri", size: 10 };
+    });
+  });
+
+  ws.addRow([]);
+  [
+    ["FULL",       "07.30 - 17.00 (SENIN - JUMAT), 07.30 - 12.31 (SABTU)"],
+    ["SHIFT 1/S1", "07.30 - 16.01 (SENIN - JUMAT), 07.30 - 12.31 (SABTU)"],
+    ["SHIFT 2/S2", "09.00 - 17.00 (SENIN - JUMAT), 07.30 - 12.31 (SABTU)"]
+  ].forEach(lr => {
+    const r = ws.addRow([lr[0], lr[1]]);
+    ws.mergeCells(r.number, 2, r.number, 16);
+    [1, 2].forEach(ci => {
+      r.getCell(ci).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF00B0F0" } };
+      r.getCell(ci).font = { name: "Calibri", size: 10, bold: true, color: { argb: "FFFFFFFF" } };
+    });
+  });
+}
+
+async function triggerExcelDownload(wb, filename) {
+  const buf = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+async function downloadRosesExcel() {
+  if (typeof ExcelJS === "undefined") { toastSafe("Library ExcelJS gagal dimuat.", "error"); return; }
+  try {
+    const wb = new ExcelJS.Workbook();
+    populateRosesWorksheet(wb.addWorksheet("UPLOAD_ROSES"));
+    await triggerExcelDownload(wb, `Upload_ROSES_GraPARI_Painan_${MONTHS_UPPER[curMonth]}_${curYear}.xlsx`);
+    toastSafe("Excel Upload ROSES berhasil diunduh!");
+  } catch (e) { toastSafe("Gagal membuat Excel ROSES: " + e.message, "error"); }
+}
+
+async function downloadFullExcel() {
+  if (typeof ExcelJS === "undefined") { toastSafe("Library ExcelJS gagal dimuat.", "error"); return; }
+  try {
+    const wb = new ExcelJS.Workbook();
+    populateShareCsWorksheet(wb.addWorksheet("JADWAL_SHARE_CS"));
+    populateRosesWorksheet(wb.addWorksheet("UPLOAD_ROSES"));
+    await triggerExcelDownload(wb, `Arsip_Shifting_GraPARI_Painan_${MONTHS_UPPER[curMonth]}_${curYear}.xlsx`);
+    toastSafe("Excel Arsip 2 Sheet berhasil diunduh!");
+  } catch (e) { toastSafe("Gagal membuat Excel Arsip: " + e.message, "error"); }
+}
+
+function exportJsonBackup() {
+  const blob = new Blob([JSON.stringify({ version:1, year:curYear, month:curMonth, teamList, rosesMap, holidays:curHolidays, schedule:curSchedule }, null, 2)], { type:"application/json" });
+  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = `Backup_Shifting_${curYear}-${pad2(curMonth)}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  toastSafe("Backup JSON berhasil diunduh.");
+}
+
+function importJsonBackup(ev) {
+  const file = ev.target.files && ev.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const p = JSON.parse(String(reader.result || "{}"));
+      if (!p.schedule) throw new Error("Format tidak valid");
+      if (p.teamList) { teamList = p.teamList; saveConfig(); }
+      if (p.rosesMap) { rosesMap = { ...DEFAULT_ROSES_MAP, ...p.rosesMap }; saveConfig(); }
+      if (p.year && p.month) {
+        curYear = Number(p.year); curMonth = Number(p.month);
+        document.getElementById("selTahun").value = String(curYear);
+        document.getElementById("selBulan").value = String(curMonth);
+      }
+      curHolidays = p.holidays || {}; curSchedule = p.schedule;
+      ensureTeamDaysPopulated(); saveCurrentMonth(); renderAll();
+      toastSafe("Backup jadwal berhasil dipulihkan!");
+    } catch (e) { toastSafe("Gagal restore JSON: " + e.message, "error"); }
+  };
+  reader.readAsText(file); ev.target.value = "";
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.getElementById("viewCs").classList.toggle("hidden", tab !== "cs");
+  document.getElementById("viewRoses").classList.toggle("hidden", tab !== "roses");
+  document.getElementById("viewCfg").classList.toggle("hidden", tab !== "cfg");
+  document.getElementById("brushBar").classList.toggle("hidden", tab !== "cs");
+  document.getElementById("tabBtnCs").classList.toggle("active", tab === "cs");
+  document.getElementById("tabBtnRoses").classList.toggle("active", tab === "roses");
+  document.getElementById("tabBtnCfg").classList.toggle("active", tab === "cfg");
+  if (tab === "roses") renderRosesTable();
+  if (tab === "cfg") renderConfigTab();
+}
+
+function renderAll() { renderCsTable(); renderRosesTable(); renderConfigTab(); }
+function onPeriodChange() {
+  curYear = Number(document.getElementById("selTahun").value);
+  curMonth = Number(document.getElementById("selBulan").value);
+  loadMonthState(curYear, curMonth); renderAll();
+}
+
+function init() {
+  loadConfig();
+  const now = new Date();
+  curYear = now.getFullYear(); curMonth = now.getMonth() + 1;
+  const ySel = document.getElementById("selTahun"), mSel = document.getElementById("selBulan");
+  for (let y = curYear + 2; y >= 2025; y--) ySel.innerHTML += `<option value="${y}" ${y === curYear ? "selected" : ""}>${y}</option>`;
+  for (let m = 1; m <= 12; m++) mSel.innerHTML += `<option value="${m}" ${m === curMonth ? "selected" : ""}>${MONTHS_LABEL[m]}</option>`;
+  loadMonthState(curYear, curMonth); renderAll();
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
