@@ -598,12 +598,13 @@ function updateCloudBadge() {
   } else {
     el.textContent = "Tersimpan lokal · menyinkronkan Google Sheet...";
   }
-  const keys = Object.keys(sheetMonthsMap).sort().reverse();
+  const keys = Object.keys(sheetMonthsMap).filter(k => /^\d{4}-\d{2}$/.test(k)).sort().reverse();
   if (keys.length) {
     ar.innerHTML = "Arsip Sheet: " + keys.slice(0, 8).map(k => {
       const [yy, mm] = k.split("-").map(Number);
       const isCur = k === pk;
-      return `<button type="button" onclick="jumpToPeriod(${yy},${mm})" style="border:none;background:${isCur ? "#0f172a" : "#e0f2fe"};color:${isCur ? "#fff" : "#0369a1"};padding:2px 7px;border-radius:4px;font-size:10.5px;font-weight:700;cursor:pointer;margin-left:4px;">${MONTHS_UPPER[mm].slice(0,3)} ${yy}</button>`;
+      const lbl = (MONTHS_UPPER[mm] || String(mm)).slice(0, 3);
+      return `<button type="button" onclick="jumpToPeriod(${yy},${mm})" style="border:none;background:${isCur ? "#0f172a" : "#e0f2fe"};color:${isCur ? "#fff" : "#0369a1"};padding:2px 7px;border-radius:4px;font-size:10.5px;font-weight:700;cursor:pointer;margin-left:4px;">${lbl} ${yy}</button>`;
     }).join("");
   } else {
     ar.textContent = "";
