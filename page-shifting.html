@@ -184,7 +184,7 @@
       <button class="seg-btn active" id="tabBtnCs" onclick="switchTab('cs')"><i class="fas fa-users"></i> Jadwal Share CS (Edit)</button>
       <button class="seg-btn" id="tabBtnRoster" onclick="switchTab('roster')"><i class="fas fa-file-code"></i> Preview Upload ROSTER (4 Karyawan)</button>
       <button class="seg-btn" id="tabBtnHol" onclick="switchTab('hol')"><i class="fas fa-calendar-days"></i> Hari Libur Nasional <span id="badgeHolCnt" class="mono" style="margin-left:4px;opacity:.85;"></span></button>
-      <button class="seg-btn" id="tabBtnCfg" onclick="switchTab('cfg')"><i class="fas fa-sliders"></i> Mapping Kode &amp; Daftar Tim</button>
+      <button class="seg-btn" id="tabBtnCfg" onclick="switchTab('cfg')"><i class="fas fa-sliders"></i> Mapping Kode, Tim &amp; Libur</button>
     </div>
 
     <div class="brush-bar" id="brushBar">
@@ -498,7 +498,7 @@ function getTentativeHolidaysForMonth(y, m) {
   });
   return out;
 }
-
+  
 function normalizeTeamItems(list) {
   return (list || []).map((e, i) => ({
     ...e,
