@@ -20,6 +20,7 @@
   .btn { display:inline-flex; align-items:center; gap:7px; padding:8px 14px; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface); color:var(--text); font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap; transition:background .15s,border-color .15s,transform .12s; }
   .btn:hover { background:#f8fafc; border-color:#94a3b8; }
   .btn:active { transform:translateY(1px); }
+  .btn:disabled { opacity:.55; cursor:not-allowed; }
   .btn-primary { background:var(--accent); border-color:var(--accent); color:#fff; }
   .btn-primary:hover { background:var(--accent-hover); border-color:var(--accent-hover); }
   .btn-dark { background:#0f172a; border-color:#0f172a; color:#fff; }
@@ -66,7 +67,7 @@
   .day-num { display:block; font-size:12px; font-weight:800; line-height:1.25; }
   .shift-tbl thead tr.col-hd th.sum-col { background:#0f172a; min-width:42px; font-size:10px; }
   .shift-tbl tbody td.name-cell { text-align:left; padding:6px 10px; font-weight:700; background:#fff; position:sticky; left:0; z-index:2; white-space:nowrap; }
-  .name-sub { display:block; font-size:10px; font-weight:500; color:var(--text-muted); }
+  .name-sub { display:block; font-size:10px; font-weight:600; color:var(--text-muted); }
   .shift-tbl tbody tr.group-sep td { height:7px; background:#dc2626; border-color:#b91c1c; }
   .shift-tbl tbody td.cell-val { height:36px; font-weight:800; font-size:10.5px; cursor:pointer; }
   .shift-tbl tbody td.cell-val:hover { filter:brightness(.93); box-shadow:inset 0 0 0 2px #0f172a; }
@@ -83,14 +84,14 @@
   .legend-box { margin-top:12px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; padding:10px 14px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; font-size:12px; }
   .legend-grid { display:grid; grid-template-columns:auto 1fr; gap:3px 16px; color:#0c4a6e; }
   .legend-grid b { color:#0369a1; font-weight:800; }
-  table.roses-tbl { width:100%; border-collapse:collapse; min-width:1280px; font-size:11.5px; }
-  .roses-tbl th, .roses-tbl td { border:1px solid #cbd5e1; text-align:center; padding:6px 5px; white-space:nowrap; }
-  .roses-tbl thead th { background:#0f172a; color:#f8fafc; font-weight:700; font-size:11px; }
-  .roses-tbl thead th:first-child, .roses-tbl tbody td:first-child { position:sticky; left:0; z-index:2; background:#f8fafc; font-weight:800; color:#0f172a; min-width:84px; }
-  .roses-tbl thead th:first-child { background:#0f172a; color:#fff; }
-  .roses-tbl td.rc-OFF { background:#dc2626; color:#fff; font-weight:800; }
-  .roses-tbl td.rc-CUTI { background:#facc15; color:#0f172a; font-weight:800; }
-  .roses-tbl td.rc-NORM { background:#fff; color:#0f172a; font-weight:700; }
+  table.roster-tbl { width:100%; border-collapse:collapse; min-width:1280px; font-size:11.5px; }
+  .roster-tbl th, .roster-tbl td { border:1px solid #cbd5e1; text-align:center; padding:6px 5px; white-space:nowrap; }
+  .roster-tbl thead th { background:#0f172a; color:#f8fafc; font-weight:700; font-size:11px; }
+  .roster-tbl thead th:first-child, .roster-tbl tbody td:first-child { position:sticky; left:0; z-index:2; background:#f8fafc; font-weight:800; color:#0f172a; min-width:84px; }
+  .roster-tbl thead th:first-child { background:#0f172a; color:#fff; }
+  .roster-tbl td.rc-OFF { background:#dc2626; color:#fff; font-weight:800; }
+  .roster-tbl td.rc-CUTI { background:#facc15; color:#0f172a; font-weight:800; }
+  .roster-tbl td.rc-NORM { background:#fff; color:#0f172a; font-weight:700; }
   .two-col { display:grid; grid-template-columns:1fr 1.35fr; gap:14px; }
   @media (max-width:980px) { .two-col { grid-template-columns:1fr; } }
   .sec-title { font-size:14px; font-weight:800; margin-bottom:4px; }
@@ -117,12 +118,14 @@
 <div class="page-hd">
   <div class="page-hd-left">
     <h1>Shifting Otomatis Bulanan — GraPARI Painan</h1>
-    <div class="page-hd-meta">Generator jadwal share CS (JPG) &amp; format upload absensi ROSES (Excel) · Khusus Portal Internal</div>
+    <div class="page-hd-meta">Generator jadwal share CS (JPG) &amp; format upload absensi ROSTER (Excel) · Khusus Portal Internal</div>
   </div>
   <div class="hd-actions">
-    <button class="btn btn-dark" onclick="downloadJpg()"><i class="fas fa-image"></i> Download JPG (Share CS)</button>
-    <button class="btn btn-green" onclick="downloadRosesExcel()"><i class="fas fa-file-excel"></i> Download Excel ROSES</button>
-    <button class="btn" onclick="downloadFullExcel()"><i class="fas fa-table"></i> Excel Arsip (2 Sheet)</button>
+    <button class="btn btn-primary" id="btnSaveSheet" onclick="saveToSheet()"><i class="fas fa-cloud-arrow-up"></i> Simpan ke Sheet</button>
+    <button class="btn" id="btnLoadSheet" onclick="syncFromSheet(true)"><i class="fas fa-rotate"></i> Tarik dari Sheet</button>
+    <button class="btn btn-dark" onclick="downloadJpg()"><i class="fas fa-image"></i> Download JPG</button>
+    <button class="btn btn-green" onclick="downloadRosterExcel()"><i class="fas fa-file-excel"></i> Excel ROSTER</button>
+    <button class="btn" onclick="downloadFullExcel()"><i class="fas fa-table"></i> Excel Arsip</button>
   </div>
 </div>
 
@@ -164,7 +167,7 @@
   <div class="sub-toolbar">
     <div class="seg-tabs">
       <button class="seg-btn active" id="tabBtnCs" onclick="switchTab('cs')"><i class="fas fa-users"></i> Jadwal Share CS (Edit)</button>
-      <button class="seg-btn" id="tabBtnRoses" onclick="switchTab('roses')"><i class="fas fa-file-code"></i> Preview Upload ROSES (4 Karyawan)</button>
+      <button class="seg-btn" id="tabBtnRoster" onclick="switchTab('roster')"><i class="fas fa-file-code"></i> Preview Upload ROSTER (4 Karyawan)</button>
       <button class="seg-btn" id="tabBtnCfg" onclick="switchTab('cfg')"><i class="fas fa-sliders"></i> Mapping Kode &amp; Daftar Tim</button>
     </div>
 
@@ -194,19 +197,22 @@
       <b>SHIFT 1/S1</b> <span class="mono">07.30 - 16.01 (SENIN - JUMAT), 07.30 - 12.31 (SABTU)</span>
       <b>SHIFT 2/S2</b> <span class="mono">09.00 - 17.00 (SENIN - JUMAT), 07.30 - 12.31 (SABTU)</span>
     </div>
-    <div style="font-size:11.5px;color:#0369a1;font-weight:600;">Perubahan otomatis tersimpan per bulan di browser portal ini.</div>
+    <div style="text-align:right;font-size:11.5px;color:#0369a1;font-weight:600;">
+      <div id="lblCloudStatus">Memeriksa arsip Google Sheet...</div>
+      <div id="lblCloudArchive" style="margin-top:3px;font-weight:600;color:#334155;"></div>
+    </div>
   </div>
 </div>
 
-<!-- TAB 2: PREVIEW UPLOAD ROSES -->
-<div id="viewRoses" class="panel hidden">
+<!-- TAB 2: PREVIEW UPLOAD ROSTER -->
+<div id="viewRoster" class="panel hidden">
   <div class="stats-line">
-    <div><b>Format Upload ROSES</b> · Hanya menyertakan karyawan dengan centang ROSES (<b>M TAUFIQ SYOBRI ATMAJA</b> &amp; <b>IQBAL</b> otomatis tidak disertakan).</div>
-    <div id="lblRosesMapSummary" class="mono"></div>
+    <div><b>Format Upload ROSTER</b> · Hanya menyertakan karyawan dengan centang ROSTER (<b>M TAUFIQ SYOBRI ATMAJA</b> &amp; <b>IQBAL</b> otomatis tidak disertakan).</div>
+    <div id="lblRosterMapSummary" class="mono"></div>
   </div>
-  <div class="table-wrap"><table class="roses-tbl" id="tblRoses"></table></div>
+  <div class="table-wrap"><table class="roster-tbl" id="tblRoster"></table></div>
   <div style="margin-top:10px;font-size:12px;color:var(--text-muted);">
-    Sel berwarna kuning menandakan <b>CUTI</b> pada jadwal CS (default kode <code>F</code> seperti format ROSES sebelumnya; bisa diubah ke <code>CT</code> di tab <b>Mapping Kode &amp; Daftar Tim</b>).
+    Sel berwarna kuning menandakan <b>CUTI</b> pada jadwal CS (default kode <code>F</code> seperti format ROSTER sebelumnya; bisa diubah ke <code>CT</code> di tab <b>Mapping Kode &amp; Daftar Tim</b>).
   </div>
 </div>
 
@@ -214,8 +220,8 @@
 <div id="viewCfg" class="hidden">
   <div class="two-col">
     <div class="panel">
-      <div class="sec-title">Mapping Kode Shift ke Sistem ROSES</div>
-      <div class="sec-desc">Sesuaikan kode upload ROSES jika ada perubahan ketentuan HR. Default mengikuti format file upload terakhir.</div>
+      <div class="sec-title">Mapping Kode Shift ke Sistem ROSTER</div>
+      <div class="sec-desc">Sesuaikan kode upload ROSTER jika ada perubahan ketentuan HR. Default mengikuti format file upload terakhir.</div>
       <div class="map-grid">
         <div class="fld"><label>FULL (Senin–Jumat · 08.00–17.00)</label><input type="text" id="mapFull" onchange="saveMappingFromUi()"></div>
         <div class="fld"><label>FULL Sabtu (default F / opsi N13)</label><input type="text" id="mapFullSat" onchange="saveMappingFromUi()"></div>
@@ -225,20 +231,20 @@
         <div class="fld"><label>CUTI (F kuning / CT)</label><input type="text" id="mapCuti" onchange="saveMappingFromUi()"></div>
       </div>
       <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
-        <button class="btn btn-sm" onclick="applyRosesPreset('default')">Preset Standar (F / B13 / B17 / OFF / Cuti=F)</button>
-        <button class="btn btn-sm" onclick="applyRosesPreset('strict')">Preset Kode Ketat (N13 Sabtu / X / CT)</button>
+        <button class="btn btn-sm" onclick="applyRosterPreset('default')">Preset Standar (F / B13 / B17 / OFF / Cuti=F)</button>
+        <button class="btn btn-sm" onclick="applyRosterPreset('strict')">Preset Kode Ketat (N13 Sabtu / X / CT)</button>
       </div>
     </div>
 
     <div class="panel">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
-        <div class="sec-title" style="margin:0;">Daftar Tim &amp; EmpNo ROSES</div>
+        <div class="sec-title" style="margin:0;">Daftar Tim &amp; NIK ROSTER</div>
         <div style="display:flex;gap:6px;">
           <button class="btn btn-sm" onclick="addStaffRow()"><i class="fas fa-plus"></i> Tambah</button>
           <button class="btn btn-sm" onclick="resetDefaultTeam()">Reset Default</button>
         </div>
       </div>
-      <div class="sec-desc">Centang <b>ROSES</b> hanya untuk karyawan yang masuk file upload absensi ROSES. Urutan Excel ROSES mengikuti kolom <b>Urut</b>.</div>
+      <div class="sec-desc">Centang <b>ROSTER</b> hanya untuk karyawan yang masuk file upload absensi ROSTER. Urutan Excel ROSTER mengikuti kolom <b>Urut</b>.</div>
       <div style="overflow-x:auto;"><table class="staff-tbl" id="tblStaffCfg"></table></div>
     </div>
   </div>
@@ -280,15 +286,15 @@ const MONTHS_UPPER = ["", "JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI"
 const MONTHS_LABEL = ["", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 
 const DEFAULT_TEAM = [
-  { id: "ari",    nama: "MUHAMMAD ARI RAFLI",     group: "CSR",     empNo: "212374", includeRoses: true,  rosesOrder: 2 },
-  { id: "putri",  nama: "PUTRI RAHAYU",           group: "CSR",     empNo: "261741", includeRoses: true,  rosesOrder: 3 },
-  { id: "haura",  nama: "HAURA PUTRI AZIZI",      group: "CSR",     empNo: "227316", includeRoses: true,  rosesOrder: 4 },
-  { id: "yon",    nama: "SEPRYANDA YON",          group: "TL",      empNo: "205818", includeRoses: true,  rosesOrder: 1 },
-  { id: "syobri", nama: "M TAUFIQ SYOBRI ATMAJA", group: "SUPPORT", empNo: "",       includeRoses: false, rosesOrder: 99 },
-  { id: "iqbal",  nama: "IQBAL",                  group: "SUPPORT", empNo: "",       includeRoses: false, rosesOrder: 100 }
+  { id: "ari",    nama: "MUHAMMAD ARI RAFLI",     group: "CSR",     empNo: "212374", includeRoster: true,  rosterOrder: 2 },
+  { id: "putri",  nama: "PUTRI RAHAYU",           group: "CSR",     empNo: "261741", includeRoster: true,  rosterOrder: 3 },
+  { id: "haura",  nama: "HAURA PUTRI AZIZI",      group: "CSR",     empNo: "227316", includeRoster: true,  rosterOrder: 4 },
+  { id: "yon",    nama: "SEPRYANDA YON",          group: "TL",      empNo: "205818", includeRoster: true,  rosterOrder: 1 },
+  { id: "syobri", nama: "M TAUFIQ SYOBRI ATMAJA", group: "SUPPORT", empNo: "",       includeRoster: false, rosterOrder: 99 },
+  { id: "iqbal",  nama: "IQBAL",                  group: "SUPPORT", empNo: "",       includeRoster: false, rosterOrder: 100 }
 ];
 
-const DEFAULT_ROSES_MAP = { FULL: "F", FULL_SAT: "F", S1: "B13", S2: "B17", OFF: "OFF", CUTI: "F" };
+const DEFAULT_ROSTER_MAP = { FULL: "F", FULL_SAT: "F", S1: "B13", S2: "B17", OFF: "OFF", CUTI: "F" };
 
 const ID_HOLIDAYS = {
   "2025-01": { 1: "Tahun Baru", 27: "Isra Mikraj", 29: "Imlek" },
@@ -317,12 +323,14 @@ const ID_HOLIDAYS = {
 };
 
 const STORAGE_TEAM_KEY = "gp_shifting_team_v1";
-const STORAGE_MAP_KEY  = "gp_shifting_roses_map_v1";
+const STORAGE_MAP_KEY  = "gp_shifting_roster_map_v1";
 const STORAGE_SCHED_PREFIX = "gp_shifting_sched_v1_";
 
-let teamList = [], rosesMap = { ...DEFAULT_ROSES_MAP };
+let teamList = [], rosterMap = { ...DEFAULT_ROSTER_MAP };
 let curYear = new Date().getFullYear(), curMonth = new Date().getMonth() + 1;
 let curSchedule = {}, curHolidays = {};
+let sheetMonthsMap = {};
+let sheetSyncedOnce = false;
 let activeBrush = "CYCLE", isMouseDown = false, activeTab = "cs";
 
 const toastSafe = (msg, type) => typeof showToast === "function" ? showToast(msg, type || "success") : console.log(msg);
@@ -332,22 +340,30 @@ const getDow = (y, m, d) => new Date(y, m - 1, d).getDay();
 const pad2 = n => String(n).padStart(2, "0");
 const periodKey = (y, m) => `${y}-${pad2(m)}`;
 
+function normalizeTeamItems(list) {
+  return (list || []).map((e, i) => ({
+    ...e,
+    includeRoster: e.includeRoster !== undefined ? !!e.includeRoster : !!e.includeRoses,
+    rosterOrder: e.rosterOrder != null ? Number(e.rosterOrder) : (e.rosesOrder != null ? Number(e.rosesOrder) : i + 1)
+  }));
+}
+
 function loadConfig() {
   try {
     const rawTeam = localStorage.getItem(STORAGE_TEAM_KEY);
-    teamList = rawTeam ? JSON.parse(rawTeam) : JSON.parse(JSON.stringify(DEFAULT_TEAM));
+    teamList = rawTeam ? normalizeTeamItems(JSON.parse(rawTeam)) : JSON.parse(JSON.stringify(DEFAULT_TEAM));
     if (!Array.isArray(teamList) || !teamList.length) teamList = JSON.parse(JSON.stringify(DEFAULT_TEAM));
   } catch (e) { teamList = JSON.parse(JSON.stringify(DEFAULT_TEAM)); }
   try {
-    const rawMap = localStorage.getItem(STORAGE_MAP_KEY);
-    rosesMap = rawMap ? { ...DEFAULT_ROSES_MAP, ...JSON.parse(rawMap) } : { ...DEFAULT_ROSES_MAP };
-  } catch (e) { rosesMap = { ...DEFAULT_ROSES_MAP }; }
+    const rawMap = localStorage.getItem(STORAGE_MAP_KEY) || localStorage.getItem("gp_shifting_roses_map_v1");
+    rosterMap = rawMap ? { ...DEFAULT_ROSTER_MAP, ...JSON.parse(rawMap) } : { ...DEFAULT_ROSTER_MAP };
+  } catch (e) { rosterMap = { ...DEFAULT_ROSTER_MAP }; }
 }
 
 function saveConfig() {
   try {
     localStorage.setItem(STORAGE_TEAM_KEY, JSON.stringify(teamList));
-    localStorage.setItem(STORAGE_MAP_KEY, JSON.stringify(rosesMap));
+    localStorage.setItem(STORAGE_MAP_KEY, JSON.stringify(rosterMap));
   } catch (e) {}
 }
 
@@ -363,6 +379,16 @@ function saveCurrentMonth() {
 
 function loadMonthState(y, m) {
   const pk = periodKey(y, m);
+  const cloudRec = sheetMonthsMap[pk];
+  if (cloudRec && cloudRec.data && cloudRec.data.schedule) {
+    curHolidays = cloudRec.data.holidays || { ...(ID_HOLIDAYS[pk] || {}) };
+    curSchedule = cloudRec.data.schedule;
+    if (cloudRec.data.seed != null) document.getElementById("selSeed").value = String(cloudRec.data.seed);
+    ensureTeamDaysPopulated();
+    saveCurrentMonth();
+    updateCloudBadge();
+    return;
+  }
   try {
     const raw = localStorage.getItem(STORAGE_SCHED_PREFIX + pk);
     if (raw) {
@@ -372,6 +398,7 @@ function loadMonthState(y, m) {
         curSchedule = parsed.schedule;
         if (parsed.seed != null) document.getElementById("selSeed").value = String(parsed.seed);
         ensureTeamDaysPopulated();
+        updateCloudBadge();
         return;
       }
     }
@@ -379,6 +406,115 @@ function loadMonthState(y, m) {
   curHolidays = { ...(ID_HOLIDAYS[pk] || {}) };
   curSchedule = buildAutoSchedule(y, m, Number(document.getElementById("selSeed").value || 0), curHolidays, null);
   saveCurrentMonth();
+  updateCloudBadge();
+}
+
+function buildRingkasanText() {
+  const days = getDaysInMonth(curYear, curMonth);
+  let cutiCnt = 0;
+  teamList.forEach(e => {
+    for (let d = 1; d <= days; d++) if (curSchedule[e.id] && curSchedule[e.id][d] === "CUTI") cutiCnt++;
+  });
+  const holCnt = Object.keys(curHolidays).length;
+  const rosterCnt = getRosterMembers().length;
+  const seedLbl = ["Pola A", "Pola B", "Pola C", "Pola D"][Number(document.getElementById("selSeed").value || 0)] || "Pola A";
+  return `${teamList.length} tim (${rosterCnt} ROSTER) · ${seedLbl} · ${holCnt} Tgl Merah · ${cutiCnt} sel Cuti`;
+}
+
+function updateCloudBadge() {
+  const el = document.getElementById("lblCloudStatus");
+  const ar = document.getElementById("lblCloudArchive");
+  if (!el || !ar) return;
+  const pk = periodKey(curYear, curMonth);
+  const rec = sheetMonthsMap[pk];
+  if (rec) {
+    el.innerHTML = `<span style="color:#15803d;"><i class="fas fa-circle-check"></i> Tersimpan di Sheet (SHIFTING_GRAPARI) · ${escSafe(rec.updatedAt || "OK")}</span>`;
+  } else if (sheetSyncedOnce) {
+    el.innerHTML = `<span style="color:#b45309;"><i class="fas fa-cloud"></i> Bulan ini belum disimpan ke Sheet — klik <b>Simpan ke Sheet</b></span>`;
+  } else {
+    el.textContent = "Tersimpan lokal · menyinkronkan Google Sheet...";
+  }
+  const keys = Object.keys(sheetMonthsMap).sort().reverse();
+  if (keys.length) {
+    ar.innerHTML = "Arsip Sheet: " + keys.slice(0, 8).map(k => {
+      const [yy, mm] = k.split("-").map(Number);
+      const isCur = k === pk;
+      return `<button type="button" onclick="jumpToPeriod(${yy},${mm})" style="border:none;background:${isCur ? "#0f172a" : "#e0f2fe"};color:${isCur ? "#fff" : "#0369a1"};padding:2px 7px;border-radius:4px;font-size:10.5px;font-weight:700;cursor:pointer;margin-left:4px;">${MONTHS_UPPER[mm].slice(0,3)} ${yy}</button>`;
+    }).join("");
+  } else {
+    ar.textContent = "";
+  }
+}
+
+function jumpToPeriod(y, m) {
+  curYear = y; curMonth = m;
+  const ySel = document.getElementById("selTahun");
+  if (![...ySel.options].some(o => Number(o.value) === y)) {
+    ySel.innerHTML += `<option value="${y}">${y}</option>`;
+  }
+  ySel.value = String(y);
+  document.getElementById("selBulan").value = String(m);
+  loadMonthState(y, m);
+  renderAll();
+}
+
+async function syncFromSheet(showNotif) {
+  if (typeof apiGet !== "function" || (typeof isApiConfigured === "function" && !isApiConfigured())) {
+    sheetSyncedOnce = true; updateCloudBadge();
+    if (showNotif) toastSafe("URL API Sheet belum diatur di portal.", "error");
+    return;
+  }
+  const btn = document.getElementById("btnLoadSheet");
+  if (btn) btn.disabled = true;
+  try {
+    const res = await apiGet({ action: "ambilShifting" });
+    if (!res || !res.success) throw new Error((res && res.error) || "Gagal memuat SHIFTING_GRAPARI");
+    sheetMonthsMap = {};
+    (res.months || []).forEach(m => { if (m && m.periodeKey) sheetMonthsMap[m.periodeKey] = m; });
+    if (res.config) {
+      if (Array.isArray(res.config.teamList) && res.config.teamList.length) teamList = normalizeTeamItems(res.config.teamList);
+      const cfgMap = res.config.rosterMap || res.config.rosesMap;
+      if (cfgMap) rosterMap = { ...DEFAULT_ROSTER_MAP, ...cfgMap };
+      saveConfig();
+    }
+    sheetSyncedOnce = true;
+    const pk = periodKey(curYear, curMonth);
+    if (sheetMonthsMap[pk]) loadMonthState(curYear, curMonth);
+    renderAll(); updateCloudBadge();
+    if (showNotif) toastSafe(`Tersinkron dari Sheet (${Object.keys(sheetMonthsMap).length} bulan tersimpan).`);
+  } catch (e) {
+    sheetSyncedOnce = true; updateCloudBadge();
+    if (showNotif) toastSafe("Gagal tarik dari Sheet: " + e.message, "error");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function saveToSheet() {
+  if (typeof apiPost !== "function" || (typeof isApiConfigured === "function" && !isApiConfigured())) {
+    toastSafe("URL API Sheet belum diatur di portal.", "error");
+    return;
+  }
+  const btn = document.getElementById("btnSaveSheet");
+  if (btn) { btn.disabled = true; btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Menyimpan...`; }
+  try {
+    const pk = periodKey(curYear, curMonth);
+    const seed = Number(document.getElementById("selSeed").value || 0);
+    const ringkasan = buildRingkasanText();
+    const dataObj = { seed, holidays: curHolidays, schedule: curSchedule };
+    const res = await apiPost({
+      action: "simpanShifting",
+      tahun: curYear, bulan: curMonth, ringkasan, data: dataObj, teamList, rosterMap, rosesMap: rosterMap
+    });
+    if (!res || !res.success) throw new Error((res && res.error) || "Gagal menyimpan ke Sheet");
+    sheetMonthsMap[pk] = { periodeKey: pk, tahun: curYear, bulan: curMonth, ringkasan, data: dataObj, updatedAt: res.updatedAt || "Baru saja" };
+    sheetSyncedOnce = true; saveCurrentMonth(); updateCloudBadge();
+    toastSafe(`Shifting ${MONTHS_LABEL[curMonth]} ${curYear} tersimpan (1 baris) di tab SHIFTING_GRAPARI!`);
+  } catch (e) {
+    toastSafe("Gagal simpan ke Sheet: " + e.message, "error");
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = `<i class="fas fa-cloud-arrow-up"></i> Simpan ke Sheet`; }
+  }
 }
 
 function ensureTeamDaysPopulated() {
@@ -461,17 +597,17 @@ function buildAutoSchedule(year, month, seedOffset, holidaysObj, prevScheduleFor
   return res;
 }
 
-function mapToRosesCode(shiftVal, dow) {
-  if (shiftVal === "OFF") return rosesMap.OFF || "OFF";
-  if (shiftVal === "CUTI") return rosesMap.CUTI || "F";
-  if (shiftVal === "S1") return rosesMap.S1 || "B13";
-  if (shiftVal === "S2") return rosesMap.S2 || "B17";
-  if (shiftVal === "FULL" && dow === 6) return rosesMap.FULL_SAT || rosesMap.FULL || "F";
-  return rosesMap.FULL || "F";
+function mapToRosterCode(shiftVal, dow) {
+  if (shiftVal === "OFF") return rosterMap.OFF || "OFF";
+  if (shiftVal === "CUTI") return rosterMap.CUTI || "F";
+  if (shiftVal === "S1") return rosterMap.S1 || "B13";
+  if (shiftVal === "S2") return rosterMap.S2 || "B17";
+  if (shiftVal === "FULL" && dow === 6) return rosterMap.FULL_SAT || rosterMap.FULL || "F";
+  return rosterMap.FULL || "F";
 }
 
-function getRosesMembers() {
-  return teamList.filter(e => e.includeRoses).slice().sort((a, b) => (Number(a.rosesOrder) || 99) - (Number(b.rosesOrder) || 99));
+function getRosterMembers() {
+  return teamList.filter(e => e.includeRoster).slice().sort((a, b) => (Number(a.rosterOrder) || 99) - (Number(b.rosterOrder) || 99));
 }
 
 function getGroupedTeamOrder() {
@@ -503,8 +639,8 @@ function renderCsTable() {
   rows.forEach(item => {
     if (item.isDivider) { html += `<tr class="group-sep"><td colspan="${days + 7}"></td></tr>`; return; }
     const emp = item, cnt = { FULL:0, S1:0, S2:0, OFF:0, CUTI:0 };
-    const subTxt = emp.includeRoses ? `${emp.group} · ROSES ${emp.empNo || "-"}` : `${emp.group} · Non-ROSES`;
-    html += `<tr><td class="name-cell">${escSafe(emp.nama)}<span class="name-sub">${escSafe(subTxt)}</span></td>`;
+    const nikSub = (emp.includeRoster && emp.empNo) ? `<span class="name-sub mono">${escSafe(emp.empNo)}</span>` : "";
+    html += `<tr><td class="name-cell">${escSafe(emp.nama)}${nikSub}</td>`;
     for (let d = 1; d <= days; d++) {
       const val = (curSchedule[emp.id] && curSchedule[emp.id][d]) || "FULL";
       if (cnt[val] !== undefined) cnt[val]++;
@@ -545,9 +681,9 @@ function renderCsTable() {
     : `<span class="ok-inline"><i class="fas fa-circle-check"></i> Kuota CSR harian terpenuhi semua hari kerja</span>`;
 }
 
-function renderRosesTable() {
+function renderRosterTable() {
   const days = getDaysInMonth(curYear, curMonth);
-  const members = getRosesMembers();
+  const members = getRosterMembers();
   let html = `<thead><tr><th>EmpNo</th>`;
   for (let d = 1; d <= days; d++) html += `<th class="mono">${pad2(d)}/${pad2(curMonth)}/${curYear}</th>`;
   html += `</tr></thead><tbody>`;
@@ -556,34 +692,34 @@ function renderRosesTable() {
     for (let d = 1; d <= days; d++) {
       const dow = getDow(curYear, curMonth, d);
       const rawVal = (curSchedule[emp.id] && curSchedule[emp.id][d]) || "FULL";
-      const code = mapToRosesCode(rawVal, dow);
+      const code = mapToRosterCode(rawVal, dow);
       const cls = rawVal === "OFF" ? "rc-OFF" : (rawVal === "CUTI" ? "rc-CUTI" : "rc-NORM");
       html += `<td class="mono ${cls}" title="${escSafe(emp.nama)} · ${pad2(d)}/${pad2(curMonth)}/${curYear} (${rawVal})">${escSafe(code)}</td>`;
     }
     html += `</tr>`;
   });
   html += `</tbody>`;
-  document.getElementById("tblRoses").innerHTML = html;
-  document.getElementById("lblRosesMapSummary").textContent =
-    `FULL=${rosesMap.FULL} · Sabtu=${rosesMap.FULL_SAT} · S1=${rosesMap.S1} · S2=${rosesMap.S2} · OFF=${rosesMap.OFF} · CUTI=${rosesMap.CUTI}`;
+  document.getElementById("tblRoster").innerHTML = html;
+  document.getElementById("lblRosterMapSummary").textContent =
+    `FULL=${rosterMap.FULL} · Sabtu=${rosterMap.FULL_SAT} · S1=${rosterMap.S1} · S2=${rosterMap.S2} · OFF=${rosterMap.OFF} · CUTI=${rosterMap.CUTI}`;
 }
 
 function renderConfigTab() {
-  document.getElementById("mapFull").value    = rosesMap.FULL;
-  document.getElementById("mapFullSat").value = rosesMap.FULL_SAT;
-  document.getElementById("mapS1").value      = rosesMap.S1;
-  document.getElementById("mapS2").value      = rosesMap.S2;
-  document.getElementById("mapOff").value     = rosesMap.OFF;
-  document.getElementById("mapCuti").value    = rosesMap.CUTI;
+  document.getElementById("mapFull").value    = rosterMap.FULL;
+  document.getElementById("mapFullSat").value = rosterMap.FULL_SAT;
+  document.getElementById("mapS1").value      = rosterMap.S1;
+  document.getElementById("mapS2").value      = rosterMap.S2;
+  document.getElementById("mapOff").value     = rosterMap.OFF;
+  document.getElementById("mapCuti").value    = rosterMap.CUTI;
 
-  let html = `<thead><tr><th>Nama</th><th style="width:92px;">Grup</th><th style="width:92px;">EmpNo</th><th style="width:58px;text-align:center;">ROSES</th><th style="width:62px;">Urut</th><th style="width:38px;"></th></tr></thead><tbody>`;
+  let html = `<thead><tr><th>Nama</th><th style="width:92px;">Grup</th><th style="width:92px;">NIK</th><th style="width:62px;text-align:center;">ROSTER</th><th style="width:62px;">Urut</th><th style="width:38px;"></th></tr></thead><tbody>`;
   teamList.forEach((emp, idx) => {
     html += `<tr>
       <td><input type="text" value="${escSafe(emp.nama)}" onchange="updateStaffField(${idx},'nama',this.value)"></td>
       <td><select onchange="updateStaffField(${idx},'group',this.value)"><option value="CSR" ${emp.group==="CSR"?"selected":""}>CSR</option><option value="TL" ${emp.group==="TL"?"selected":""}>TL</option><option value="SUPPORT" ${emp.group==="SUPPORT"?"selected":""}>SUPPORT</option></select></td>
       <td><input type="text" class="mono" value="${escSafe(emp.empNo || "")}" placeholder="-" onchange="updateStaffField(${idx},'empNo',this.value)"></td>
-      <td style="text-align:center;"><input type="checkbox" ${emp.includeRoses?"checked":""} style="width:16px;height:16px;accent-color:#dc2626;" onchange="updateStaffField(${idx},'includeRoses',this.checked)"></td>
-      <td><input type="text" class="mono" value="${emp.rosesOrder || idx + 1}" onchange="updateStaffField(${idx},'rosesOrder',Number(this.value)||99)"></td>
+      <td style="text-align:center;"><input type="checkbox" ${emp.includeRoster?"checked":""} style="width:16px;height:16px;accent-color:#dc2626;" onchange="updateStaffField(${idx},'includeRoster',this.checked)"></td>
+      <td><input type="text" class="mono" value="${emp.rosterOrder || idx + 1}" onchange="updateStaffField(${idx},'rosterOrder',Number(this.value)||99)"></td>
       <td><button class="btn btn-sm" style="padding:4px 7px;color:#b91c1c;" onclick="removeStaffRow(${idx})"><i class="fas fa-trash"></i></button></td>
     </tr>`;
   });
@@ -591,7 +727,7 @@ function renderConfigTab() {
 }
 
 function saveMappingFromUi() {
-  rosesMap = {
+  rosterMap = {
     FULL: (document.getElementById("mapFull").value || "F").trim(),
     FULL_SAT: (document.getElementById("mapFullSat").value || "F").trim(),
     S1: (document.getElementById("mapS1").value || "B13").trim(),
@@ -599,14 +735,14 @@ function saveMappingFromUi() {
     OFF: (document.getElementById("mapOff").value || "OFF").trim(),
     CUTI: (document.getElementById("mapCuti").value || "F").trim()
   };
-  saveConfig(); renderRosesTable(); toastSafe("Mapping kode ROSES tersimpan.");
+  saveConfig(); renderRosterTable(); toastSafe("Mapping kode ROSTER tersimpan.");
 }
 
-function applyRosesPreset(mode) {
-  rosesMap = mode === "strict"
+function applyRosterPreset(mode) {
+  rosterMap = mode === "strict"
     ? { FULL: "F", FULL_SAT: "N13", S1: "B13", S2: "B17", OFF: "X", CUTI: "CT" }
-    : { ...DEFAULT_ROSES_MAP };
-  saveConfig(); renderConfigTab(); renderRosesTable(); toastSafe("Preset kode ROSES diterapkan.");
+    : { ...DEFAULT_ROSTER_MAP };
+  saveConfig(); renderConfigTab(); renderRosterTable(); toastSafe("Preset kode ROSTER diterapkan.");
 }
 
 function updateStaffField(idx, field, val) {
@@ -616,7 +752,7 @@ function updateStaffField(idx, field, val) {
 }
 
 function addStaffRow() {
-  teamList.push({ id: "emp_" + Date.now(), nama: "KARYAWAN BARU", group: "CSR", empNo: "", includeRoses: false, rosesOrder: teamList.length + 1 });
+  teamList.push({ id: "emp_" + Date.now(), nama: "KARYAWAN BARU", group: "CSR", empNo: "", includeRoster: false, rosterOrder: teamList.length + 1 });
   saveConfig(); ensureTeamDaysPopulated(); saveCurrentMonth(); renderAll();
 }
 
@@ -643,7 +779,7 @@ function applyCellEdit(empId, day) {
   if (cur === nextVal) return;
   curSchedule[empId][day] = nextVal;
   saveCurrentMonth(); renderCsTable();
-  if (activeTab === "roses") renderRosesTable();
+  if (activeTab === "roster") renderRosterTable();
 }
 
 function onCellMouseDown(ev, empId, day) { ev.preventDefault(); isMouseDown = true; applyCellEdit(empId, day); }
@@ -788,14 +924,14 @@ function downloadJpg() {
   toastSafe("JPG Jadwal Share CS berhasil diunduh!");
 }
 
-// ==================== EXPORT EXCEL ROSES & ARSIP (.XLSX) ====================
+// ==================== EXPORT EXCEL ROSTER & ARSIP (.XLSX) ====================
 const THIN_BORDER = {
   top: { style: "thin", color: { argb: "FF000000" } }, left: { style: "thin", color: { argb: "FF000000" } },
   bottom: { style: "thin", color: { argb: "FF000000" } }, right: { style: "thin", color: { argb: "FF000000" } }
 };
 
-function populateRosesWorksheet(ws) {
-  const days = getDaysInMonth(curYear, curMonth), members = getRosesMembers();
+function populateRosterWorksheet(ws) {
+  const days = getDaysInMonth(curYear, curMonth), members = getRosterMembers();
   const headers = ["EmpNo"];
   for (let d = 1; d <= days; d++) headers.push(`${pad2(d)}/${pad2(curMonth)}/${curYear}`);
   const hRow = ws.addRow(headers);
@@ -812,7 +948,7 @@ function populateRosesWorksheet(ws) {
     for (let d = 1; d <= days; d++) {
       const rawVal = (curSchedule[emp.id] && curSchedule[emp.id][d]) || "FULL";
       rawShifts.push(rawVal);
-      rowVals.push(mapToRosesCode(rawVal, getDow(curYear, curMonth, d)));
+      rowVals.push(mapToRosterCode(rawVal, getDow(curYear, curMonth, d)));
     }
     const r = ws.addRow(rowVals);
     r.height = 20;
@@ -899,14 +1035,14 @@ async function triggerExcelDownload(wb, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-async function downloadRosesExcel() {
+async function downloadRosterExcel() {
   if (typeof ExcelJS === "undefined") { toastSafe("Library ExcelJS gagal dimuat.", "error"); return; }
   try {
     const wb = new ExcelJS.Workbook();
-    populateRosesWorksheet(wb.addWorksheet("UPLOAD_ROSES"));
-    await triggerExcelDownload(wb, `Upload_ROSES_GraPARI_Painan_${MONTHS_UPPER[curMonth]}_${curYear}.xlsx`);
-    toastSafe("Excel Upload ROSES berhasil diunduh!");
-  } catch (e) { toastSafe("Gagal membuat Excel ROSES: " + e.message, "error"); }
+    populateRosterWorksheet(wb.addWorksheet("UPLOAD_ROSTER"));
+    await triggerExcelDownload(wb, `Upload_ROSTER_GraPARI_Painan_${MONTHS_UPPER[curMonth]}_${curYear}.xlsx`);
+    toastSafe("Excel Upload ROSTER berhasil diunduh!");
+  } catch (e) { toastSafe("Gagal membuat Excel ROSTER: " + e.message, "error"); }
 }
 
 async function downloadFullExcel() {
@@ -914,14 +1050,14 @@ async function downloadFullExcel() {
   try {
     const wb = new ExcelJS.Workbook();
     populateShareCsWorksheet(wb.addWorksheet("JADWAL_SHARE_CS"));
-    populateRosesWorksheet(wb.addWorksheet("UPLOAD_ROSES"));
+    populateRosterWorksheet(wb.addWorksheet("UPLOAD_ROSTER"));
     await triggerExcelDownload(wb, `Arsip_Shifting_GraPARI_Painan_${MONTHS_UPPER[curMonth]}_${curYear}.xlsx`);
     toastSafe("Excel Arsip 2 Sheet berhasil diunduh!");
   } catch (e) { toastSafe("Gagal membuat Excel Arsip: " + e.message, "error"); }
 }
 
 function exportJsonBackup() {
-  const blob = new Blob([JSON.stringify({ version:1, year:curYear, month:curMonth, teamList, rosesMap, holidays:curHolidays, schedule:curSchedule }, null, 2)], { type:"application/json" });
+  const blob = new Blob([JSON.stringify({ version:1, year:curYear, month:curMonth, teamList, rosterMap, holidays:curHolidays, schedule:curSchedule }, null, 2)], { type:"application/json" });
   const url = URL.createObjectURL(blob), a = document.createElement("a");
   a.href = url; a.download = `Backup_Shifting_${curYear}-${pad2(curMonth)}.json`; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
@@ -935,8 +1071,9 @@ function importJsonBackup(ev) {
     try {
       const p = JSON.parse(String(reader.result || "{}"));
       if (!p.schedule) throw new Error("Format tidak valid");
-      if (p.teamList) { teamList = p.teamList; saveConfig(); }
-      if (p.rosesMap) { rosesMap = { ...DEFAULT_ROSES_MAP, ...p.rosesMap }; saveConfig(); }
+      if (p.teamList) { teamList = normalizeTeamItems(p.teamList); saveConfig(); }
+      const pMap = p.rosterMap || p.rosesMap;
+      if (pMap) { rosterMap = { ...DEFAULT_ROSTER_MAP, ...pMap }; saveConfig(); }
       if (p.year && p.month) {
         curYear = Number(p.year); curMonth = Number(p.month);
         document.getElementById("selTahun").value = String(curYear);
@@ -953,17 +1090,17 @@ function importJsonBackup(ev) {
 function switchTab(tab) {
   activeTab = tab;
   document.getElementById("viewCs").classList.toggle("hidden", tab !== "cs");
-  document.getElementById("viewRoses").classList.toggle("hidden", tab !== "roses");
+  document.getElementById("viewRoster").classList.toggle("hidden", tab !== "roster");
   document.getElementById("viewCfg").classList.toggle("hidden", tab !== "cfg");
   document.getElementById("brushBar").classList.toggle("hidden", tab !== "cs");
   document.getElementById("tabBtnCs").classList.toggle("active", tab === "cs");
-  document.getElementById("tabBtnRoses").classList.toggle("active", tab === "roses");
+  document.getElementById("tabBtnRoster").classList.toggle("active", tab === "roster");
   document.getElementById("tabBtnCfg").classList.toggle("active", tab === "cfg");
-  if (tab === "roses") renderRosesTable();
+  if (tab === "roster") renderRosterTable();
   if (tab === "cfg") renderConfigTab();
 }
 
-function renderAll() { renderCsTable(); renderRosesTable(); renderConfigTab(); }
+function renderAll() { renderCsTable(); renderRosterTable(); renderConfigTab(); }
 function onPeriodChange() {
   curYear = Number(document.getElementById("selTahun").value);
   curMonth = Number(document.getElementById("selBulan").value);
@@ -978,6 +1115,7 @@ function init() {
   for (let y = curYear + 2; y >= 2025; y--) ySel.innerHTML += `<option value="${y}" ${y === curYear ? "selected" : ""}>${y}</option>`;
   for (let m = 1; m <= 12; m++) mSel.innerHTML += `<option value="${m}" ${m === curMonth ? "selected" : ""}>${MONTHS_LABEL[m]}</option>`;
   loadMonthState(curYear, curMonth); renderAll();
+  syncFromSheet(false);
 }
 document.addEventListener("DOMContentLoaded", init);
 </script>
