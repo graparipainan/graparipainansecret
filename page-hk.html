@@ -3,32 +3,62 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Master HK & Target — Best CS</title>
+<title>Master HK, Target &amp; Daftar CS — GraPARI Painan</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <style>
   * { box-sizing:border-box; margin:0; padding:0; }
   body { font-family:'Inter',sans-serif; background:#f1f5f9; color:#0f172a; padding:20px; }
-  h2 { font-size:19px; font-weight:800; margin-bottom:14px; }
+  h2 { font-size:19px; font-weight:800; margin-bottom:14px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  h3 { font-size:15px; font-weight:800; color:#0f172a; }
   .card { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; margin-bottom:16px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:14px; }
+  .card-hd { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .sub-note { font-size:12px; color:#64748b; margin-top:2px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:12px; margin-bottom:14px; }
   .fld label { display:block; font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:4px; }
-  .fld input, .fld select { width:100%; padding:9px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; font-weight:600; }
+  .fld input, .fld select { width:100%; padding:9px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; font-weight:600; background:#fff; }
   .res-box { background:#fff1f2; border:1px solid #fecdd3; border-radius:10px; padding:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
   .res-val { font-size:26px; font-weight:800; color:#e11d48; }
-  .btn { padding:10px 16px; border-radius:8px; border:none; font-size:13px; font-weight:700; cursor:pointer; background:#059669; color:#fff; }
-  table { width:100%; border-collapse:collapse; font-size:13px; }
-  th, td { padding:9px 11px; border-bottom:1px solid #e2e8f0; text-align:right; }
+  .btn { padding:9px 14px; border-radius:8px; border:none; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:.15s; }
+  .btn:disabled { opacity:.6; cursor:not-allowed; }
+  .btn-grn { background:#059669; color:#fff; }
+  .btn-blue { background:#2563eb; color:#fff; }
+  .btn-dark { background:#0f172a; color:#fff; }
+  .btn-soft { background:#e2e8f0; color:#0f172a; }
+  .btn-red { background:#fee2e2; color:#b91c1c; padding:6px 9px; font-size:11.5px; }
+  .shift-preview { margin-top:14px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:12px; display:none; }
+  .shift-preview.show { display:block; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+  .b-csr { background:#dbeafe; color:#1d4ed8; }
+  .b-tl { background:#fef3c7; color:#b45309; }
+  .b-sup { background:#e2e8f0; color:#475569; }
+  .b-ok { background:#dcfce7; color:#166534; }
+  .b-warn { background:#fef9c3; color:#854d0e; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th, td { padding:8px 9px; border-bottom:1px solid #e2e8f0; text-align:right; vertical-align:middle; }
   th:first-child, td:first-child { text-align:left; }
-  th { background:#f8fafc; font-size:11.5px; color:#475569; text-transform:uppercase; }
+  th { background:#f8fafc; font-size:11px; color:#475569; text-transform:uppercase; white-space:nowrap; }
+  .tbl-inp { width:100%; padding:6px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; font-weight:600; background:#fff; }
+  .tbl-inp.mono { font-family:ui-monospace,monospace; }
+  .cs-table th, .cs-table td { text-align:left; }
 </style>
 </head>
 <body>
-<h2><i class="fas fa-calendar-check" style="color:#e11d48"></i> Master Hari Kerja (HK) &amp; Target Productivity CSR</h2>
+<h2><i class="fas fa-calendar-check" style="color:#e11d48"></i> Master Hari Kerja (HK), Target &amp; Daftar CS Terpadu</h2>
+
 <div class="card">
+  <div class="card-hd">
+    <div>
+      <h3>1. Master HK &amp; Target Productivity Bulanan</h3>
+      <div class="sub-note">Klik <b>Tarik HK dari Shifting</b> untuk otomatis mengisi Hari Kerja aktual (sudah potong OFF, Cuti &amp; Tanggal Merah) dari tab <code>SHIFTING_GRAPARI</code>.</div>
+    </div>
+    <button class="btn btn-blue" id="btnPullShift" onclick="pullHkFromShifting()">
+      <i class="fas fa-calendar-days"></i> Tarik HK dari Shifting
+    </button>
+  </div>
   <div class="grid">
-    <div class="fld"><label>Tahun</label><select id="selTahun"></select></div>
-    <div class="fld"><label>Bulan</label><select id="selBulan"></select></div>
+    <div class="fld"><label>Tahun</label><select id="selTahun" onchange="onPeriodSelect()"></select></div>
+    <div class="fld"><label>Bulan</label><select id="selBulan" onchange="onPeriodSelect()"></select></div>
     <div class="fld"><label>Realisasi Caplan CSR</label><input type="number" id="inpCaplan" value="3" oninput="calc()"></div>
     <div class="fld"><label>Customer Visit GraPARI</label><input type="number" id="inpVisit" value="1000" oninput="calc()"></div>
     <div class="fld"><label>Hari Kerja GraPARI</label><input type="number" id="inpHk" value="25" oninput="calc()"></div>
@@ -39,50 +69,257 @@
       <div style="font-size:12px;font-weight:700;color:#9f1239">Rumus: (Visit GraPARI ÷ Hari Kerja ÷ Caplan CSR) × 105%</div>
       <div class="res-val" id="lblTargetProd">0.00</div>
     </div>
-    <button class="btn" id="btnSave" onclick="saveHk()"><i class="fas fa-save"></i> Simpan Target Bulan Ini</button>
+    <button class="btn btn-grn" id="btnSave" onclick="saveHk()"><i class="fas fa-save"></i> Simpan Target Bulan Ini</button>
+  </div>
+
+  <div class="shift-preview" id="shiftPreviewBox">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+      <div style="font-size:12.5px;font-weight:800;color:#0f172a;" id="shiftPreviewTitle">Rincian HK Aktual per CS dari SHIFTING_GRAPARI</div>
+      <span class="badge b-ok" id="shiftPreviewBadge">Tersinkron</span>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>Nama Karyawan</th><th style="text-align:center">Grup</th><th>HK Aktual (Masuk)</th><th>Cuti</th><th>OFF / Libur</th><th>Total Hari</th></tr>
+        </thead>
+        <tbody id="tbodyShiftHk"></tbody>
+      </table>
+    </div>
   </div>
 </div>
+
 <div class="card" style="overflow-x:auto">
-  <h3 style="font-size:15px;margin-bottom:10px">Riwayat Target HK Tersimpan (Tab BEST_CS_HK)</h3>
+  <h3 style="margin-bottom:10px">2. Riwayat Target HK Tersimpan (Tab <code>BEST_CS_HK</code>)</h3>
   <table>
     <thead><tr><th>Periode</th><th>Caplan CSR</th><th>Visit GraPARI</th><th>Hari Kerja</th><th>Target Prod.</th><th>Sales Fix Thr.</th></tr></thead>
     <tbody id="tbodyHk"><tr><td colspan="6" style="text-align:center;color:#64748b">Memuat...</td></tr></tbody>
   </table>
 </div>
+
+<div class="card">
+  <div class="card-hd">
+    <div>
+      <h3>3. Master Daftar CS &amp; NIK (1 Sumber untuk Semua Aplikasi)</h3>
+      <div class="sub-note">Edit sekali di sini — otomatis sinkron ke <b>Best CS</b>, <b>Shifting &amp; ROSTER</b>, <b>Operational Suite (Pengaturan CS / tNPS)</b>, dan <b>KKM TL (NIK Agent)</b>.</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-soft" onclick="addMasterCsRow()"><i class="fas fa-user-plus"></i> Tambah Personil</button>
+      <button class="btn btn-dark" id="btnSaveMasterCs" onclick="saveMasterCs()"><i class="fas fa-arrows-rotate"></i> Simpan &amp; Sync Semua App</button>
+    </div>
+  </div>
+  <div style="overflow-x:auto">
+    <table class="cs-table">
+      <thead>
+        <tr>
+          <th style="min-width:185px">Nama Lengkap</th>
+          <th style="min-width:95px">Panggilan</th>
+          <th style="min-width:95px">Grup</th>
+          <th style="min-width:115px">NIK Agent (KKM/tNPS)</th>
+          <th style="min-width:95px">NIK ROSTER</th>
+          <th style="text-align:center;width:70px">ROSTER</th>
+          <th style="width:65px">Urut</th>
+          <th style="text-align:center;width:65px">Aktif</th>
+          <th style="width:45px"></th>
+        </tr>
+      </thead>
+      <tbody id="tbodyMasterCs">
+        <tr><td colspan="9" style="text-align:center;color:#64748b">Memuat Master CS...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
 <script src="shared.js"></script>
 <script>
+let HK_LIST = [];
+let MASTER_CS_ROWS = [];
+
+function escSafe(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+
 function init() {
   const now = new Date(), ySel = document.getElementById("selTahun"), mSel = document.getElementById("selBulan");
   for (let y = now.getFullYear() + 1; y >= 2025; y--) ySel.innerHTML += `<option value="${y}" ${y === now.getFullYear() ? "selected" : ""}>${y}</option>`;
   for (let m = 1; m <= 12; m++) mSel.innerHTML += `<option value="${m}" ${m === (now.getMonth() + 1) ? "selected" : ""}>${BULAN_ID[m]}</option>`;
-  calc(); loadHk();
+  calc();
+  loadHk();
+  loadMasterCsTable();
 }
+
 function calc() {
-  const cap = Number(document.getElementById("inpCaplan").value) || 0, vis = Number(document.getElementById("inpVisit").value) || 0, hk = Number(document.getElementById("inpHk").value) || 0;
+  const cap = Number(document.getElementById("inpCaplan").value) || 0;
+  const vis = Number(document.getElementById("inpVisit").value) || 0;
+  const hk = Number(document.getElementById("inpHk").value) || 0;
   document.getElementById("lblTargetProd").textContent = ((cap > 0 && hk > 0) ? (vis / hk / cap) * 1.05 : 0).toFixed(2) + " cust/hari";
 }
+
+function onPeriodSelect() {
+  const y = Number(document.getElementById("selTahun").value);
+  const m = Number(document.getElementById("selBulan").value);
+  const found = HK_LIST.find(x => x.tahun === y && x.bulan === m);
+  if (found) {
+    document.getElementById("inpCaplan").value = found.caplanCsr || 3;
+    document.getElementById("inpVisit").value = found.visitGrapari || 0;
+    document.getElementById("inpHk").value = found.hkGrapari || 25;
+    document.getElementById("inpFixThr").value = Math.round((found.fixThreshold || 0.85) * 100);
+    calc();
+  }
+  document.getElementById("shiftPreviewBox").classList.remove("show");
+}
+
 async function loadHk() {
   try {
     const res = await apiGet({ action: "ambilSemua" });
     if (!res.success) throw new Error(res.error);
-    const list = (res.hkList || []).sort((a, b) => (b.tahun * 100 + b.bulan) - (a.tahun * 100 + a.bulan));
-    document.getElementById("tbodyHk").innerHTML = !list.length
+    HK_LIST = (res.hkList || []).sort((a, b) => (b.tahun * 100 + b.bulan) - (a.tahun * 100 + a.bulan));
+    document.getElementById("tbodyHk").innerHTML = !HK_LIST.length
       ? '<tr><td colspan="6" style="text-align:center;color:#64748b">Belum ada data HK tersimpan.</td></tr>'
-      : list.map(x => `<tr><td><b>${BULAN_ID[x.bulan]} ${x.tahun}</b></td><td>${x.caplanCsr}</td><td>${x.visitGrapari.toLocaleString("id-ID")}</td><td>${x.hkGrapari}</td><td><b style="color:#e11d48">${x.targetProd.toFixed(2)}</b></td><td>${Math.round((x.fixThreshold || 0.85) * 100)}%</td></tr>`).join("");
+      : HK_LIST.map(x => `<tr><td><b>${BULAN_ID[x.bulan]} ${x.tahun}</b></td><td>${x.caplanCsr}</td><td>${x.visitGrapari.toLocaleString("id-ID")}</td><td>${x.hkGrapari}</td><td><b style="color:#e11d48">${x.targetProd.toFixed(2)}</b></td><td>${Math.round((x.fixThreshold || 0.85) * 100)}%</td></tr>`).join("");
+    onPeriodSelect();
   } catch (e) { showToast(e.message, "error"); }
 }
+
+async function pullHkFromShifting() {
+  const tahun = Number(document.getElementById("selTahun").value);
+  const bulan = Number(document.getElementById("selBulan").value);
+  const btn = document.getElementById("btnPullShift");
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menarik dari Shifting...';
+  try {
+    const res = await apiGet({ action: "tarikHkShifting", tahun, bulan });
+    if (!res.success) throw new Error(res.error || "Gagal tarik HK dari Shifting");
+    const box = document.getElementById("shiftPreviewBox");
+    if (!res.found) {
+      box.classList.remove("show");
+      if (res.visitSuggest > 0) {
+        document.getElementById("inpVisit").value = Math.round(res.visitSuggest);
+        calc();
+      }
+      showToast(res.message || `Jadwal Shifting ${BULAN_ID[bulan]} ${tahun} belum tersimpan.`, "warn");
+      return;
+    }
+    if (res.hkGrapari > 0) document.getElementById("inpHk").value = res.hkGrapari;
+    if (res.caplanCsr > 0) document.getElementById("inpCaplan").value = res.caplanCsr;
+    if (res.visitSuggest > 0) document.getElementById("inpVisit").value = Math.round(res.visitSuggest);
+    calc();
+
+    document.getElementById("shiftPreviewTitle").textContent =
+      `Rincian HK Aktual per CS — ${BULAN_ID[bulan]} ${tahun} (${res.hkGrapari} HK GraPARI · ${res.holidayCount || 0} Tgl Merah)`;
+    document.getElementById("shiftPreviewBadge").textContent =
+      res.visitSuggest > 0 ? `Visit: ${Number(res.visitSuggest).toLocaleString("id-ID")} (${res.visitSource})` : "Dari SHIFTING_GRAPARI";
+    document.getElementById("tbodyShiftHk").innerHTML = (res.perCs || []).map(c => {
+      const cls = c.group === "CSR" ? "b-csr" : c.group === "TL" ? "b-tl" : "b-sup";
+      return `<tr>
+        <td><b>${escSafe(c.namaCs)}</b></td>
+        <td style="text-align:center"><span class="badge ${cls}">${escSafe(c.group)}</span></td>
+        <td><b style="color:#059669;font-size:13.5px">${c.hk}</b> hari</td>
+        <td>${c.cuti > 0 ? `<span class="badge b-warn">${c.cuti}</span>` : "0"}</td>
+        <td>${c.off}</td>
+        <td>${c.totalHari}</td>
+      </tr>`;
+    }).join("");
+    box.classList.add("show");
+    showToast(`HK ${BULAN_ID[bulan]} ${tahun} berhasil ditarik dari Shifting (${res.hkGrapari} HK GraPARI, ${res.caplanCsr} CSR)! Review lalu klik Simpan.`);
+  } catch (e) {
+    showToast(e.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-calendar-days"></i> Tarik HK dari Shifting';
+  }
+}
+
 async function saveHk() {
   const btn = document.getElementById("btnSave"); btn.disabled = true;
   try {
     const res = await apiPost({
-      action: "simpanHk", tahun: Number(document.getElementById("selTahun").value), bulan: Number(document.getElementById("selBulan").value),
-      caplanCsr: Number(document.getElementById("inpCaplan").value), visitGrapari: Number(document.getElementById("inpVisit").value),
-      hkGrapari: Number(document.getElementById("inpHk").value), fixThreshold: (Number(document.getElementById("inpFixThr").value) || 85) / 100
+      action: "simpanHk",
+      tahun: Number(document.getElementById("selTahun").value),
+      bulan: Number(document.getElementById("selBulan").value),
+      caplanCsr: Number(document.getElementById("inpCaplan").value),
+      visitGrapari: Number(document.getElementById("inpVisit").value),
+      hkGrapari: Number(document.getElementById("inpHk").value),
+      fixThreshold: (Number(document.getElementById("inpFixThr").value) || 85) / 100
     });
     if (!res.success) throw new Error(res.error);
-    showToast("Target HK tersimpan (" + res.targetProd.toFixed(2) + ")!"); loadHk();
-  } catch (e) { showToast(e.message, "error"); } finally { btn.disabled = false; }
+    showToast("Target HK tersimpan (" + res.targetProd.toFixed(2) + ")!");
+    loadHk();
+  } catch (e) { showToast(e.message, "error"); }
+  finally { btn.disabled = false; }
 }
+
+async function loadMasterCsTable() {
+  try {
+    const res = await apiGet({ action: "ambilMasterCs" });
+    if (!res.success) throw new Error(res.error || "Gagal memuat Master CS");
+    MASTER_CS_ROWS = res.list || [];
+    renderMasterCsTable();
+  } catch (e) {
+    document.getElementById("tbodyMasterCs").innerHTML = `<tr><td colspan="9" style="text-align:center;color:#dc2626">${escSafe(e.message)}</td></tr>`;
+  }
+}
+
+function renderMasterCsTable() {
+  const tb = document.getElementById("tbodyMasterCs");
+  if (!MASTER_CS_ROWS.length) {
+    tb.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#64748b">Belum ada data Master CS.</td></tr>';
+    return;
+  }
+  tb.innerHTML = MASTER_CS_ROWS.map((c, i) => `
+    <tr style="${c.aktif === false ? 'opacity:.55;background:#f8fafc;' : ''}">
+      <td><input class="tbl-inp" value="${escSafe(c.nama)}" oninput="MASTER_CS_ROWS[${i}].nama=this.value.toUpperCase()"></td>
+      <td><input class="tbl-inp" value="${escSafe(c.shortName)}" oninput="MASTER_CS_ROWS[${i}].shortName=this.value.toUpperCase()"></td>
+      <td>
+        <select class="tbl-inp" onchange="MASTER_CS_ROWS[${i}].group=this.value">
+          <option value="CSR" ${c.group==='CSR'?'selected':''}>CSR</option>
+          <option value="TL" ${c.group==='TL'?'selected':''}>TL</option>
+          <option value="SUPPORT" ${c.group==='SUPPORT'?'selected':''}>SUPPORT</option>
+          <option value="MACHINE" ${c.group==='MACHINE'?'selected':''}>MACHINE</option>
+        </select>
+      </td>
+      <td><input class="tbl-inp mono" placeholder="8 digit / T00..." value="${escSafe(c.nikAgent)}" oninput="MASTER_CS_ROWS[${i}].nikAgent=this.value.trim().toUpperCase()"></td>
+      <td><input class="tbl-inp mono" placeholder="6 digit" value="${escSafe(c.nikRoster)}" oninput="MASTER_CS_ROWS[${i}].nikRoster=this.value.trim()"></td>
+      <td style="text-align:center"><input type="checkbox" ${c.includeRoster ? 'checked' : ''} onchange="MASTER_CS_ROWS[${i}].includeRoster=this.checked"></td>
+      <td><input class="tbl-inp" type="number" value="${Number(c.rosterOrder || (i + 1))}" oninput="MASTER_CS_ROWS[${i}].rosterOrder=Number(this.value||99)"></td>
+      <td style="text-align:center"><input type="checkbox" ${c.aktif !== false ? 'checked' : ''} onchange="MASTER_CS_ROWS[${i}].aktif=this.checked;renderMasterCsTable()"></td>
+      <td style="text-align:center"><button class="btn btn-red" title="Hapus" onclick="MASTER_CS_ROWS.splice(${i},1);renderMasterCsTable()"><i class="fas fa-trash"></i></button></td>
+    </tr>
+  `).join("");
+}
+
+function addMasterCsRow() {
+  MASTER_CS_ROWS.push({
+    id: "cs_" + Date.now().toString(36),
+    nama: "", shortName: "", group: "CSR",
+    nikAgent: "", nikRoster: "", includeRoster: true,
+    rosterOrder: MASTER_CS_ROWS.length + 1, aktif: true, jabatan: "CSR GraPARI Painan"
+  });
+  renderMasterCsTable();
+}
+
+async function saveMasterCs() {
+  const valid = MASTER_CS_ROWS.filter(x => String(x.nama || "").trim());
+  if (!valid.length) { showToast("Minimal harus ada 1 nama personil.", "error"); return; }
+  const btn = document.getElementById("btnSaveMasterCs");
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan &amp; Sync...';
+  try {
+    const res = await apiPost({ action: "simpanMasterCs", list: valid });
+    if (!res.success) throw new Error(res.error || "Gagal simpan Master CS");
+    if (typeof gpClearMasterCsCache === "function") gpClearMasterCsCache();
+    if (typeof gpLoadMasterCs === "function") await gpLoadMasterCs(true);
+    const kkmOk = res.syncKkmConfig && res.syncKkmConfig.synced;
+    const shOk = res.syncShifting && res.syncShifting.synced;
+    showToast(`Master CS tersimpan (${res.saved} personil)! Sync: Operational Suite ${kkmOk ? "✓" : "—"}, Shifting ${shOk ? "✓" : "—"}, KKM TL ✓`);
+    loadMasterCsTable();
+  } catch (e) {
+    showToast(e.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-arrows-rotate"></i> Simpan &amp; Sync Semua App';
+  }
+}
+
 document.addEventListener("DOMContentLoaded", init);
 </script>
 </body>
