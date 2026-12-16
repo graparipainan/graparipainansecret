@@ -50,7 +50,7 @@
   <div class="fld"><label>Bulan</label><select id="selBulan" onchange="loadPeriodState()"></select></div>
   <div class="fld"><label>Target Productivity CSR</label><input type="number" step="0.01" id="inpTargetProd" value="12.70" style="width:140px" oninput="recalcAll()"></div>
   <div class="fld"><label>Threshold Sales Fix (%)</label><input type="number" step="1" id="inpFixThr" value="85" style="width:120px" oninput="applyFixThrAll()"></div>
-  <button class="btn btn-blue" id="btnPull" onclick="pullFromKpiSheets()"><i class="fas fa-cloud-download-alt"></i> Tarik Otomatis dari Sheet KPI</button>
+  <button class="btn btn-blue" id="btnPull" onclick="pullFromKpiSheets()"><i class="fas fa-wand-magic-sparkles"></i> Tarik Data Bulanan Otomatis</button>
  <button class="btn" id="btnPullLiveSales" onclick="pullLiveSalesFromFos()" style="background:#059669;color:#fff"><i class="fas fa-bolt"></i> Tarik Live Halo &amp; IH &rarr; Sheet ACQ</button>
 </div>
 <div id="grapariCtx" class="ctx"></div>
@@ -63,70 +63,89 @@ function initSelects() {
   for (let y = now.getFullYear() + 1; y >= 2025; y--) ySel.innerHTML += `<option value="${y}" ${y === now.getFullYear() ? "selected" : ""}>${y}</option>`;
   for (let m = 1; m <= 12; m++) mSel.innerHTML += `<option value="${m}" ${m === (now.getMonth() + 1) ? "selected" : ""}>${BULAN_ID[m]}</option>`;
 }
+ 
+function fmtPctSmart(v) {
+  if (v === null || v === undefined || v === "" || isNaN(Number(v))) return "-";
+  const n = Number(v);
+  return (Math.abs(n) <= 1.5 ? n * 100 : n).toFixed(2) + "%";
+}
+
 async function initLoad() {
   try {
+    if (typeof gpLoadMasterCs === "function") await gpLoadMasterCs();
     const res = await apiGet({ action: "ambilSemua" });
     if (res.success) { DB_RECORDS = res.records || []; DB_HK = res.hkList || []; }
   } catch (e) { showToast(e.message, "error"); }
   loadPeriodState();
 }
-function loadPeriodState() {
-  const tahun = Number(document.getElementById("selTahun").value), bulan = Number(document.getElementById("selBulan").value);
-  const hkRow = DB_HK.find(x => x.tahun === tahun && x.bulan === bulan);
-  if (hkRow && hkRow.targetProd > 0) {
-    document.getElementById("inpTargetProd").value = hkRow.targetProd.toFixed(2);
-    document.getElementById("inpFixThr").value = Math.round((hkRow.fixThreshold || 0.85) * 100);
-  }
-  const saved = DB_RECORDS.filter(r => r.tahun === tahun && r.bulan === bulan);
-  const fixThr = Number(document.getElementById("inpFixThr").value) || 85;
-  CURRENT_CS = saved.length > 0
-    ? saved.map(r => Object.assign(makeDefaultCsInput(r.namaCs, fixThr), r.input || {}, { namaCs: r.namaCs }))
-    : DEFAULT_CS_LIST.map(nm => makeDefaultCsInput(nm, fixThr));
-  renderForms();
-}
-function applyFixThrAll() {
-  const thr = Number(document.getElementById("inpFixThr").value) || 85;
-  CURRENT_CS.forEach(c => { c.salesFixThr = thr; });
-  renderForms();
-}
+
 async function pullFromKpiSheets() {
-  const tahun = Number(document.getElementById("selTahun").value), bulan = Number(document.getElementById("selBulan").value);
+  const tahun = Number(document.getElementById("selTahun").value);
+  const bulan = Number(document.getElementById("selBulan").value);
   const btn = document.getElementById("btnPull");
-  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menarik dari 14 Tab KPI...';
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menarik Data Bulanan Otomatis...';
   try {
-    const res = await apiGet({ action: "tarikKpiSheet", tahun, bulan });
-    if (!res.success) throw new Error(res.error || "Gagal menarik data");
+    const res = await apiGet({ action: "tarikBulananOtomatis", tahun, bulan });
+    if (!res.success) throw new Error(res.error || "Gagal menarik data bulanan");
     const fixThr = Number(document.getElementById("inpFixThr").value) || 85;
     const pulled = res.csRows || [];
-    if (!pulled.length) showToast(`Belum ada data per-CS di tab KPI untuk ${BULAN_ID[bulan]} ${tahun}`, "warn");
-    else {
-      const prevMap = {}; CURRENT_CS.forEach(c => { prevMap[c.namaCs] = c; });
+    const shiftHk = res.shiftingHk || {};
+    const g = res.grapariInfo || {};
+
+    const hkSaved = DB_HK.find(x => x.tahun === tahun && x.bulan === bulan);
+    if (!hkSaved && g.visitTotal > 0 && shiftHk.hkGrapari > 0 && shiftHk.caplanCsr > 0) {
+      const autoTarget = (g.visitTotal / shiftHk.hkGrapari / shiftHk.caplanCsr) * 1.05;
+      if (autoTarget > 0) document.getElementById("inpTargetProd").value = autoTarget.toFixed(2);
+    }
+
+    if (!pulled.length) {
+      showToast(`Belum ada data per-CS untuk ${BULAN_ID[bulan]} ${tahun}`, "warn");
+    } else {
+      const prevMap = {};
+      CURRENT_CS.forEach(c => { prevMap[c.namaCs] = c; });
       CURRENT_CS = pulled.map(p => {
-        const old = prevMap[p.namaCs], merged = Object.assign(makeDefaultCsInput(p.namaCs, fixThr), p);
+        const old = prevMap[p.namaCs];
+        const merged = Object.assign(makeDefaultCsInput(p.namaCs, fixThr), p);
         merged.salesFixThr = fixThr;
         if (old) {
-          merged.roleplayAch = old.roleplayAch; merged.tryoutW1 = old.tryoutW1; merged.tryoutW2 = old.tryoutW2;
-          merged.tryoutW3 = old.tryoutW3; merged.tryoutW4 = old.tryoutW4; merged.konseling = old.konseling;
+          merged.roleplayAch = old.roleplayAch;
+          merged.tryoutW1 = old.tryoutW1;
+          merged.tryoutW2 = old.tryoutW2;
+          merged.tryoutW3 = old.tryoutW3;
+          merged.tryoutW4 = old.tryoutW4;
+          merged.konseling = old.konseling;
           if (!merged.hkCs && old.hkCs) merged.hkCs = old.hkCs;
           if (!merged.custServed && old.custServed) merged.custServed = old.custServed;
         }
         return merged;
       });
       renderForms();
-      showToast(`Berhasil menarik ${pulled.length} CS dari Sheet KPI (${BULAN_ID[bulan]} ${tahun})!`);
+      const srcTxt = (res.sourcesSummary && res.sourcesSummary.length)
+        ? " Sumber: " + res.sourcesSummary.join(" + ")
+        : "";
+      showToast(`Berhasil tarik ${pulled.length} CS (${BULAN_ID[bulan]} ${tahun})!${srcTxt} — Review lalu klik Simpan.`);
     }
-    const g = res.grapariInfo || {}, chips = [];
-    if (g.visitTotal) chips.push(`Visit GraPARI: ${g.visitTotal.toLocaleString("id-ID")}`);
-    if (g.inWaitingPct !== null) chips.push(`In Waiting: ${fmtPct(g.inWaitingPct)}`);
-    if (g.slaPct !== null) chips.push(`SLA Tiket: ${fmtPct(g.slaPct)}`);
-    if (g.tnpsMobPct !== null) chips.push(`tNPS Mobile: ${fmtPct(g.tnpsMobPct)}`);
-    if (g.tnpsFixPct !== null) chips.push(`tNPS Fixed: ${fmtPct(g.tnpsFixPct)}`);
-    if (g.shiftingPct !== null) chips.push(`Shifting: ${fmtPct(g.shiftingPct)}`);
-    document.getElementById("grapariCtx").innerHTML = chips.map(c => `<div class="ctx-chip">${c}</div>`).join("");
-  } catch (e) { showToast(e.message, "error"); }
-  finally { btn.disabled = false; btn.innerHTML = '<i class="fas fa-cloud-download-alt"></i> Tarik Otomatis dari Sheet KPI'; }
-}
 
+    const chips = [];
+    if (shiftHk.found) chips.push(`Shifting: ${shiftHk.hkGrapari} HK`);
+    if (res.dataPainan && res.dataPainan.totalRows > 0) chips.push(`DATA PAINAN: ${res.dataPainan.totalRows.toLocaleString("id-ID")} interaksi`);
+    if (g.visitTotal) chips.push(`Visit GraPARI: ${Number(g.visitTotal).toLocaleString("id-ID")}`);
+    if (g.inWaitingPct !== null && g.inWaitingPct !== undefined) chips.push(`In Waiting: ${fmtPctSmart(g.inWaitingPct)}`);
+    if (g.fcrPct !== null && g.fcrPct !== undefined) chips.push(`FCR: ${fmtPctSmart(g.fcrPct)}`);
+    if (g.slaPct !== null && g.slaPct !== undefined) chips.push(`InSLA: ${fmtPctSmart(g.slaPct)}`);
+    if (g.tnpsMobPct !== null && g.tnpsMobPct !== undefined) chips.push(`tNPS Mobile: ${fmtPctSmart(g.tnpsMobPct)}`);
+    if (g.tnpsFixPct !== null && g.tnpsFixPct !== undefined) chips.push(`tNPS Fixed: ${fmtPctSmart(g.tnpsFixPct)}`);
+    if (g.shiftingPct !== null && g.shiftingPct !== undefined) chips.push(`Self-Care: ${fmtPctSmart(g.shiftingPct)}`);
+    document.getElementById("grapariCtx").innerHTML = chips.map(c => `<div class="ctx-chip">${c}</div>`).join("");
+  } catch (e) {
+    showToast(e.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-wand-magic-sparkles"></i> Tarik Data Bulanan Otomatis';
+  }
+}
+ 
 async function pullLiveSalesFromFos() {
   const tahun = Number(document.getElementById("selTahun").value), bulan = Number(document.getElementById("selBulan").value);
   const btn = document.getElementById("btnPullLiveSales");
