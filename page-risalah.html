@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Risalah Rapat (PDF) — GraPARI Painan</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Inter',sans-serif; background:#f1f5f9; color:#0f172a; padding:18px; }
+
+  .hdr { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; }
+  .hdr h2 { font-size:19px; font-weight:800; display:flex; align-items:center; gap:9px; }
+  .hdr-actions { display:flex; gap:8px; flex-wrap:wrap; }
+
+  .btn { padding:8.5px 13px; border-radius:8px; border:none; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:opacity .15s, background .15s; }
+  .btn:hover { opacity:.92; }
+  .btn:disabled { opacity:.55; cursor:not-allowed; }
+  .btn-red { background:#dc2626; color:#fff; }
+  .btn-blue { background:#2563eb; color:#fff; }
+  .btn-dark { background:#0f172a; color:#fff; }
+  .btn-grn { background:#059669; color:#fff; }
+  .btn-soft { background:#e2e8f0; color:#334155; }
+  .btn-sm { padding:5px 9px; font-size:11.5px; border-radius:6px; }
+
+  .workspace { display:grid; grid-template-columns:minmax(360px, 470px) minmax(0, 1fr); gap:16px; align-items:start; }
+  @media (max-width:1180px) { .workspace { grid-template-columns:1fr; } }
+
+  .panel { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:15px; display:flex; flex-direction:column; gap:14px; }
+  .sec { border:1px solid #e2e8f0; border-radius:10px; padding:12px; background:#f8fafc; display:flex; flex-direction:column; gap:9px; }
+  .sec-hd { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+  .sec-hd h3 { font-size:12.5px; font-weight:800; color:#0f172a; text-transform:uppercase; letter-spacing:.02em; display:flex; align-items:center; gap:6px; }
+
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .fld { display:flex; flex-direction:column; gap:3px; min-width:0; }
+  .fld label { font-size:10.5px; font-weight:700; color:#475569; text-transform:uppercase; }
+  .fld input, .fld select, .fld textarea {
+    width:100%; padding:7.5px 9px; border:1px solid #cbd5e1; border-radius:7px;
+    font-size:12.5px; font-weight:500; font-family:inherit; background:#fff; color:#0f172a;
+  }
+  .fld textarea { resize:vertical; min-height:58px; line-height:1.45; }
+  .fld input:focus, .fld select:focus, .fld textarea:focus { outline:none; border-color:#2563eb; box-shadow:0 0 0 2.5px rgba(37,99,235,.14); }
+
+  .row-item { background:#fff; border:1px solid #cbd5e1; border-radius:9px; padding:10px; display:flex; flex-direction:column; gap:7px; }
+  .row-item-hd { display:flex; justify-content:space-between; align-items:center; font-size:11.5px; font-weight:800; color:#1e293b; }
+
+  .sig-edit-card { background:#fff; border:1px solid #cbd5e1; border-radius:9px; padding:10px; display:flex; flex-direction:column; gap:7px; }
+  .sig-edit-hd { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+  .sig-edit-hd span { font-size:11.5px; font-weight:800; color:#0f172a; }
+  .sig-tools { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+
+  /* Preview wrapper */
+  .preview-shell { background:#cbd5e1; border-radius:12px; padding:18px; overflow-x:auto; display:flex; justify-content:center; }
+
+  /* A4 Paper Exact Infomedia Risalah Rapat Layout */
+  .paper-a4 {
+    width:210mm;
+    min-height:297mm;
+    background:#ffffff;
+    color:#111111;
+    padding:16mm 18mm 18mm 18mm;
+    box-shadow:0 12px 32px rgba(15,23,42,.22);
+    font-family:Calibri, 'Segoe UI', Arial, sans-serif;
+    font-size:10.5pt;
+    line-height:1.38;
+    position:relative;
+  }
+  .doc-logo-row { display:flex; justify-content:flex-end; align-items:center; margin-bottom:14px; min-height:46px; }
+  .doc-logo-row img { max-height:54px; max-width:210px; object-fit:contain; }
+
+  .rr-table { width:100%; border-collapse:collapse; table-layout:fixed; }
+  .rr-table th, .rr-table td {
+    border:1px solid #111111;
+    padding:6px 8px;
+    vertical-align:top;
+    word-wrap:break-word;
+    overflow-wrap:break-word;
+  }
+  .rr-title { background:#e6e6e6; font-weight:700; font-size:12pt; letter-spacing:.01em; padding:7px 8px !important; }
+  .rr-meta-bar { background:#e6e6e6; font-weight:500; font-size:10pt; }
+  .rr-label { width:26%; font-weight:500; }
+  .rr-th { background:#e6e6e6; font-weight:700; text-align:center; vertical-align:middle !important; }
+  .rr-body-table { margin-top:-1px; }
+  .rr-num-cell { display:flex; gap:8px; }
+  .rr-num { font-weight:500; min-width:18px; }
+  .rr-hasil-list { list-style:none; margin:0; padding:0; }
+  .rr-hasil-list li { display:flex; gap:10px; margin-bottom:2px; }
+  .rr-hasil-list li .dash { flex-shrink:0; width:10px; text-align:center; }
+
+  .sig-area { margin-top:26px; width:100%; page-break-inside:avoid; }
+  .sig-top-row { display:grid; grid-template-columns:1fr 1fr; gap:24px; text-align:center; }
+  .sig-bottom-row { margin-top:26px; display:flex; justify-content:center; text-align:center; }
+  .sig-box { display:flex; flex-direction:column; align-items:center; min-width:220px; }
+  .sig-role { font-size:10pt; line-height:1.3; min-height:28px; }
+  .sig-img-slot { height:72px; display:flex; align-items:center; justify-content:center; margin:4px 0; }
+  .sig-img-slot img { max-width:170px; object-fit:contain; }
+  .sig-name { font-size:10pt; font-weight:500; }
+  .sig-pos { font-size:10pt; }
+
+  /* Signature Draw Modal */
+  .gp-modal-backdrop { position:fixed; inset:0; background:rgba(15,23,42,.55); backdrop-filter:blur(3px); display:none; align-items:center; justify-content:center; padding:16px; z-index:9999; }
+  .gp-modal-backdrop.open { display:flex; }
+  .gp-modal-card { width:100%; max-width:460px; background:#fff; border-radius:14px; border:1px solid #e2e8f0; box-shadow:0 20px 45px rgba(15,23,42,.24); overflow:hidden; }
+  .gp-modal-hdr { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid #e2e8f0; background:#f8fafc; }
+  .gp-modal-hdr h3 { font-size:14.5px; font-weight:800; color:#0f172a; }
+  .gp-modal-body { padding:14px 16px; display:flex; flex-direction:column; gap:10px; }
+  .sig-canvas { width:100%; height:190px; border:1.5px dashed #94a3b8; border-radius:10px; background:#fff; cursor:crosshair; touch-action:none; }
+  .gp-modal-ftr { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; border-top:1px solid #e2e8f0; background:#f8fafc; }
+
+  /* Print Mode: Clean Vector A4 PDF */
+  @page { size:A4 portrait; margin:0; }
+  @media print {
+    body { background:#fff; padding:0; }
+    .no-print { display:none !important; }
+    .workspace { display:block; }
+    .preview-shell { background:#fff; padding:0; overflow:visible; display:block; }
+    .paper-a4 { box-shadow:none; margin:0; width:210mm; min-height:297mm; }
+  }
+</style>
+</head>
+<body>
+<div class="hdr no-print">
+  <h2><i class="fas fa-file-pdf" style="color:#dc2626"></i> Generator Risalah Rapat (PDF A4)</h2>
+  <div class="hdr-actions">
+    <button class="btn btn-soft" onclick="saveTemplateDefaults()"><i class="fas fa-bookmark"></i> Simpan Template Default</button>
+    <button class="btn btn-dark" onclick="window.print()"><i class="fas fa-print"></i> Cetak / Save PDF Vektor</button>
+    <button class="btn btn-red" id="btnDownloadPdf" onclick="downloadPdfFile()"><i class="fas fa-file-arrow-down"></i> Download PDF</button>
+  </div>
+</div>
+
+<div class="workspace">
+  <!-- EDITOR PANEL -->
+  <div class="panel no-print">
+    <!-- 1. Tarik Data KPI -->
+    <div class="sec">
+      <div class="sec-hd">
+        <h3><i class="fas fa-wand-magic-sparkles" style="color:#2563eb"></i> 1. Periode &amp; Tarik KPI Otomatis</h3>
+      </div>
+      <div class="grid2">
+        <div class="fld"><label>Tahun Review</label><select id="selTahun"></select></div>
+        <div class="fld"><label>Bulan Review</label><select id="selBulan"></select></div>
+      </div>
+      <button class="btn btn-blue" id="btnPullKpi" onclick="pullKpiToRisalah()" style="justify-content:center;">
+        <i class="fas fa-bolt"></i> Tarik 10 Poin KPI dari Database Presentasi
+      </button>
+      <div id="pullStatus" style="font-size:11.5px;color:#475569;font-weight:600;"></div>
+    </div>
+
+    <!-- 2. Logo Header -->
+    <div class="sec">
+      <div class="sec-hd">
+        <h3><i class="fas fa-image" style="color:#dc2626"></i> 2. Logo Header Kanan Atas</h3>
+        <div style="display:flex;gap:6px;">
+          <label class="btn btn-soft btn-sm" style="cursor:pointer;">
+            <i class="fas fa-upload"></i> Upload Logo
+            <input type="file" accept="image/*" style="display:none" onchange="uploadLogoFile(this)">
+          </label>
+          <button class="btn btn-soft btn-sm" onclick="resetLogoDefault()" title="Kembali ke logo bawaan">Reset</button>
+        </div>
+      </div>
+      <div style="font-size:11px;color:#64748b;">Default sudah tersedia logo Infomedia. Anda juga bisa upload PNG logo resmi Infomedia agar tersimpan otomatis.</div>
+    </div>
+
+    <!-- 3. Metadata Risalah Rapat -->
+    <div class="sec">
+      <div class="sec-hd">
+        <h3><i class="fas fa-clipboard-list" style="color:#059669"></i> 3. Info &amp; Peserta Rapat</h3>
+        <button class="btn btn-soft btn-sm" onclick="fillPesertaFromMaster()"><i class="fas fa-users"></i> Isi dari Master CS</button>
+      </div>
+      <div class="grid3">
+        <div class="fld"><label>Tanggal Rapat</label><input type="text" id="fTanggal" oninput="renderPreview()"></div>
+        <div class="fld"><label>Jam</label><input type="text" id="fJam" oninput="renderPreview()"></div>
+        <div class="fld"><label>Tempat</label><input type="text" id="fTempat" oninput="renderPreview()"></div>
+      </div>
+      <div class="grid2">
+        <div class="fld"><label>Jenis Rapat</label><input type="text" id="fJenis" oninput="renderPreview()"></div>
+        <div class="fld"><label>Notulis</label><input type="text" id="fNotulis" oninput="renderPreview()"></div>
+      </div>
+      <div class="fld">
+        <label>Peserta</label>
+        <textarea id="fPeserta" rows="2" oninput="renderPreview()"></textarea>
+      </div>
+    </div>
+
+    <!-- 4. Poin Catatan & Hasil Rapat -->
+    <div class="sec">
+      <div class="sec-hd">
+        <h3><i class="fas fa-table-list" style="color:#7c3aed"></i> 4. Catatan, Hasil Rapat, PIC &amp; Due Date</h3>
+        <button class="btn btn-dark btn-sm" onclick="addAgendaRow()"><i class="fas fa-plus"></i> Tambah Baris</button>
+      </div>
+      <div id="agendaEditorList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+
+    <!-- 5. Blok Tanda Tangan -->
+    <div class="sec">
+      <div class="sec-hd">
+        <h3><i class="fas fa-signature" style="color:#dc2626"></i> 5. Tanda Tangan Pejabat</h3>
+      </div>
+
+      <!-- Disusun Oleh -->
+      <div class="sig-edit-card">
+        <div class="sig-edit-hd">
+          <span>Disusun Oleh (Kiri Atas)</span>
+          <div class="sig-tools">
+            <button class="btn btn-blue btn-sm" onclick="openSigPad('disusun')"><i class="fas fa-pen-nib"></i> TTD Layar</button>
+            <label class="btn btn-soft btn-sm" style="cursor:pointer;"><i class="fas fa-upload"></i> PNG<input type="file" accept="image/*" style="display:none" onchange="uploadSigImg('disusun',this)"></label>
+            <button class="btn btn-soft btn-sm" onclick="clearSigImg('disusun')" title="Hapus gambar TTD"><i class="fas fa-eraser"></i></button>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="fld"><label>Label Atas</label><input type="text" id="sDisusunTitle" oninput="renderPreview()"></div>
+          <div class="fld"><label>Sub-label</label><input type="text" id="sDisusunSub" oninput="renderPreview()"></div>
+        </div>
+        <div class="grid2">
+          <div class="fld"><label>Nama</label><input type="text" id="sDisusunNama" oninput="renderPreview()"></div>
+          <div class="fld"><label>Jabatan</label><input type="text" id="sDisusunJab" oninput="renderPreview()"></div>
+        </div>
+      </div>
+
+      <!-- Diperiksa Oleh -->
+      <div class="sig-edit-card">
+        <div class="sig-edit-hd">
+          <span>Diperiksa Oleh (Kanan Atas)</span>
+          <div class="sig-tools">
+            <button class="btn btn-blue btn-sm" onclick="openSigPad('diperiksa')"><i class="fas fa-pen-nib"></i> TTD Layar</button>
+            <label class="btn btn-soft btn-sm" style="cursor:pointer;"><i class="fas fa-upload"></i> PNG<input type="file" accept="image/*" style="display:none" onchange="uploadSigImg('diperiksa',this)"></label>
+            <button class="btn btn-soft btn-sm" onclick="clearSigImg('diperiksa')" title="Hapus gambar TTD"><i class="fas fa-eraser"></i></button>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="fld"><label>Label Atas</label><input type="text" id="sDiperiksaTitle" oninput="renderPreview()"></div>
+          <div class="fld"><label>Nama</label><input type="text" id="sDiperiksaNama" oninput="renderPreview()"></div>
+        </div>
+        <div class="fld"><label>Jabatan</label><input type="text" id="sDiperiksaJab" oninput="renderPreview()"></div>
+      </div>
+
+      <!-- Disetujui Oleh -->
+      <div class="sig-edit-card">
+        <div class="sig-edit-hd">
+          <span>Disetujui Oleh (Tengah Bawah)</span>
+          <div class="sig-tools">
+            <button class="btn btn-blue btn-sm" onclick="openSigPad('disetujui')"><i class="fas fa-pen-nib"></i> TTD Layar</button>
+            <label class="btn btn-soft btn-sm" style="cursor:pointer;"><i class="fas fa-upload"></i> PNG<input type="file" accept="image/*" style="display:none" onchange="uploadSigImg('disetujui',this)"></label>
+            <button class="btn btn-soft btn-sm" onclick="clearSigImg('disetujui')" title="Hapus gambar TTD"><i class="fas fa-eraser"></i></button>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="fld"><label>Label Atas</label><input type="text" id="sDisetujuiTitle" oninput="renderPreview()"></div>
+          <div class="fld"><label>Nama</label><input type="text" id="sDisetujuiNama" oninput="renderPreview()"></div>
+        </div>
+        <div class="fld"><label>Jabatan</label><input type="text" id="sDisetujuiJab" oninput="renderPreview()"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE A4 DOCUMENT PREVIEW -->
+  <div class="preview-shell">
+    <div id="paperA4" class="paper-a4"></div>
+  </div>
+</div>
+
+<!-- MODAL CANVAS TANDA TANGAN -->
+<div id="modalSigPad" class="gp-modal-backdrop" onclick="if(event.target===this) closeSigPad()">
+  <div class="gp-modal-card">
+    <div class="gp-modal-hdr">
+      <h3 id="sigPadTitle"><i class="fas fa-pen-nib" style="color:#2563eb"></i> Gambar Tanda Tangan</h3>
+      <button type="button" class="btn btn-soft btn-sm" onclick="closeSigPad()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="gp-modal-body">
+      <div style="font-size:12px;color:#475569;">Coret tanda tangan Anda di area bawah (background otomatis transparan saat disimpan).</div>
+      <canvas id="sigCanvas" class="sig-canvas" width="420" height="190"></canvas>
+    </div>
+    <div class="gp-modal-ftr">
+      <button type="button" class="btn btn-soft btn-sm" onclick="resetSigCanvas()"><i class="fas fa-rotate-left"></i> Ulangi</button>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-soft btn-sm" onclick="closeSigPad()">Batal</button>
+        <button type="button" class="btn btn-blue btn-sm" onclick="applySigCanvas()"><i class="fas fa-check"></i> Pakai Tanda Tangan</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="shared.js"></script>
+<script>
+const RISALAH_STORAGE_KEY = "gp_risalah_template_v1";
+const BULAN_SHORT = ["", "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+let allDeckRecords = [];
+let masterCsData = null;
+let agendaRows = [];
+let customLogoDataUrl = "";
+let sigImages = { disusun: "", diperiksa: "", disetujui: "" };
+let activeSigKey = null;
+
+function defaultInfomediaSvg() {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="195" height="50" viewBox="0 0 195 50" aria-label="Infomedia">
+    <g transform="translate(22,22)">
+      <path d="M0,-13 C2,-13 3,-6 0,-3 C-3,-6 -2,-13 0,-13 Z" fill="#e11d48"/>
+      <path d="M0,-13 C2,-13 3,-6 0,-3 C-3,-6 -2,-13 0,-13 Z" fill="#e11d48" transform="rotate(45)"/>
+      <path d="M0,-13 C2,-13 3,-6 0,-3 C-3,-6 -2,-13 0,-13 Z" fill="#e11d48" transform="rotate(90)"/>
+      <path d="M0,-13 C2,-13 3,-6 0,-3 C-3,-6 -2,-13 0,-13 Z" fill="#dc2626" transform="rotate(135)"/>
+      <path d="M0,-13 C2,-13 3,-6 0,-3 C-3,-6 -2,-13 0,-13 Z" fill="#dc2626" transform="rotate(180)"/>
+      <path d="M0,-13 C2,-13 3,-6 0,-3 C-3,-6 -2,-13 0,-13 Z" fill="#64748b" transform="rotate(225)"/>
+      <path d="M0,-13 C2,-13 3,-6 0,-3 C-3,-6 -2,-13 0,-13 Z" fill="#94a3b8" transform="rotate(270)"/>
+      <path d="M0,-13 C2,-13 3,-6 0,-3 C-3,-6 -2,-13 0,-13 Z" fill="#e11d48" transform="rotate(315)"/>
+    </g>
+    <text x="41" y="27" font-family="Calibri, Arial, sans-serif" font-size="25" font-weight="700" fill="#52525b" letter-spacing="-0.5">infomedia</text>
+    <text x="42" y="37" font-family="Calibri, Arial, sans-serif" font-size="7.5" font-weight="600" fill="#52525b">Your Digital <tspan fill="#dc2626" font-weight="700">CX</tspan> Partner</text>
+    <text x="115" y="46" font-family="Calibri, Arial, sans-serif" font-size="6.8" fill="#64748b">by <tspan font-weight="700" fill="#3f3f46">Telkom Indonesia</tspan></text>
+  </svg>`;
+}
+
+function escHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function fmtPctClean(val) {
+  if (val === "" || val === null || val === undefined || isNaN(Number(val))) return "-";
+  const n = Number(val);
+  const rounded = Math.round(n * 100) / 100;
+  return (rounded % 1 === 0 ? String(rounded) : rounded.toFixed(2)) + "%";
+}
+
+function formatTodayId() {
+  const now = new Date();
+  return now.getDate() + " " + BULAN_SHORT[now.getMonth() + 1] + " " + now.getFullYear();
+}
+
+function formatEndOfMonthId(tahun, bulan) {
+  const lastDay = new Date(tahun, bulan, 0).getDate();
+  return lastDay + " " + BULAN_SHORT[bulan] + " " + tahun;
+}
+
+function initPeriodSelects() {
+  const now = new Date();
+  const ySel = document.getElementById("selTahun");
+  const mSel = document.getElementById("selBulan");
+  const defDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  for (let y = now.getFullYear() + 1; y >= 2025; y--) {
+    ySel.innerHTML += `<option value="${y}" ${y === defDate.getFullYear() ? "selected" : ""}>${y}</option>`;
+  }
+  for (let m = 1; m <= 12; m++) {
+    mSel.innerHTML += `<option value="${m}" ${m === (defDate.getMonth() + 1) ? "selected" : ""}>${BULAN_ID[m]}</option>`;
+  }
+}
+
+function loadSavedDefaults() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(RISALAH_STORAGE_KEY) || "{}"); } catch (e) {}
+
+  document.getElementById("fTanggal").value = formatTodayId();
+  document.getElementById("fJam").value = saved.jam || "17.00 - Selesai";
+  document.getElementById("fTempat").value = saved.tempat || "Zoom Meeting";
+  document.getElementById("fJenis").value = saved.jenis || "Review Performansi GraPARI Painan";
+  document.getElementById("fNotulis").value = saved.notulis || "Sepryanda Yon";
+  document.getElementById("fPeserta").value = saved.peserta || "SPV CCO Ifdal, Sepryanda Yon Team Leader Grapari Painan, Putri Rahayu CSR Grapari Painan, Muhamad Ari Rafli CSR Grapari Painan";
+
+  document.getElementById("sDisusunTitle").value = saved.sDisusunTitle || "Disusun Oleh,";
+  document.getElementById("sDisusunSub").value = saved.sDisusunSub || "Notulis";
+  document.getElementById("sDisusunNama").value = saved.sDisusunNama || "Sepryanda Yon";
+  document.getElementById("sDisusunJab").value = saved.sDisusunJab || "TL GraPARI Painan";
+
+  document.getElementById("sDiperiksaTitle").value = saved.sDiperiksaTitle || "Diperiksa Oleh,";
+  document.getElementById("sDiperiksaNama").value = saved.sDiperiksaNama || "Heni Safitri";
+  document.getElementById("sDiperiksaJab").value = saved.sDiperiksaJab || "Koor Infomedia Sumbagteng";
+
+  document.getElementById("sDisetujuiTitle").value = saved.sDisetujuiTitle || "Disetujui Oleh,";
+  document.getElementById("sDisetujuiNama").value = saved.sDisetujuiNama || "Denny Ramadhan H";
+  document.getElementById("sDisetujuiJab").value = saved.sDisetujuiJab || "Operation Manager Infomedia Area 1";
+
+  customLogoDataUrl = saved.logo || "";
+  sigImages = Object.assign({ disusun: "", diperiksa: "", disetujui: "" }, saved.sigImages || {});
+
+  const y = Number(document.getElementById("selTahun").value);
+  const m = Number(document.getElementById("selBulan").value);
+  agendaRows = [{
+    catatan: `Review Performansi GraPARI Painan Periode ${BULAN_ID[m]} ${y}`,
+    hasil: [
+      "In Waiting Painan Ach. -",
+      "FCR Mobile Ach. -",
+      "In SLA Mobile Ach. -",
+      "TnPS Mobile Ach. -",
+      "TnPS Fix Ach. -",
+      "Reduce Detractor Mobile Ach. -",
+      "Shifting to Selfcare Ach. -",
+      "Churn Prevention Mobile Ach. - dan Fix Ach. -",
+      "ACQ Mobile Ach. - dan ACQ Fix Ach. -",
+      "Healthy Acq Mobile Ach. - dan Healthy Acq Fix Ach. -"
+    ].join("\n"),
+    pic: document.getElementById("fNotulis").value || "Sepryanda Yon",
+    dueDate: formatEndOfMonthId(new Date().getFullYear(), new Date().getMonth() + 1)
+  }];
+}
+
+function saveTemplateDefaults() {
+  const payload = {
+    jam: document.getElementById("fJam").value.trim(),
+    tempat: document.getElementById("fTempat").value.trim(),
+    jenis: document.getElementById("fJenis").value.trim(),
+    notulis: document.getElementById("fNotulis").value.trim(),
+    peserta: document.getElementById("fPeserta").value.trim(),
+    sDisusunTitle: document.getElementById("sDisusunTitle").value.trim(),
+    sDisusunSub: document.getElementById("sDisusunSub").value.trim(),
+    sDisusunNama: document.getElementById("sDisusunNama").value.trim(),
+    sDisusunJab: document.getElementById("sDisusunJab").value.trim(),
+    sDiperiksaTitle: document.getElementById("sDiperiksaTitle").value.trim(),
+    sDiperiksaNama: document.getElementById("sDiperiksaNama").value.trim(),
+    sDiperiksaJab: document.getElementById("sDiperiksaJab").value.trim(),
+    sDisetujuiTitle: document.getElementById("sDisetujuiTitle").value.trim(),
+    sDisetujuiNama: document.getElementById("sDisetujuiNama").value.trim(),
+    sDisetujuiJab: document.getElementById("sDisetujuiJab").value.trim(),
+    logo: customLogoDataUrl,
+    sigImages: sigImages
+  };
+  try {
+    localStorage.setItem(RISALAH_STORAGE_KEY, JSON.stringify(payload));
+    showToast("Template default (logo, pejabat, peserta & TTD) tersimpan!");
+  } catch (e) {
+    showToast("Gagal simpan ke browser (ukuran gambar terlalu besar).", "error");
+  }
+}
+
+function renderAgendaEditor() {
+  const wrap = document.getElementById("agendaEditorList");
+  wrap.innerHTML = agendaRows.map((row, idx) => `
+    <div class="row-item">
+      <div class="row-item-hd">
+        <span>Poin #${idx + 1}</span>
+        ${agendaRows.length > 1 ? `<button class="btn btn-red btn-sm" onclick="removeAgendaRow(${idx})"><i class="fas fa-trash"></i></button>` : ""}
+      </div>
+      <div class="fld">
+        <label>Catatan &amp; Arahan Umum</label>
+        <textarea rows="2" oninput="updateAgenda(${idx},'catatan',this.value)">${escHtml(row.catatan)}</textarea>
+      </div>
+      <div class="fld">
+        <label>Hasil Rapat (1 baris = 1 poin strip "-")</label>
+        <textarea rows="6" oninput="updateAgenda(${idx},'hasil',this.value)">${escHtml(row.hasil)}</textarea>
+      </div>
+      <div class="grid2">
+        <div class="fld"><label>PIC</label><input type="text" value="${escHtml(row.pic)}" oninput="updateAgenda(${idx},'pic',this.value)"></div>
+        <div class="fld"><label>Due Date</label><input type="text" value="${escHtml(row.dueDate)}" oninput="updateAgenda(${idx},'dueDate',this.value)"></div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function updateAgenda(idx, key, val) {
+  if (!agendaRows[idx]) return;
+  agendaRows[idx][key] = val;
+  renderPreview();
+}
+
+function addAgendaRow() {
+  agendaRows.push({
+    catatan: "",
+    hasil: "",
+    pic: document.getElementById("fNotulis").value.trim() || "Sepryanda Yon",
+    dueDate: formatEndOfMonthId(new Date().getFullYear(), new Date().getMonth() + 1)
+  });
+  renderAgendaEditor();
+  renderPreview();
+}
+
+function removeAgendaRow(idx) {
+  agendaRows.splice(idx, 1);
+  renderAgendaEditor();
+  renderPreview();
+}
+
+function renderPreview() {
+  const tgl = document.getElementById("fTanggal").value.trim();
+  const jam = document.getElementById("fJam").value.trim();
+  const tmp = document.getElementById("fTempat").value.trim();
+  const jns = document.getElementById("fJenis").value.trim();
+  const not = document.getElementById("fNotulis").value.trim();
+  const pes = document.getElementById("fPeserta").value.trim();
+
+  const logoHtml = customLogoDataUrl
+    ? `<img src="${customLogoDataUrl}" alt="Logo">`
+    : defaultInfomediaSvg();
+
+  const bodyRowsHtml = agendaRows.map((row, idx) => {
+    const lines = String(row.hasil || "").split(/\r?\n/).map(s => s.replace(/^\s*[-•]\s*/, "").trim()).filter(Boolean);
+    const listHtml = lines.length
+      ? `<ul class="rr-hasil-list">${lines.map(l => `<li><span class="dash">-</span><span>${escHtml(l)}</span></li>`).join("")}</ul>`
+      : "";
+    return `
+      <tr>
+        <td style="width:26%">
+          <div class="rr-num-cell">
+            <span class="rr-num">${idx + 1}.</span>
+            <div>${escHtml(row.catatan).replace(/\n/g, "<br>")}</div>
+          </div>
+        </td>
+        <td style="width:49%">${listHtml}</td>
+        <td style="width:13%">${escHtml(row.pic).replace(/\n/g, "<br>")}</td>
+        <td style="width:12%">${escHtml(row.dueDate).replace(/\n/g, "<br>")}</td>
+      </tr>`;
+  }).join("");
+
+  const s1Title = document.getElementById("sDisusunTitle").value.trim();
+  const s1Sub   = document.getElementById("sDisusunSub").value.trim();
+  const s1Nama  = document.getElementById("sDisusunNama").value.trim();
+  const s1Jab   = document.getElementById("sDisusunJab").value.trim();
+
+  const s2Title = document.getElementById("sDiperiksaTitle").value.trim();
+  const s2Nama  = document.getElementById("sDiperiksaNama").value.trim();
+  const s2Jab   = document.getElementById("sDiperiksaJab").value.trim();
+
+  const s3Title = document.getElementById("sDisetujuiTitle").value.trim();
+  const s3Nama  = document.getElementById("sDisetujuiNama").value.trim();
+  const s3Jab   = document.getElementById("sDisetujuiJab").value.trim();
+
+  const sigSlot = (key) => sigImages[key]
+    ? `<div class="sig-img-slot"><img src="${sigImages[key]}" alt="TTD" style="max-height:70px;"></div>`
+    : `<div class="sig-img-slot"></div>`;
+
+  document.getElementById("paperA4").innerHTML = `
+    <div class="doc-logo-row">${logoHtml}</div>
+    <table class="rr-table">
+      <tr><td colspan="3" class="rr-title">RISALAH RAPAT</td></tr>
+      <tr>
+        <td class="rr-meta-bar" style="width:26%">Tanggal: ${escHtml(tgl)}</td>
+        <td class="rr-meta-bar" style="width:47%">Jam: ${escHtml(jam)}</td>
+        <td class="rr-meta-bar" style="width:27%">Tempat: ${escHtml(tmp)}</td>
+      </tr>
+      <tr>
+        <td class="rr-label">Jenis Rapat</td>
+        <td colspan="2">${escHtml(jns)}</td>
+      </tr>
+      <tr>
+        <td class="rr-label">Notulis</td>
+        <td colspan="2">${escHtml(not)}</td>
+      </tr>
+      <tr>
+        <td class="rr-label">Peserta</td>
+        <td colspan="2">${escHtml(pes).replace(/\n/g, "<br>")}</td>
+      </tr>
+    </table>
+    <table class="rr-table rr-body-table">
+      <thead>
+        <tr>
+          <th class="rr-th" style="width:26%">Catatan &amp; Arahan Umum</th>
+          <th class="rr-th" style="width:49%">Hasil Rapat</th>
+          <th class="rr-th" style="width:13%">PIC</th>
+          <th class="rr-th" style="width:12%">Due date</th>
+        </tr>
+      </thead>
+      <tbody>${bodyRowsHtml}</tbody>
+    </table>
+
+    <div class="sig-area">
+      <div class="sig-top-row">
+        <div class="sig-box">
+          <div class="sig-role">${escHtml(s1Title)}${s1Sub ? "<br>" + escHtml(s1Sub) : ""}</div>
+          ${sigSlot("disusun")}
+          <div class="sig-name">${escHtml(s1Nama)}</div>
+          <div class="sig-pos">${escHtml(s1Jab)}</div>
+        </div>
+        <div class="sig-box">
+          <div class="sig-role">${escHtml(s2Title)}</div>
+          ${sigSlot("diperiksa")}
+          <div class="sig-name">${escHtml(s2Nama)}</div>
+          <div class="sig-pos">${escHtml(s2Jab)}</div>
+        </div>
+      </div>
+      <div class="sig-bottom-row">
+        <div class="sig-box">
+          <div class="sig-role">${escHtml(s3Title)}</div>
+          ${sigSlot("disetujui")}
+          <div class="sig-name">${escHtml(s3Nama)}</div>
+          <div class="sig-pos">${escHtml(s3Jab)}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function buildHasilFromDeck(deck) {
+  const k = (deck && deck.kpi) || {};
+  const val = (key) => (k[key] && k[key].actual !== "" && k[key].actual !== null && k[key].actual !== undefined) ? fmtPctClean(k[key].actual) : "-";
+  return [
+    `In Waiting Painan Ach. ${val("inWaitingTime")}`,
+    `FCR Mobile Ach. ${val("fcrMobile")}`,
+    `In SLA Mobile Ach. ${val("inSlaMobile")}`,
+    `TnPS Mobile Ach. ${val("tnpsMobile")}`,
+    `TnPS Fix Ach. ${val("tnpsFix")}`,
+    `Reduce Detractor Mobile Ach. ${val("reduceDetractor")}`,
+    `Shifting to Selfcare Ach. ${val("shiftingSelfcare")}`,
+    `Churn Prevention Mobile Ach. ${val("churnPrevMobile")} dan Fix Ach. ${val("churnPrevFix")}`,
+    `ACQ Mobile Ach. ${val("acqMobile")} dan ACQ Fix Ach. ${val("acqFmc")}`,
+    `Healthy Acq Mobile Ach. ${val("healthyAcqMobile")} dan Healthy Acq Fix Ach. ${val("healthyAcqFix")}`
+  ].join("\n");
+}
+
+async function pullKpiToRisalah() {
+  const tahun = Number(document.getElementById("selTahun").value);
+  const bulan = Number(document.getElementById("selBulan").value);
+  const pKey = tahun + "-" + (bulan < 10 ? "0" + bulan : String(bulan));
+  const btn = document.getElementById("btnPullKpi");
+  const stEl = document.getElementById("pullStatus");
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menarik KPI...';
+  try {
+    if (!allDeckRecords.length) {
+      const res = await apiGet({ action: "ambilKpiDeck" });
+      if (res && res.success) allDeckRecords = res.records || [];
+    }
+    const found = allDeckRecords.find(r => r.periodeKey === pKey || (Number(r.tahun) === tahun && Number(r.bulan) === bulan));
+    if (!found || !found.deck) {
+      stEl.style.color = "#b45309";
+      stEl.textContent = `Belum ada data tersimpan di BEST_CS_KPI_DECK untuk ${BULAN_ID[bulan]} ${tahun}.`;
+      showToast(`Data KPI Presentasi ${BULAN_ID[bulan]} ${tahun} belum tersimpan.`, "warn");
+      return;
+    }
+    const now = new Date();
+    const firstRow = agendaRows[0] || { pic: document.getElementById("fNotulis").value || "Sepryanda Yon", dueDate: formatEndOfMonthId(now.getFullYear(), now.getMonth() + 1) };
+    firstRow.catatan = `Review Performansi GraPARI Painan Periode ${BULAN_ID[bulan]} ${tahun}`;
+    firstRow.hasil = buildHasilFromDeck(found.deck);
+    agendaRows[0] = firstRow;
+    renderAgendaEditor();
+    renderPreview();
+    stEl.style.color = "#059669";
+    stEl.textContent = `Data KPI ${BULAN_ID[bulan]} ${tahun} berhasil ditarik dari BEST_CS_KPI_DECK.`;
+    showToast(`10 poin KPI ${BULAN_ID[bulan]} ${tahun} berhasil diisi otomatis!`);
+  } catch (err) {
+    stEl.style.color = "#dc2626";
+    stEl.textContent = "Gagal menarik KPI: " + err.message;
+    showToast(err.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-bolt"></i> Tarik 10 Poin KPI dari Database Presentasi';
+  }
+}
+
+function toTitleCaseId(s) {
+  return String(s || "").toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+}
+
+async function fillPesertaFromMaster() {
+  try {
+    if (!masterCsData && typeof gpLoadMasterCs === "function") {
+      masterCsData = await gpLoadMasterCs();
+    }
+    const list = (masterCsData && Array.isArray(masterCsData.list)) ? masterCsData.list : [];
+    const active = list.filter(x => x && x.aktif !== false && (x.group === "TL" || x.group === "CSR"));
+    if (!active.length) {
+      showToast("Data Master CS belum tersedia.", "warn");
+      return;
+    }
+    const parts = ["SPV CCO Ifdal"];
+    active.forEach(x => {
+      const nm = toTitleCaseId(x.nama);
+      const role = x.group === "TL" ? "Team Leader GraPARI Painan" : "CSR GraPARI Painan";
+      parts.push(`${nm} ${role}`);
+    });
+    document.getElementById("fPeserta").value = parts.join(", ");
+    renderPreview();
+    showToast("Daftar peserta diisi dari Master CS aktif.");
+  } catch (e) {
+    showToast("Gagal membaca Master CS.", "error");
+  }
+}
+
+function uploadLogoFile(inputEl) {
+  const f = inputEl.files && inputEl.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    customLogoDataUrl = reader.result;
+    renderPreview();
+    saveTemplateDefaults();
+  };
+  reader.readAsDataURL(f);
+  inputEl.value = "";
+}
+
+function resetLogoDefault() {
+  customLogoDataUrl = "";
+  renderPreview();
+  saveTemplateDefaults();
+}
+
+function uploadSigImg(key, inputEl) {
+  const f = inputEl.files && inputEl.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    sigImages[key] = reader.result;
+    renderPreview();
+    saveTemplateDefaults();
+  };
+  reader.readAsDataURL(f);
+  inputEl.value = "";
+}
+
+function clearSigImg(key) {
+  sigImages[key] = "";
+  renderPreview();
+  saveTemplateDefaults();
+}
+
+/* Canvas Signature Pad */
+let sigDrawing = false;
+function initSigCanvasEvents() {
+  const cv = document.getElementById("sigCanvas");
+  const ctx = cv.getContext("2d");
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "#111111";
+
+  function getPos(e) {
+    const rect = cv.getBoundingClientRect();
+    const src = e.touches && e.touches[0] ? e.touches[0] : e;
+    return {
+      x: (src.clientX - rect.left) * (cv.width / rect.width),
+      y: (src.clientY - rect.top) * (cv.height / rect.height)
+    };
+  }
+  function start(e) {
+    e.preventDefault();
+    sigDrawing = true;
+    const p = getPos(e);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+  }
+  function move(e) {
+    if (!sigDrawing) return;
+    e.preventDefault();
+    const p = getPos(e);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+  }
+  function stop() { sigDrawing = false; }
+
+  cv.addEventListener("mousedown", start);
+  cv.addEventListener("mousemove", move);
+  window.addEventListener("mouseup", stop);
+  cv.addEventListener("touchstart", start, { passive: false });
+  cv.addEventListener("touchmove", move, { passive: false });
+  window.addEventListener("touchend", stop);
+}
+
+function openSigPad(key) {
+  activeSigKey = key;
+  const labels = { disusun: "Disusun Oleh (Notulis)", diperiksa: "Diperiksa Oleh", disetujui: "Disetujui Oleh" };
+  document.getElementById("sigPadTitle").innerHTML = `<i class="fas fa-pen-nib" style="color:#2563eb"></i> Tanda Tangan — ${labels[key] || ""}`;
+  resetSigCanvas();
+  document.getElementById("modalSigPad").classList.add("open");
+}
+
+function closeSigPad() {
+  document.getElementById("modalSigPad").classList.remove("open");
+}
+
+function resetSigCanvas() {
+  const cv = document.getElementById("sigCanvas");
+  const ctx = cv.getContext("2d");
+  ctx.clearRect(0, 0, cv.width, cv.height);
+}
+
+function applySigCanvas() {
+  if (!activeSigKey) return;
+  const cv = document.getElementById("sigCanvas");
+  sigImages[activeSigKey] = cv.toDataURL("image/png");
+  closeSigPad();
+  renderPreview();
+  saveTemplateDefaults();
+}
+
+async function downloadPdfFile() {
+  const btn = document.getElementById("btnDownloadPdf");
+  const tahun = document.getElementById("selTahun").value;
+  const bulan = Number(document.getElementById("selBulan").value);
+  const fileName = `Risalah_Rapat_Review_Performansi_${BULAN_ID[bulan]}_${tahun}.pdf`;
+  const el = document.getElementById("paperA4");
+
+  if (typeof html2pdf !== "function") {
+    showToast("Library PDF gagal dimuat, gunakan tombol Cetak / Save PDF Vektor.", "warn");
+    window.print();
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Membuat PDF...';
+  try {
+    const opt = {
+      margin: 0,
+      filename: fileName,
+      image: { type: "jpeg", quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true, letterRendering: true, scrollY: 0 },
+      jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+    };
+    await html2pdf().set(opt).from(el).save();
+    showToast(`File ${fileName} berhasil diunduh!`);
+  } catch (err) {
+    showToast("Gagal generate PDF: " + err.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-file-arrow-down"></i> Download PDF';
+  }
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && document.getElementById("modalSigPad").classList.contains("open")) {
+    closeSigPad();
+  }
+});
+
+document.addEventListener("DOMContentLoaded", async () => {
+  initPeriodSelects();
+  loadSavedDefaults();
+  initSigCanvasEvents();
+  renderAgendaEditor();
+  renderPreview();
+  try {
+    if (typeof gpLoadMasterCs === "function") masterCsData = await gpLoadMasterCs();
+    const res = await apiGet({ action: "ambilKpiDeck" });
+    if (res && res.success) {
+      allDeckRecords = res.records || [];
+      if (allDeckRecords.length) {
+        const latest = allDeckRecords[allDeckRecords.length - 1];
+        if (latest && latest.tahun && latest.bulan) {
+          document.getElementById("selTahun").value = latest.tahun;
+          document.getElementById("selBulan").value = latest.bulan;
+          await pullKpiToRisalah();
+        }
+      }
+    }
+  } catch (e) {}
+});
+</script>
+</body>
+</html>
