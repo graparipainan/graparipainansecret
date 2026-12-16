@@ -15,11 +15,13 @@
   .fld { display:flex; flex-direction:column; gap:4px; }
   .fld label { font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; }
   .fld select, .fld input { padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; font-weight:600; }
-  .btn { padding:9px 13px; border-radius:8px; border:none; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+  .btn { padding:9px 13px; border-radius:8px; border:none; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:opacity .15s, background .15s; }
+  .btn:hover { opacity:.92; }
   .btn-blue { background:#2563eb; color:#fff; }
   .btn-grn { background:#059669; color:#fff; }
   .btn-dark { background:#0f172a; color:#fff; }
   .btn-red { background:#dc2626; color:#fff; }
+  .btn-ghost { background:#e2e8f0; color:#334155; }
   .ctx { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
   .ctx-chip { background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:7px 11px; font-size:12px; font-weight:600; color:#334155; }
   .cs-card { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; margin-bottom:14px; }
@@ -35,13 +37,32 @@
   .mini input { width:100%; padding:6px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:12.5px; font-weight:600; background:#fff; }
   .sub-score { font-size:11.5px; color:#0f172a; font-weight:700; margin-top:4px; padding-top:5px; border-top:1px dashed #cbd5e1; }
   .kons-box { margin-top:6px; background:#fef2f2; border:1px solid #fecaca; padding:7px 9px; border-radius:7px; display:flex; align-items:center; justify-content:space-between; font-size:12px; font-weight:700; color:#991b1b; }
+
+  /* Custom Modal Tambah CS */
+  .gp-modal-backdrop { position:fixed; inset:0; background:rgba(15,23,42,.52); backdrop-filter:blur(3px); display:none; align-items:center; justify-content:center; padding:16px; z-index:9999; }
+  .gp-modal-backdrop.open { display:flex; }
+  .gp-modal-card { width:100%; max-width:440px; background:#fff; border-radius:14px; border:1px solid #e2e8f0; box-shadow:0 20px 45px rgba(15,23,42,.22); overflow:hidden; animation:gpPop .16s ease-out; }
+  @keyframes gpPop { from { opacity:0; transform:translateY(8px) scale(.97); } to { opacity:1; transform:translateY(0) scale(1); } }
+  .gp-modal-hdr { display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid #e2e8f0; background:#f8fafc; }
+  .gp-modal-hdr h3 { font-size:15px; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:8px; }
+  .gp-modal-close { width:30px; height:30px; border:none; border-radius:8px; background:transparent; color:#64748b; font-size:15px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
+  .gp-modal-close:hover { background:#e2e8f0; color:#0f172a; }
+  .gp-modal-body { padding:16px 18px; display:flex; flex-direction:column; gap:12px; }
+  .gp-modal-body label { display:block; font-size:11.5px; font-weight:700; color:#475569; text-transform:uppercase; margin-bottom:5px; }
+  .gp-modal-body input[type="text"], .gp-modal-body input[type="number"] { width:100%; padding:10px 12px; border:1.5px solid #cbd5e1; border-radius:9px; font-size:13.5px; font-weight:600; color:#0f172a; outline:none; transition:border-color .15s, box-shadow .15s; }
+  .gp-modal-body input:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,.14); }
+  .gp-quick-wrap { display:flex; flex-wrap:wrap; gap:6px; }
+  .gp-quick-btn { padding:5px 10px; border-radius:7px; border:1px solid #cbd5e1; background:#f8fafc; color:#1e293b; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all .12s; }
+  .gp-quick-btn:hover { border-color:#2563eb; background:#eff6ff; color:#1d4ed8; }
+  .gp-modal-err { font-size:12px; font-weight:600; color:#dc2626; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:8px 10px; display:none; }
+  .gp-modal-ftr { display:flex; justify-content:flex-end; gap:8px; padding:12px 18px; border-top:1px solid #e2e8f0; background:#f8fafc; }
 </style>
 </head>
 <body>
 <div class="hdr">
   <h2><i class="fas fa-sliders-h" style="color:#e11d48"></i> Input &amp; Kalkulasi KPI Bulanan</h2>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <button class="btn btn-dark" onclick="addCsRow()"><i class="fas fa-user-plus"></i> Tambah CS</button>
+    <button class="btn btn-dark" onclick="openAddCsModal()"><i class="fas fa-user-plus"></i> Tambah CS</button>
     <button class="btn btn-grn" id="btnSave" onclick="saveMonth()"><i class="fas fa-save"></i> Simpan ke Database</button>
   </div>
 </div>
@@ -51,23 +72,78 @@
   <div class="fld"><label>Target Productivity CSR</label><input type="number" step="0.01" id="inpTargetProd" value="12.70" style="width:140px" oninput="recalcAll()"></div>
   <div class="fld"><label>Threshold Sales Fix (%)</label><input type="number" step="1" id="inpFixThr" value="85" style="width:120px" oninput="applyFixThrAll()"></div>
   <button class="btn btn-blue" id="btnPull" onclick="pullFromKpiSheets()"><i class="fas fa-wand-magic-sparkles"></i> Tarik Data Bulanan Otomatis</button>
- <button class="btn" id="btnPullLiveSales" onclick="pullLiveSalesFromFos()" style="background:#059669;color:#fff"><i class="fas fa-bolt"></i> Tarik Live Halo &amp; IH &rarr; Sheet ACQ</button>
+  <button class="btn" id="btnPullLiveSales" onclick="pullLiveSalesFromFos()" style="background:#059669;color:#fff"><i class="fas fa-bolt"></i> Tarik Live Halo &amp; IH &rarr; Sheet ACQ</button>
 </div>
 <div id="grapariCtx" class="ctx"></div>
 <div id="csContainer"></div>
+
+<!-- Modal Tambah CS -->
+<div id="modalAddCs" class="gp-modal-backdrop" onclick="if(event.target===this) closeAddCsModal()">
+  <div class="gp-modal-card" role="dialog" aria-modal="true" aria-labelledby="modalAddCsTitle">
+    <div class="gp-modal-hdr">
+      <h3 id="modalAddCsTitle"><i class="fas fa-user-plus" style="color:#2563eb"></i> Tambah CS ke Periode Ini</h3>
+      <button type="button" class="gp-modal-close" onclick="closeAddCsModal()" aria-label="Tutup"><i class="fas fa-times"></i></button>
+    </div>
+    <form onsubmit="submitAddCsModal(event)">
+      <div class="gp-modal-body">
+        <div id="addCsQuickSection" style="display:none">
+          <label>Pilih Cepat dari Master CS</label>
+          <div id="addCsQuickList" class="gp-quick-wrap"></div>
+        </div>
+        <div>
+          <label for="inpNewCsName">Nama CS</label>
+          <input type="text" id="inpNewCsName" placeholder="Contoh: RINA / BUDI" autocomplete="off">
+        </div>
+        <div>
+          <label for="inpNewCsHk">HK Awal CS (Opsional)</label>
+          <input type="number" id="inpNewCsHk" placeholder="Kosongkan jika belum ada" min="0" max="31">
+        </div>
+        <div id="addCsErr" class="gp-modal-err"></div>
+      </div>
+      <div class="gp-modal-ftr">
+        <button type="button" class="btn btn-ghost" onclick="closeAddCsModal()">Batal</button>
+        <button type="submit" class="btn btn-blue"><i class="fas fa-plus"></i> Tambahkan CS</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script src="shared.js"></script>
 <script>
 let DB_RECORDS = [], DB_HK = [], CURRENT_CS = [];
+
 function initSelects() {
   const now = new Date(), ySel = document.getElementById("selTahun"), mSel = document.getElementById("selBulan");
   for (let y = now.getFullYear() + 1; y >= 2025; y--) ySel.innerHTML += `<option value="${y}" ${y === now.getFullYear() ? "selected" : ""}>${y}</option>`;
   for (let m = 1; m <= 12; m++) mSel.innerHTML += `<option value="${m}" ${m === (now.getMonth() + 1) ? "selected" : ""}>${BULAN_ID[m]}</option>`;
 }
- 
+
 function fmtPctSmart(v) {
   if (v === null || v === undefined || v === "" || isNaN(Number(v))) return "-";
   const n = Number(v);
   return (Math.abs(n) <= 1.5 ? n * 100 : n).toFixed(2) + "%";
+}
+
+function loadPeriodState() {
+  const tahun = Number(document.getElementById("selTahun").value);
+  const bulan = Number(document.getElementById("selBulan").value);
+  const hkRow = DB_HK.find(x => x.tahun === tahun && x.bulan === bulan);
+  if (hkRow && hkRow.targetProd > 0) {
+    document.getElementById("inpTargetProd").value = hkRow.targetProd.toFixed(2);
+    document.getElementById("inpFixThr").value = Math.round((hkRow.fixThreshold || 0.85) * 100);
+  }
+  const saved = DB_RECORDS.filter(r => r.tahun === tahun && r.bulan === bulan);
+  const fixThr = Number(document.getElementById("inpFixThr").value) || 85;
+  CURRENT_CS = saved.length > 0
+    ? saved.map(r => Object.assign(makeDefaultCsInput(r.namaCs, fixThr), r.input || {}, { namaCs: r.namaCs }))
+    : DEFAULT_CS_LIST.map(nm => makeDefaultCsInput(nm, fixThr));
+  renderForms();
+}
+
+function applyFixThrAll() {
+  const thr = Number(document.getElementById("inpFixThr").value) || 85;
+  CURRENT_CS.forEach(c => { c.salesFixThr = thr; });
+  renderForms();
 }
 
 async function initLoad() {
@@ -145,7 +221,7 @@ async function pullFromKpiSheets() {
     btn.innerHTML = '<i class="fas fa-wand-magic-sparkles"></i> Tarik Data Bulanan Otomatis';
   }
 }
- 
+
 async function pullLiveSalesFromFos() {
   const tahun = Number(document.getElementById("selTahun").value), bulan = Number(document.getElementById("selBulan").value);
   const btn = document.getElementById("btnPullLiveSales");
@@ -175,15 +251,95 @@ async function pullLiveSalesFromFos() {
   } catch (e) { showToast(e.message, "error"); }
   finally { btn.disabled = false; btn.innerHTML = '<i class="fas fa-bolt"></i> Tarik Live Halo &amp; IH → Sheet ACQ'; }
 }
- 
-function addCsRow() {
-  const nm = prompt("Masukkan Nama CS:");
-  if (!nm || !nm.trim()) return;
-  CURRENT_CS.push(makeDefaultCsInput(nm.trim().toUpperCase(), Number(document.getElementById("inpFixThr").value) || 85));
-  renderForms();
+
+function openAddCsModal() {
+  const modal = document.getElementById("modalAddCs");
+  const inpName = document.getElementById("inpNewCsName");
+  const inpHk = document.getElementById("inpNewCsHk");
+  const errEl = document.getElementById("addCsErr");
+  const quickSec = document.getElementById("addCsQuickSection");
+  const quickList = document.getElementById("addCsQuickList");
+
+  inpName.value = "";
+  inpHk.value = "";
+  errEl.style.display = "none";
+  errEl.textContent = "";
+
+  const existing = new Set(CURRENT_CS.map(c => String(c.namaCs || "").trim().toUpperCase()));
+  const missingMaster = (Array.isArray(DEFAULT_CS_LIST) ? DEFAULT_CS_LIST : [])
+    .map(n => String(n || "").trim().toUpperCase())
+    .filter(n => n && !existing.has(n));
+
+  if (missingMaster.length) {
+    quickSec.style.display = "block";
+    quickList.innerHTML = "";
+    missingMaster.forEach(nm => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "gp-quick-btn";
+      btn.innerHTML = '<i class="fas fa-plus-circle" style="color:#2563eb"></i> ';
+      btn.appendChild(document.createTextNode(nm));
+      btn.addEventListener("click", () => quickPickCs(nm));
+      quickList.appendChild(btn);
+    });
+  } else {
+    quickSec.style.display = "none";
+    quickList.innerHTML = "";
+  }
+
+  modal.classList.add("open");
+  setTimeout(() => inpName.focus(), 40);
 }
-function removeCsRow(idx) { CURRENT_CS.splice(idx, 1); renderForms(); }
+
+function closeAddCsModal() {
+  document.getElementById("modalAddCs").classList.remove("open");
+}
+
+function quickPickCs(nm) {
+  document.getElementById("inpNewCsName").value = nm;
+  document.getElementById("inpNewCsHk").focus();
+}
+
+function submitAddCsModal(e) {
+  e.preventDefault();
+  const inpName = document.getElementById("inpNewCsName");
+  const inpHk = document.getElementById("inpNewCsHk");
+  const errEl = document.getElementById("addCsErr");
+  const nm = String(inpName.value || "").trim().toUpperCase();
+
+  if (!nm) {
+    errEl.textContent = "Nama CS wajib diisi.";
+    errEl.style.display = "block";
+    inpName.focus();
+    return;
+  }
+  const exists = CURRENT_CS.some(c => String(c.namaCs || "").trim().toUpperCase() === nm);
+  if (exists) {
+    errEl.textContent = `CS "${nm}" sudah ada di daftar bulan ini.`;
+    errEl.style.display = "block";
+    inpName.focus();
+    return;
+  }
+
+  const row = makeDefaultCsInput(nm, Number(document.getElementById("inpFixThr").value) || 85);
+  const hkVal = Number(inpHk.value);
+  if (inpHk.value !== "" && !isNaN(hkVal) && hkVal >= 0) row.hkCs = hkVal;
+
+  CURRENT_CS.push(row);
+  renderForms();
+  closeAddCsModal();
+  showToast(`CS ${nm} ditambahkan ke daftar bulan ini.`);
+}
+
+function addCsRow() { openAddCsModal(); }
+function removeCsRow(idx) {
+  const removed = CURRENT_CS[idx] ? CURRENT_CS[idx].namaCs : "";
+  CURRENT_CS.splice(idx, 1);
+  renderForms();
+  if (removed) showToast(`CS ${removed} dihapus dari daftar bulan ini.`, "warn");
+}
 function upd(idx, key, val) { CURRENT_CS[idx][key] = val; recalcAll(); }
+
 function renderForms() {
   const targetProd = Number(document.getElementById("inpTargetProd").value) || 0;
   document.getElementById("csContainer").innerHTML = CURRENT_CS.map((c, i) => {
@@ -270,6 +426,7 @@ function renderForms() {
       </div>`;
   }).join("");
 }
+
 function recalcAll() {
   const targetProd = Number(document.getElementById("inpTargetProd").value) || 0;
   CURRENT_CS.forEach((c, i) => {
@@ -285,6 +442,7 @@ function recalcAll() {
     document.getElementById(`d-hlth-${i}`).textContent = `CM:${fmtPct(sc.detail.cmBobot)} CF:${fmtPct(sc.detail.cfBobot)} HM:${fmtPct(sc.detail.hmBobot)} HF:${fmtPct(sc.detail.hfBobot)}`;
   });
 }
+
 async function saveMonth() {
   if (!CURRENT_CS.length) { showToast("Belum ada baris CS", "error"); return; }
   const tahun = Number(document.getElementById("selTahun").value), bulan = Number(document.getElementById("selBulan").value);
@@ -305,6 +463,13 @@ async function saveMonth() {
   } catch (e) { showToast(e.message, "error"); }
   finally { btn.disabled = false; btn.innerHTML = '<i class="fas fa-save"></i> Simpan ke Database'; }
 }
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && document.getElementById("modalAddCs").classList.contains("open")) {
+    closeAddCsModal();
+  }
+});
+
 document.addEventListener("DOMContentLoaded", () => { initSelects(); initLoad(); });
 </script>
 </body>
