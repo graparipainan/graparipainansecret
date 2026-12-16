@@ -295,22 +295,10 @@ let customLogoDataUrl = "";
 let sigImages = { disusun: "", diperiksa: "", disetujui: "" };
 let activeSigKey = null;
 
+const OFFICIAL_INFOMEDIA_LOGO_B64 = "data:image/png;base64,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";
+
 function defaultInfomediaSvg() {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="195" height="50" viewBox="0 0 195 50" aria-label="Infomedia">
-    <g transform="translate(22,22)">
-      <path d="M0,-13 C2,-13 3,-6 0,-3 C-3,-6 -2,-13 0,-13 Z" fill="#e11d48"/>
-      <path d="M0,-13 C2,-13 3,-6 0,-3 C-3,-6 -2,-13 0,-13 Z" fill="#e11d48" transform="rotate(45)"/>
-      <path d="M0,-13 C2,-13 3,-6 0,-3 C-3,-6 -2,-13 0,-13 Z" fill="#e11d48" transform="rotate(90)"/>
-      <path d="M0,-13 C2,-13 3,-6 0,-3 C-3,-6 -2,-13 0,-13 Z" fill="#dc2626" transform="rotate(135)"/>
-      <path d="M0,-13 C2,-13 3,-6 0,-3 C-3,-6 -2,-13 0,-13 Z" fill="#dc2626" transform="rotate(180)"/>
-      <path d="M0,-13 C2,-13 3,-6 0,-3 C-3,-6 -2,-13 0,-13 Z" fill="#64748b" transform="rotate(225)"/>
-      <path d="M0,-13 C2,-13 3,-6 0,-3 C-3,-6 -2,-13 0,-13 Z" fill="#94a3b8" transform="rotate(270)"/>
-      <path d="M0,-13 C2,-13 3,-6 0,-3 C-3,-6 -2,-13 0,-13 Z" fill="#e11d48" transform="rotate(315)"/>
-    </g>
-    <text x="41" y="27" font-family="Calibri, Arial, sans-serif" font-size="25" font-weight="700" fill="#52525b" letter-spacing="-0.5">infomedia</text>
-    <text x="42" y="37" font-family="Calibri, Arial, sans-serif" font-size="7.5" font-weight="600" fill="#52525b">Your Digital <tspan fill="#dc2626" font-weight="700">CX</tspan> Partner</text>
-    <text x="115" y="46" font-family="Calibri, Arial, sans-serif" font-size="6.8" fill="#64748b">by <tspan font-weight="700" fill="#3f3f46">Telkom Indonesia</tspan></text>
-  </svg>`;
+  return `<img src="${OFFICIAL_INFOMEDIA_LOGO_B64}" alt="Infomedia by Telkom Indonesia" style="height:50px;width:auto;max-width:210px;object-fit:contain;">`;
 }
 
 function escHtml(s) {
@@ -528,8 +516,8 @@ function renderPreview() {
       <tr><td colspan="3" class="rr-title">RISALAH RAPAT</td></tr>
       <tr>
         <td class="rr-meta-bar" style="width:26%">Tanggal: ${escHtml(tgl)}</td>
-        <td class="rr-meta-bar" style="width:47%">Jam: ${escHtml(jam)}</td>
-        <td class="rr-meta-bar" style="width:27%">Tempat: ${escHtml(tmp)}</td>
+        <td class="rr-meta-bar" style="width:49%">Jam: ${escHtml(jam)}</td>
+        <td class="rr-meta-bar" style="width:25%">Tempat: ${escHtml(tmp)}</td>
       </tr>
       <tr>
         <td class="rr-label">Jenis Rapat</td>
