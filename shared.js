@@ -1792,3 +1792,61 @@ function findTeamMemberByName(teamList, nama) {
     else document.addEventListener("DOMContentLoaded", mountShield, { once: true });
   }
 })();
+
+/* ==================== MASTER CS GLOBAL LOADER (1 SUMBER) ==================== */
+const GP_MASTER_CS_CACHE_KEY = "gp_master_cs_cache_v1";
+
+function gpApplyMasterCsToGlobals(data) {
+  if (!data || !Array.isArray(data.list) || !data.list.length) return data;
+  try {
+    if (Array.isArray(DEFAULT_CS_LIST)) {
+      const activeCsr = data.list
+        .filter(x => x && x.aktif !== false && String(x.group || "").toUpperCase() === "CSR")
+        .map(x => String(x.nama || "").trim().toUpperCase())
+        .filter(Boolean);
+      if (activeCsr.length) {
+        DEFAULT_CS_LIST.length = 0;
+        activeCsr.forEach(nm => DEFAULT_CS_LIST.push(nm));
+      }
+    }
+    if (typeof TNPS_CS_DIRECTORY === "object" && TNPS_CS_DIRECTORY) {
+      data.list.forEach(x => {
+        const nik = String(x.nikAgent || "").trim().toUpperCase();
+        if (!nik) return;
+        const titleName = String(x.nama || "").toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase());
+        TNPS_CS_DIRECTORY[nik] = {
+          name: titleName,
+          isMachine: String(x.group || "").toUpperCase() === "MACHINE"
+        };
+      });
+    }
+  } catch (e) {}
+  return data;
+}
+
+function gpClearMasterCsCache() {
+  try { sessionStorage.removeItem(GP_MASTER_CS_CACHE_KEY); } catch (e) {}
+}
+
+async function gpLoadMasterCs(forceRefresh) {
+  try {
+    if (!forceRefresh) {
+      const raw = sessionStorage.getItem(GP_MASTER_CS_CACHE_KEY);
+      if (raw) {
+        const cached = JSON.parse(raw);
+        if (cached && cached.ts && (Date.now() - cached.ts) < 5 * 60 * 1000 && Array.isArray(cached.list)) {
+          return gpApplyMasterCsToGlobals(cached);
+        }
+      }
+    }
+  } catch (e) {}
+  try {
+    const res = await apiGet({ action: "ambilMasterCs" });
+    if (res && res.success && Array.isArray(res.list)) {
+      const payload = { ts: Date.now(), list: res.list, activeCsr: res.activeCsr || [], nikMap: res.nikMap || {}, agentNikMap: res.agentNikMap || {} };
+      try { sessionStorage.setItem(GP_MASTER_CS_CACHE_KEY, JSON.stringify(payload)); } catch (e) {}
+      return gpApplyMasterCsToGlobals(payload);
+    }
+  } catch (e) {}
+  return null;
+}
