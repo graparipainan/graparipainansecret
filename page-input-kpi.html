@@ -75,8 +75,20 @@
   @media (max-width:860px) { .note-pair { grid-template-columns:1fr; } }
   .btn-ai { background:linear-gradient(135deg,#7c3aed,#dc2626); color:#fff; }
   .btn-ai:hover { filter:brightness(1.08); }
+/* Custom Modal Konfirmasi Hapus */
+  .gp-modal-backdrop { position:fixed; inset:0; background:rgba(15,23,42,.52); backdrop-filter:blur(3px); display:none; align-items:center; justify-content:center; padding:16px; z-index:9999; }
+  .gp-modal-backdrop.open { display:flex; }
+  .gp-modal-card { width:100%; max-width:410px; background:#fff; border-radius:14px; border:1px solid #e2e8f0; box-shadow:0 20px 45px rgba(15,23,42,.22); overflow:hidden; animation:gpPop .16s ease-out; }
+  @keyframes gpPop { from { opacity:0; transform:translateY(8px) scale(.97); } to { opacity:1; transform:translateY(0) scale(1); } }
+  .gp-modal-hdr { display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid #e2e8f0; background:#fef2f2; }
+  .gp-modal-hdr h3 { font-size:15px; font-weight:800; color:#991b1b; display:flex; align-items:center; gap:8px; }
+  .gp-modal-close { width:30px; height:30px; border:none; border-radius:8px; background:transparent; color:#991b1b; font-size:15px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
+  .gp-modal-close:hover { background:#fee2e2; }
+  .gp-modal-body { padding:16px 18px; font-size:13.5px; line-height:1.55; color:#334155; }
+  .gp-modal-body b { color:#0f172a; }
+  .gp-modal-ftr { display:flex; justify-content:flex-end; gap:8px; padding:12px 18px; border-top:1px solid #e2e8f0; background:#f8fafc; }
 </style>
-<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
+</head>
 <body>
 <div class="header">
   <div>
@@ -389,6 +401,23 @@
     </div>
     <p style="font-size:12px;color:#64748b;margin-bottom:12px;">Foto boleh diisi URL gambar langsung atau pilih file foto dari HP/Laptop (otomatis dikompres kecil agar muat di Google Sheet).</p>
     <div class="team-grid" id="teamGrid"></div>
+  </div>
+</div>
+
+<!-- Modal Konfirmasi Hapus Periode -->
+<div id="modalDeletePeriod" class="gp-modal-backdrop" onclick="if(event.target===this) closeDeleteModal()">
+  <div class="gp-modal-card" role="dialog" aria-modal="true" aria-labelledby="modalDeleteTitle">
+    <div class="gp-modal-hdr">
+      <h3 id="modalDeleteTitle"><i class="fas fa-triangle-exclamation"></i> Konfirmasi Hapus Periode</h3>
+      <button type="button" class="gp-modal-close" onclick="closeDeleteModal()" aria-label="Tutup"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="gp-modal-body">
+      Yakin ingin menghapus data KPI Presentasi periode <b id="delPeriodLabel">-</b> dari Sheet <code>BEST_CS_KPI_DECK</code>? Tindakan ini tidak bisa dibatalkan.
+    </div>
+    <div class="gp-modal-ftr">
+      <button type="button" class="btn btn-soft" onclick="closeDeleteModal()">Batal</button>
+      <button type="button" class="btn btn-danger" id="btnConfirmDelete" onclick="confirmDeleteCurrentMonth()"><i class="fas fa-trash"></i> Ya, Hapus Periode</button>
+    </div>
   </div>
 </div>
 
@@ -1060,19 +1089,42 @@ async function saveCurrentMonth() {
   }
 }
 
-async function deleteCurrentMonth() {
+function deleteCurrentMonth() {
   const y = Number(document.getElementById("selTahun").value);
   const m = Number(document.getElementById("selBulan").value);
-  if (!confirm("Hapus data KPI Presentasi periode " + BULAN_ID[m] + " " + y + "?")) return;
+  document.getElementById("delPeriodLabel").textContent = BULAN_ID[m] + " " + y;
+  document.getElementById("modalDeletePeriod").classList.add("open");
+}
+
+function closeDeleteModal() {
+  document.getElementById("modalDeletePeriod").classList.remove("open");
+}
+
+async function confirmDeleteCurrentMonth() {
+  const y = Number(document.getElementById("selTahun").value);
+  const m = Number(document.getElementById("selBulan").value);
+  const btn = document.getElementById("btnConfirmDelete");
+  btn.disabled = true;
+  btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Menghapus...`;
   try {
     const res = await apiPost({ action: "hapusKpiDeck", tahun: y, bulan: m });
     if (!res.success) throw new Error(res.error || "Gagal hapus");
+    closeDeleteModal();
     showToast("Data periode " + BULAN_ID[m] + " " + y + " dihapus.");
     await loadAllData(true);
   } catch (err) {
     showToast("Gagal hapus: " + err.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<i class="fas fa-trash"></i> Ya, Hapus Periode`;
   }
 }
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && document.getElementById("modalDeletePeriod").classList.contains("open")) {
+    closeDeleteModal();
+  }
+});
 
 function renderTeamGrid() {
   const el = document.getElementById("teamGrid");
