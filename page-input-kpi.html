@@ -92,7 +92,7 @@
 <div class="toolbar">
   <select id="selTahun" onchange="onPeriodChange()"></select>
   <select id="selBulan" onchange="onPeriodChange()"></select>
-  <button class="btn btn-blue" id="btnPull" onclick="pullFromOldSheet()"><i class="fas fa-cloud-arrow-down"></i> Tarik Otomatis dari Sheet KPI</button>
+  <button class="btn btn-blue" id="btnPull" onclick="pullFromOldSheet()"><i class="fas fa-wand-magic-sparkles"></i> Tarik Data Bulanan Otomatis</button>
   <button class="btn btn-soft" onclick="copyPrevMonth()"><i class="fas fa-copy"></i> Salin Bulan Sebelumnya</button>
   <button class="btn btn-soft" onclick="loadAllData(true)"><i class="fas fa-rotate"></i> Refresh</button>
   <button class="btn btn-danger" onclick="deleteCurrentMonth()" style="margin-left:auto;"><i class="fas fa-trash"></i> Hapus Bulan Ini</button>
@@ -905,14 +905,17 @@ async function pullFromOldSheet() {
   const m = Number(document.getElementById("selBulan").value);
   const btn = document.getElementById("btnPull");
   btn.disabled = true;
-  btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Menarik dari Sheet...`;
+  btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Menarik Data Bulanan Otomatis...`;
   try {
-    const res = await apiGet({ action: "tarikKpiSheet", tahun: y, bulan: m });
-    if (!res.success) throw new Error(res.error || "Gagal tarik KPI");
+    if (typeof gpLoadMasterCs === "function") await gpLoadMasterCs();
+    const res = await apiGet({ action: "tarikBulananOtomatis", tahun: y, bulan: m });
+    if (!res.success) throw new Error(res.error || "Gagal tarik data bulanan");
     const g = res.grapariInfo || {};
     const cs = res.csRows || [];
     const rh = res.rekapHarian || null;
     const avail = res.availableMonths || [];
+    const shiftHk = res.shiftingHk || {};
+    const dp = res.dataPainan || {};
     let filledCount = 0;
 
     if (g.visitTotal) { currentDeck.visitTotal = Math.round(Number(g.visitTotal)); filledCount++; }
@@ -935,6 +938,7 @@ async function pullFromOldSheet() {
     Object.keys(mapKpi).forEach(k => {
       if (mapKpi[k] !== "") { currentDeck.kpi[k].actual = mapKpi[k]; filledCount++; }
     });
+
     if (g.acqMobTarget) currentDeck.salesHalo.unitTarget = Math.round(g.acqMobTarget);
     if (g.acqMobTotal > 0) { currentDeck.salesHalo.unitActual = Math.round(g.acqMobTotal); filledCount++; }
     else if (rh && rh.halo > 0) { currentDeck.salesHalo.unitActual = Math.round(rh.halo); filledCount++; }
@@ -943,26 +947,56 @@ async function pullFromOldSheet() {
     if (g.acqFmcTotal > 0) { currentDeck.salesFmc.unitActual = Math.round(g.acqFmcTotal); filledCount++; }
     else if (rh && rh.fmc > 0) { currentDeck.salesFmc.unitActual = Math.round(rh.fmc); filledCount++; }
 
-    if (cs.length) {
+    const csrOnly = cs.filter(c => !/SEPRYANDA|YON/i.test(c.namaCs));
+    if (csrOnly.length) {
+      currentDeck.salesHalo.perCs = csrOnly.map(c => ({ nama: shortCsLabel(c.namaCs), target: c.salesMobTarget || 30, actual: c.salesMobAch || 0 }));
+      currentDeck.salesFmc.indihomePerCs = csrOnly.map(c => ({ nama: shortCsLabel(c.namaCs), target: c.salesFixTarget || 13, actual: c.salesFixIh || 0 }));
+      currentDeck.salesFmc.orbitPerCs = csrOnly.map(c => ({ nama: shortCsLabel(c.namaCs), target: 2, actual: c.salesFixOrbit || 0 }));
       filledCount++;
-      currentDeck.prodRows = cs.map(c => ({ nama: c.namaCs, hk: c.hkCs || 25, serving: c.custServed || 0 }));
-      const csrOnly = cs.filter(c => !/SEPRYANDA|YON/i.test(c.namaCs));
-      if (csrOnly.length) {
-        currentDeck.salesHalo.perCs = csrOnly.map(c => ({ nama: shortCsLabel(c.namaCs), target: c.salesMobTarget || 30, actual: c.salesMobAch || 0 }));
-        currentDeck.salesFmc.indihomePerCs = csrOnly.map(c => ({ nama: shortCsLabel(c.namaCs), target: c.salesFixTarget || 13, actual: c.salesFixIh || 0 }));
-        currentDeck.salesFmc.orbitPerCs = csrOnly.map(c => ({ nama: shortCsLabel(c.namaCs), target: 2, actual: c.salesFixOrbit || 0 }));
-      }
     }
+
     const keyNow = makePeriodeKey(y, m);
     const hkNow = allHkList.find(h => h.periodeKey === keyNow);
     const bcsNow = allBestCsRecords.filter(r => r.periodeKey === keyNow);
+
     if (hkNow) {
-      if (Number(hkNow.visitGrapari) > 0) { currentDeck.visitTotal = Math.round(Number(hkNow.visitGrapari)); filledCount++; }
+      if (Number(hkNow.visitGrapari) > 0 && !currentDeck.visitTotal) { currentDeck.visitTotal = Math.round(Number(hkNow.visitGrapari)); filledCount++; }
       if (Number(hkNow.targetProd) > 0) { currentDeck.prodAvgTarget = Number(Number(hkNow.targetProd).toFixed(2)); filledCount++; }
       if (Number(hkNow.hkGrapari) > 0) { currentDeck.prodTotalHk = Number(hkNow.hkGrapari); filledCount++; }
+    } else if (shiftHk.found && shiftHk.hkGrapari > 0) {
+      currentDeck.prodTotalHk = Number(shiftHk.hkGrapari);
+      if (currentDeck.visitTotal > 0 && shiftHk.caplanCsr > 0) {
+        currentDeck.prodAvgTarget = Number(((currentDeck.visitTotal / shiftHk.hkGrapari / shiftHk.caplanCsr) * 1.05).toFixed(2));
+      }
+      filledCount++;
     }
-    const hasServing = (currentDeck.prodRows || []).some(r => Number(r.serving || 0) > 0);
-    if (!hasServing && bcsNow.length) {
+
+    const hkMap = shiftHk.hkByName || {};
+    const dpMap = dp.byCs || {};
+    const prodMap = {};
+    cs.forEach(c => {
+      prodMap[c.namaCs] = {
+        nama: c.namaCs,
+        hk: Number(hkMap[c.namaCs] || c.hkCs || currentDeck.prodTotalHk || 25),
+        serving: Number(c.custServed || dpMap[c.namaCs] || 0)
+      };
+    });
+    (shiftHk.perCs || []).forEach(p => {
+      if (p.group !== "CSR" && p.group !== "TL") return;
+      if (!prodMap[p.namaCs]) {
+        prodMap[p.namaCs] = { nama: p.namaCs, hk: Number(p.hk || 0), serving: Number(dpMap[p.namaCs] || 0) };
+      } else if (p.hk > 0) {
+        prodMap[p.namaCs].hk = Number(p.hk);
+      }
+    });
+    Object.keys(dpMap).forEach(nm => {
+      if (prodMap[nm] && !prodMap[nm].serving && dpMap[nm] > 0) prodMap[nm].serving = Number(dpMap[nm]);
+    });
+    const prodList = Object.keys(prodMap).map(k => prodMap[k]);
+    if (prodList.some(r => r.serving > 0 || r.hk > 0)) {
+      currentDeck.prodRows = prodList;
+      filledCount++;
+    } else if (bcsNow.length) {
       currentDeck.prodRows = bcsNow.map(r => ({
         nama: r.namaCs,
         hk: Number((r.input && r.input.hkCs) || (hkNow && hkNow.hkGrapari) || 25),
@@ -970,25 +1004,25 @@ async function pullFromOldSheet() {
       }));
       filledCount++;
     }
+
     renderAllForms();
-    if (cs.length === 0 && !g.inWaitingPct && !g.slaPct) {
+    const srcInfo = (res.sourcesSummary && res.sourcesSummary.length)
+      ? " [" + res.sourcesSummary.join(" • ") + "]"
+      : "";
+    if (filledCount === 0) {
       const hintAvail = avail.length ? " Bulan tersedia di tab KPI: " + avail.slice(-3).join(", ") + "." : "";
-      if (rh && rh.activeDays > 0) {
-        showToast("Tab KPI bulanan " + BULAN_ID[m] + " " + y + " belum diisi. Realisasi berjalan dari REKAP HARIAN (s/d " + rh.lastDate + ": Visit " + rh.visit + ", Halo " + rh.halo + ", IH " + rh.indihome + ", Orbit " + rh.orbit + ") sudah ditarik!" + hintAvail, "warn");
-      } else {
-        showToast("Data " + BULAN_ID[m] + " " + y + " belum ada di Sheet KPI." + hintAvail, "warn");
-      }
+      showToast("Data " + BULAN_ID[m] + " " + y + " belum tersedia di sheet manapun." + hintAvail, "warn");
     } else {
-      showToast("Berhasil tarik data KPI " + BULAN_ID[m] + " " + y + " (" + filledCount + " metrik)! Cek lalu klik Simpan.");
+      showToast("Tarik Otomatis " + BULAN_ID[m] + " " + y + " berhasil (" + filledCount + " metrik)!" + srcInfo + " Review lalu klik Simpan.");
     }
   } catch (err) {
     showToast("Gagal tarik KPI: " + err.message, "error");
   } finally {
     btn.disabled = false;
-    btn.innerHTML = `<i class="fas fa-cloud-arrow-down"></i> Tarik Otomatis dari Sheet KPI`;
+    btn.innerHTML = `<i class="fas fa-wand-magic-sparkles"></i> Tarik Data Bulanan Otomatis`;
   }
 }
-
+  
 function copyPrevMonth() {
   let y = Number(document.getElementById("selTahun").value);
   let m = Number(document.getElementById("selBulan").value) - 1;
