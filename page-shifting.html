@@ -732,7 +732,7 @@ function analyzePrevMonth(prevRec, csrList, tlList, supList) {
     lastSatOffCsrIdx: -1,
     tlLastSatWasOff: {},
     supLastSatWasOff: {},
-    lastWeekSlot: -1
+    csrLastMidShift: {}
   };
   if (!prevRec || !prevRec.schedule) return info;
   const sched = prevRec.schedule;
@@ -743,12 +743,16 @@ function analyzePrevMonth(prevRec, csrList, tlList, supList) {
   info.label = MONTHS_LABEL[m] + " " + y;
 
   let lastActiveSat = -1;
-  let lastActiveMidWk = -1;
   for (let d = 1; d <= days; d++) {
     const dow = getDow(y, m, d);
     if (dow === 0 || hols[d]) continue;
     if (dow === 6) lastActiveSat = d;
-    if (dow >= 2 && dow <= 5) lastActiveMidWk = d;
+    if (dow >= 2 && dow <= 5) {
+      csrList.forEach(emp => {
+        const v = sched[emp.id] && sched[emp.id][d];
+        if (v === "S1" || v === "S2") info.csrLastMidShift[emp.id] = v;
+      });
+    }
   }
 
   if (lastActiveSat > 0) {
@@ -763,18 +767,6 @@ function analyzePrevMonth(prevRec, csrList, tlList, supList) {
       const v = sched[emp.id] && sched[emp.id][lastActiveSat];
       if (v) info.supLastSatWasOff[emp.id] = (v === "OFF" || v === "CUTI");
     });
-  }
-
-  if (lastActiveMidWk > 0 && csrList.length === 3) {
-    const patList = [
-      ["S1",   "FULL", "S2"],
-      ["FULL", "S2",   "FULL"],
-      ["FULL", "S1",   "S2"],
-      ["S2",   "FULL", "FULL"]
-    ];
-    const sig = csrList.map(e => (sched[e.id] && sched[e.id][lastActiveMidWk]) || "FULL").join("|");
-    const matchIdx = patList.findIndex(p => p.join("|") === sig);
-    if (matchIdx >= 0) info.lastWeekSlot = matchIdx;
   }
   return info;
 }
@@ -793,17 +785,12 @@ function buildAutoSchedule(year, month, seedOffset, holidaysObj, prevScheduleFor
   const topUpEl = document.getElementById("chkTopUpOff");
   const topUpTwoOff = topUpEl ? topUpEl.checked : true;
 
-  const csrWeekPatterns3 = [
-    ["S1",   "FULL", "S2"],
-    ["FULL", "S2",   "FULL"],
-    ["FULL", "S1",   "S2"],
-    ["S2",   "FULL", "FULL"]
-  ];
-
   const isPreservedCuti = (empId, d) =>
     Boolean(prevScheduleForCuti && prevScheduleForCuti[empId] && prevScheduleForCuti[empId][d] === "CUTI");
 
+  // 1) Petakan setiap tanggal ke indeks minggu & kumpulkan hari Sabtu aktif
   const activeSats = [];
+  const weekSatDay = {};
   const dayWeekIdx = {};
   let weekIdx = 0;
 
@@ -817,26 +804,14 @@ function buildAutoSchedule(year, month, seedOffset, holidaysObj, prevScheduleFor
     }
     if (dow === 6) {
       activeSats.push(d);
-    } else if (dow === 1) {
-      teamList.forEach(emp => { res[emp.id][d] = "FULL"; });
-    } else {
-      const baseWeek = prev.found && prev.lastWeekSlot >= 0 ? (prev.lastWeekSlot + 1) : 0;
-      const wSlot = (baseWeek + weekIdx + seedOffset) % 4;
-      if (nCsr === 3) {
-        const pat = csrWeekPatterns3[wSlot];
-        csrList.forEach((emp, i) => { res[emp.id][d] = pat[(i + seedOffset) % 3]; });
-      } else {
-        const fb = ["S1", "FULL", "S2", "FULL"];
-        csrList.forEach((emp, i) => { res[emp.id][d] = fb[(i + weekIdx + seedOffset) % fb.length]; });
-      }
-      tlList.forEach((emp, i) => { res[emp.id][d] = ((wSlot + i) % 2 === 0) ? "FULL" : "S2"; });
-      supList.forEach((emp, i) => { res[emp.id][d] = ((wSlot + i) % 2 === 0) ? "FULL" : "S1"; });
+      weekSatDay[weekIdx] = d;
     }
   }
+  const totalWeeks = weekIdx + 1;
 
-  // Aturan Hari Sabtu:
-  // 1) CS wajib minimal 2 orang masuk setiap Sabtu (lanjut rotasi dari Sabtu terakhir bulan lalu)
-  // 2) TL tidak masuk hitungan 2 CS; TL bergantian FULL/OFF dari Sabtu terakhir bulan lalu (2 OFF di 4 Sabtu, 2-3 OFF di 5 Sabtu)
+  // 2) Tentukan jadwal Sabtu per minggu:
+  //    - CS wajib minimal 2 orang masuk setiap Sabtu (lanjut rotasi dari Sabtu terakhir bulan lalu)
+  //    - TL & Support bergantian FULL/OFF dari Sabtu terakhir bulan lalu (terpisah dari kuota 2 CS)
   const csrOffCount = {};
   const csrSatOffWeeks = {};
   csrList.forEach(e => { csrOffCount[e.id] = 0; csrSatOffWeeks[e.id] = new Set(); });
@@ -845,46 +820,136 @@ function buildAutoSchedule(year, month, seedOffset, holidaysObj, prevScheduleFor
     ? (prev.lastSatOffCsrIdx + 1 + seedOffset) % Math.max(1, nCsr)
     : (seedOffset % Math.max(1, nCsr));
 
-  activeSats.forEach((d, satIdx) => {
-    const cutiCsrIds = new Set(csrList.filter(e => isPreservedCuti(e.id, d)).map(e => e.id));
+  const weekSatStatus = {};
+  let satOrder = 0;
+
+  for (let w = 0; w < totalWeeks; w++) {
+    weekSatStatus[w] = {};
+    const satDay = weekSatDay[w];
+    const hasRealSat = satDay !== undefined;
+    const cutiCsrIds = hasRealSat
+      ? new Set(csrList.filter(e => isPreservedCuti(e.id, satDay)).map(e => e.id))
+      : new Set();
     const availCsr = csrList.filter(e => !cutiCsrIds.has(e.id));
     const minWork = Math.min(2, availCsr.length);
     const maxOffToday = Math.max(0, availCsr.length - minWork);
 
-    csrList.forEach(e => { res[e.id][d] = cutiCsrIds.has(e.id) ? "CUTI" : "FULL"; });
+    csrList.forEach(e => {
+      const st = cutiCsrIds.has(e.id) ? "CUTI" : "FULL";
+      weekSatStatus[w][e.id] = st;
+      if (hasRealSat) res[e.id][satDay] = st;
+    });
 
     let assignedOff = 0, tries = 0;
     while (assignedOff < maxOffToday && tries < nCsr) {
       const idx = (satCsrCursor + tries) % nCsr;
       const emp = csrList[idx];
       tries++;
-      if (!cutiCsrIds.has(emp.id) && res[emp.id][d] === "FULL") {
-        res[emp.id][d] = "OFF";
-        csrOffCount[emp.id]++;
-        csrSatOffWeeks[emp.id].add(dayWeekIdx[d]);
+      if (!cutiCsrIds.has(emp.id) && weekSatStatus[w][emp.id] === "FULL") {
+        weekSatStatus[w][emp.id] = "OFF";
+        if (hasRealSat) {
+          res[emp.id][satDay] = "OFF";
+          csrOffCount[emp.id]++;
+          csrSatOffWeeks[emp.id].add(w);
+        }
         assignedOff++;
         satCsrCursor = (idx + 1) % nCsr;
       }
     }
 
     tlList.forEach((emp, i) => {
-      if (isPreservedCuti(emp.id, d)) { res[emp.id][d] = "CUTI"; return; }
+      if (hasRealSat && isPreservedCuti(emp.id, satDay)) {
+        weekSatStatus[w][emp.id] = "CUTI";
+        res[emp.id][satDay] = "CUTI";
+        return;
+      }
       const isOff = (prev.found && prev.tlLastSatWasOff[emp.id] !== undefined)
-        ? (!prev.tlLastSatWasOff[emp.id] ? ((satIdx + seedOffset) % 2 === 0) : ((satIdx + seedOffset) % 2 === 1))
-        : ((satIdx + i + seedOffset) % 2 === 1);
-      res[emp.id][d] = isOff ? "OFF" : "FULL";
+        ? (!prev.tlLastSatWasOff[emp.id] ? ((satOrder + seedOffset) % 2 === 0) : ((satOrder + seedOffset) % 2 === 1))
+        : ((satOrder + i + seedOffset) % 2 === 1);
+      const st = isOff ? "OFF" : "FULL";
+      weekSatStatus[w][emp.id] = st;
+      if (hasRealSat) res[emp.id][satDay] = st;
     });
 
     supList.forEach((emp, i) => {
-      if (isPreservedCuti(emp.id, d)) { res[emp.id][d] = "CUTI"; return; }
+      if (hasRealSat && isPreservedCuti(emp.id, satDay)) {
+        weekSatStatus[w][emp.id] = "CUTI";
+        res[emp.id][satDay] = "CUTI";
+        return;
+      }
       const isOff = (prev.found && prev.supLastSatWasOff[emp.id] !== undefined)
-        ? (!prev.supLastSatWasOff[emp.id] ? ((satIdx + seedOffset) % 2 === 0) : ((satIdx + seedOffset) % 2 === 1))
-        : ((satIdx + i + seedOffset) % 2 === 1);
-      res[emp.id][d] = isOff ? "OFF" : "FULL";
+        ? (!prev.supLastSatWasOff[emp.id] ? ((satOrder + seedOffset) % 2 === 0) : ((satOrder + seedOffset) % 2 === 1))
+        : ((satOrder + i + seedOffset) % 2 === 1);
+      const st = isOff ? "OFF" : "FULL";
+      weekSatStatus[w][emp.id] = st;
+      if (hasRealSat) res[emp.id][satDay] = st;
     });
+
+    satOrder++;
+  }
+
+  // 3) Shift Selasa-Jumat SINKRON dengan status Sabtu minggu tersebut (Standar GraPARI Painan):
+  //    - Sabtu OFF/CUTI -> Selasa-Jumat wajib FULL
+  //    - Sabtu MASUK    -> CS dibagi adil S1 & S2, TL = S2, Support = S1
+  const weekMidShift = {};
+  const csrS1Count = {}, csrS2Count = {}, csrLastShift = {};
+  csrList.forEach(e => {
+    csrS1Count[e.id] = 0;
+    csrS2Count[e.id] = 0;
+    csrLastShift[e.id] = prev.csrLastMidShift[e.id] || "";
   });
 
-  // Pertahankan CUTI di hari kerja
+  for (let w = 0; w < totalWeeks; w++) {
+    weekMidShift[w] = {};
+    const workingCsr = [];
+    csrList.forEach(e => {
+      if (weekSatStatus[w][e.id] === "OFF" || weekSatStatus[w][e.id] === "CUTI") {
+        weekMidShift[w][e.id] = "FULL";
+      } else {
+        workingCsr.push(e);
+      }
+    });
+
+    if (workingCsr.length === 1) {
+      const e = workingCsr[0];
+      const sh = (csrLastShift[e.id] === "S1" || csrS1Count[e.id] > csrS2Count[e.id]) ? "S2" : "S1";
+      weekMidShift[w][e.id] = sh;
+      if (sh === "S1") csrS1Count[e.id]++; else csrS2Count[e.id]++;
+      csrLastShift[e.id] = sh;
+    } else if (workingCsr.length >= 2) {
+      const ranked = [...workingCsr].sort((a, b) => {
+        const scoreA = (csrS1Count[a.id] - csrS2Count[a.id]) * 2 + (csrLastShift[a.id] === "S1" ? 1 : -1);
+        const scoreB = (csrS1Count[b.id] - csrS2Count[b.id]) * 2 + (csrLastShift[b.id] === "S1" ? 1 : -1);
+        return scoreA - scoreB;
+      });
+      ranked.forEach((e, idx) => {
+        const sh = (idx % 2 === 0) ? "S1" : "S2";
+        weekMidShift[w][e.id] = sh;
+        if (sh === "S1") csrS1Count[e.id]++; else csrS2Count[e.id]++;
+        csrLastShift[e.id] = sh;
+      });
+    }
+
+    tlList.forEach(e => {
+      weekMidShift[w][e.id] = (weekSatStatus[w][e.id] === "OFF" || weekSatStatus[w][e.id] === "CUTI") ? "FULL" : "S2";
+    });
+    supList.forEach(e => {
+      weekMidShift[w][e.id] = (weekSatStatus[w][e.id] === "OFF" || weekSatStatus[w][e.id] === "CUTI") ? "FULL" : "S1";
+    });
+  }
+
+  for (let d = 1; d <= days; d++) {
+    const dow = getDow(year, month, d);
+    if (dow === 0 || dow === 6 || (holidaysObj && holidaysObj[d])) continue;
+    const w = dayWeekIdx[d];
+    if (dow === 1) {
+      teamList.forEach(emp => { res[emp.id][d] = "FULL"; });
+    } else {
+      teamList.forEach(emp => { res[emp.id][d] = weekMidShift[w][emp.id] || "FULL"; });
+    }
+  }
+
+  // 4) Pertahankan CUTI di hari kerja
   for (let d = 1; d <= days; d++) {
     const dow = getDow(year, month, d);
     if (dow === 0 || (holidaysObj && holidaysObj[d])) continue;
@@ -893,7 +958,7 @@ function buildAutoSchedule(year, month, seedOffset, holidaysObj, prevScheduleFor
     });
   }
 
-  // Genapkan jatah 2 hari OFF/bulan untuk tiap CS (di luar Minggu & Tgl Merah) tanpa mengurangi kuota minimal 2 CS masuk
+  // 5) Genapkan jatah 2 hari OFF/bulan untuk tiap CS (di luar Minggu & Tgl Merah) tanpa mengurangi kuota minimal 2 CS masuk
   if (topUpTwoOff && nCsr >= 3) {
     const usedWeekdayOffDays = new Set();
     csrList.forEach((emp, empIdx) => {
@@ -929,6 +994,7 @@ function buildAutoSchedule(year, month, seedOffset, holidaysObj, prevScheduleFor
 
   return res;
 }
+  
 function mapToRosterCode(shiftVal, dow) {
   if (shiftVal === "OFF") return rosterMap.OFF || "OFF";
   if (shiftVal === "CUTI") return rosterMap.CUTI || "F";
