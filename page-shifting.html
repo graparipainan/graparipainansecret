@@ -730,8 +730,10 @@ function analyzePrevMonth(prevRec, csrList, tlList, supList) {
     lastSoloCsrId: "",
     tlLastSatWasOff: {},
     supLastSatWasOff: {},
-    csrLastMidShift: {}
+    csrLastMidShift: {},
+    csrPrevSatOffCount: {}
   };
+  csrList.forEach(emp => { info.csrPrevSatOffCount[emp.id] = 0; });
   if (!prevRec || !prevRec.schedule) return info;
   const sched = prevRec.schedule;
   const hols = prevRec.holidays || {};
@@ -748,6 +750,9 @@ function analyzePrevMonth(prevRec, csrList, tlList, supList) {
       lastActiveSat = d;
       const working = csrList.filter(emp => sched[emp.id] && ["FULL", "S1", "S2"].includes(sched[emp.id][d]));
       if (working.length === 1) info.lastSoloCsrId = working[0].id;
+      csrList.forEach(emp => {
+        if (sched[emp.id] && sched[emp.id][d] === "OFF") info.csrPrevSatOffCount[emp.id]++;
+      });
     }
     if (dow >= 2 && dow <= 5) {
       csrList.forEach(emp => {
@@ -791,9 +796,10 @@ function buildAutoSchedule(year, month, seedOffset, holidaysObj, prevScheduleFor
   const isPreservedCuti = (empId, d) =>
     Boolean(prevScheduleForCuti && prevScheduleForCuti[empId] && prevScheduleForCuti[empId][d] === "CUTI");
 
-  // 1) Petakan tanggal ke minggu & kumpulkan hari Sabtu aktif (OFF WAJIB DI SABTU, 0 OFF di Senin-Jumat selain Tgl Merah)
+  // 1) Petakan tanggal ke minggu & pisahkan Sabtu aktif vs Sabtu Tanggal Merah
   const activeSatWeeks = [];
   const weekSatDay = {};
+  const weekHolidaySat = {};
   const dayWeekIdx = {};
   let weekIdx = 0;
 
@@ -801,8 +807,10 @@ function buildAutoSchedule(year, month, seedOffset, holidaysObj, prevScheduleFor
     const dow = getDow(year, month, d);
     if (d > 1 && dow === 1) weekIdx++;
     dayWeekIdx[d] = weekIdx;
-    if (dow === 0 || (holidaysObj && holidaysObj[d])) {
+    const isHol = Boolean(holidaysObj && holidaysObj[d]);
+    if (dow === 0 || isHol) {
       teamList.forEach(emp => { res[emp.id][d] = "OFF"; });
+      if (dow === 6 && isHol) weekHolidaySat[weekIdx] = d;
       continue;
     }
     if (dow === 6) {
@@ -814,9 +822,13 @@ function buildAutoSchedule(year, month, seedOffset, holidaysObj, prevScheduleFor
   const weekSatStatus = {};
   for (let w = 0; w < totalWeeks; w++) weekSatStatus[w] = {};
 
-  // 2) Jadwal Sabtu TL & Support lebih dulu (bergantian FULL/OFF dari Sabtu terakhir bulan lalu, terpisah dari CS)
+  // 2) Jadwal Sabtu TL & Support (bergantian pada Sabtu aktif; jika Sabtu Tgl Merah -> semua OFF & Sel-Jum FULL)
   let satOrder = 0;
   for (let w = 0; w < totalWeeks; w++) {
+    if (weekHolidaySat[w] !== undefined) {
+      teamList.forEach(emp => { weekSatStatus[w][emp.id] = "OFF"; });
+      continue;
+    }
     const satDay = weekSatDay[w];
     const hasRealSat = satDay !== undefined;
 
@@ -851,11 +863,9 @@ function buildAutoSchedule(year, month, seedOffset, holidaysObj, prevScheduleFor
     satOrder++;
   }
 
-  // 3) Jadwal Sabtu CS:
-  //    - Setiap CS WAJIB dapat 2x libur Sabtu dalam sebulan (0 OFF di weekday)
-  //    - Maksimalkan 2 CS masuk di setiap Sabtu
-  //    - Apabila TL masuk di hari Sabtu, boleh 1 CS saja yang masuk (2 CS OFF) agar jatah 2x libur Sabtu semua CS terpenuhi
-  //    - Jika TL OFF di hari Sabtu, WAJIB minimal 2 CS masuk
+  // 3) Jadwal Sabtu CS (OFF wajib di Sabtu, 0 OFF di weekday):
+  //    - Maksimalkan 2 CS masuk; saat TL masuk boleh 1 CS masuk agar jatah 2x libur Sabtu CS terpenuhi
+  //    - Otomatis menyesuaikan dengan aman jika ada Sabtu Tanggal Merah (seperti Imlek 6 Feb)
   const S = activeSatWeeks.length;
   const satMeta = activeSatWeeks.map((w, idx) => {
     const d = weekSatDay[w];
@@ -867,16 +877,39 @@ function buildAutoSchedule(year, month, seedOffset, holidaysObj, prevScheduleFor
     return { w, d, idx, cutiIds, availIds, tlWorking, maxOff, needOff: baseOff };
   });
 
+  const csrCap = {};
   const csrTarget = {};
   csrList.forEach(e => {
     const availCount = satMeta.filter(s => !s.cutiIds.has(e.id)).length;
-    csrTarget[e.id] = Math.min(2, availCount);
+    csrCap[e.id] = Math.min(2, availCount);
+    csrTarget[e.id] = csrCap[e.id];
   });
   let totalTargetOff = csrList.reduce((sum, e) => sum + csrTarget[e.id], 0);
   const totalMaxCap = satMeta.reduce((sum, s) => sum + s.maxOff, 0);
-  if (totalTargetOff > totalMaxCap) totalTargetOff = totalMaxCap;
+  if (totalTargetOff > totalMaxCap) {
+    totalTargetOff = totalMaxCap;
+    const reduceOrder = [...csrList].sort((a, b) => {
+      const diffPrev = (prev.csrPrevSatOffCount[b.id] || 0) - (prev.csrPrevSatOffCount[a.id] || 0);
+      if (diffPrev !== 0) return diffPrev;
+      const aWasLast = prev.lastSatOffCsrIds.has(a.id) ? 1 : 0;
+      const bWasLast = prev.lastSatOffCsrIds.has(b.id) ? 1 : 0;
+      return bWasLast - aWasLast;
+    });
+    let sumT = csrList.reduce((sum, e) => sum + csrTarget[e.id], 0);
+    while (sumT > totalTargetOff) {
+      let reduced = false;
+      for (const e of reduceOrder) {
+        if (sumT <= totalTargetOff) break;
+        if (csrTarget[e.id] > 0) {
+          csrTarget[e.id]--;
+          sumT--;
+          reduced = true;
+        }
+      }
+      if (!reduced) break;
+    }
+  }
 
-  // Tambah kuota 2 CS OFF (1 CS masuk) HANYA seperlunya & HANYA pada Sabtu saat TL masuk
   let curTotalOff = satMeta.reduce((sum, s) => sum + s.needOff, 0);
   if (curTotalOff < totalTargetOff) {
     const extraSats = satMeta
@@ -889,17 +922,20 @@ function buildAutoSchedule(year, month, seedOffset, holidaysObj, prevScheduleFor
       }
     }
   }
+
   if (curTotalOff < totalTargetOff) {
-    for (const s of satMeta) {
-      const hardMax = Math.max(0, s.availIds.length - 1);
-      while (curTotalOff < totalTargetOff && s.needOff < hardMax) {
-        s.needOff++;
-        curTotalOff++;
+    totalTargetOff = curTotalOff;
+    let sumT = csrList.reduce((sum, e) => sum + csrTarget[e.id], 0);
+    while (sumT > totalTargetOff) {
+      let reduced = false;
+      for (const e of csrList) {
+        if (sumT <= totalTargetOff) break;
+        if (csrTarget[e.id] > 0) { csrTarget[e.id]--; sumT--; reduced = true; }
       }
+      if (!reduced) break;
     }
   }
 
-  // Cari kombinasi optimal: semua CS tepat 2x OFF Sabtu, tidak 2 Sabtu berurutan, dan lanjut rotasi bulan lalu
   const getCombos = (arr, k) => {
     const out = [];
     const rec = (start, cur) => {
@@ -940,7 +976,7 @@ function buildAutoSchedule(year, month, seedOffset, holidaysObj, prevScheduleFor
       for (const comb of combos) {
         let ok = true;
         for (const id of comb) {
-          if (counts[id] + 1 > csrTarget[id]) { ok = false; break; }
+          if (counts[id] + 1 > csrCap[id]) { ok = false; break; }
         }
         if (!ok) continue;
 
@@ -977,6 +1013,18 @@ function buildAutoSchedule(year, month, seedOffset, holidaysObj, prevScheduleFor
     search(0, 0);
   }
 
+  if (!bestAssign && S > 0) {
+    const fbCounts = {};
+    csrList.forEach(e => { fbCounts[e.id] = 0; });
+    bestAssign = satMeta.map(sm => {
+      const picks = [...sm.availIds]
+        .sort((a, b) => (fbCounts[a] - fbCounts[b]))
+        .slice(0, sm.needOff);
+      picks.forEach(id => { fbCounts[id]++; });
+      return picks;
+    });
+  }
+
   let lastAssignedIdx = prev.lastSatOffCsrIdx >= 0 ? prev.lastSatOffCsrIdx : -1;
   satMeta.forEach((sm, si) => {
     const offSet = new Set(bestAssign ? bestAssign[si] : []);
@@ -989,16 +1037,16 @@ function buildAutoSchedule(year, month, seedOffset, holidaysObj, prevScheduleFor
   });
 
   for (let w = 0; w < totalWeeks; w++) {
-    if (weekSatDay[w] !== undefined) continue;
+    if (weekSatDay[w] !== undefined || weekHolidaySat[w] !== undefined) continue;
     const nextOffIdx = (lastAssignedIdx + 1 + seedOffset) % Math.max(1, nCsr);
     csrList.forEach((e, idx) => {
       weekSatStatus[w][e.id] = (idx === nextOffIdx) ? "OFF" : "FULL";
     });
   }
 
-  // 4) Shift Selasa-Jumat SINKRON dengan status Sabtu minggu tersebut (Standar GraPARI Painan):
-  //    - Sabtu OFF/CUTI -> Selasa-Jumat wajib FULL
-  //    - Sabtu MASUK    -> CS dibagi adil S1 & S2, TL = S2, Support = S1
+  // 4) Shift Selasa-Jumat SINKRON dengan status Sabtu minggu tersebut:
+  //    - Sabtu OFF/CUTI/Tgl Merah -> Selasa-Jumat wajib FULL
+  //    - Sabtu MASUK              -> CS dibagi adil S1 & S2, TL = S2, Support = S1
   const weekMidShift = {};
   const csrS1Count = {}, csrS2Count = {}, csrLastShift = {};
   csrList.forEach(e => {
