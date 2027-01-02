@@ -304,8 +304,8 @@
   .sp-pill.up { background:#dcfce7; color:#15803d; }
   .sp-pill.dn { background:#fee2e2; color:#b91c1c; }
   .sp-pill.flat { background:#e2e8f0; color:#475569; }
-  .s6-notes { height:196px !important; margin-top:9px !important; }
-  .s6-nbox { background:rgba(255,255,255,.95) !important; border:1px solid #e2e8f0 !important; border-top:3.5px solid #e50914 !important; border-radius:12px !important; padding:9px 12px !important; box-shadow:0 4px 14px rgba(15,23,42,.06); display:flex; flex-direction:column; gap:5px; overflow:hidden; }
+  .s6-notes { height:236px !important; margin-top:8px !important; }
+  .s6-nbox { background:rgba(255,255,255,.96) !important; border:1px solid #e2e8f0 !important; border-top:3.5px solid #e50914 !important; border-radius:12px !important; padding:8px 11px !important; box-shadow:0 4px 14px rgba(15,23,42,.06); display:flex; flex-direction:column; gap:5px; overflow:hidden; }
   .s6-nbox.fix { border-top-color:#0f172a !important; }
   .s6-nhd { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
   .s6-nbox h4 { margin-bottom:0 !important; font-size:10.8px !important; }
@@ -320,23 +320,34 @@
   .s6-ratio-bar .rb-p { background:#10b981; }
   .s6-ratio-bar .rb-a { background:#f59e0b; }
   .s6-ratio-bar .rb-d { background:#ef4444; }
-  .s6-nbox ul { list-style:none !important; margin-left:0 !important; display:flex; flex-direction:column; gap:4px; min-height:0; overflow:hidden; }
-  .s6-nbox li { background:#f8fafc; border-left:3px solid #10b981; padding:4px 8px; border-radius:0 6px 6px 0; font-size:10px; color:#1e293b; font-weight:600; margin-bottom:0 !important; line-height:1.35; white-space:normal; word-break:break-word; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .s6-nbox ul { list-style:none !important; margin-left:0 !important; display:flex; flex-direction:column; gap:3.5px; min-height:0; overflow:hidden; }
+  .s6-nbox li { background:#f8fafc; border-left:3px solid #10b981; padding:3.5px 7px; border-radius:0 6px 6px 0; font-size:9.5px; color:#1e293b; font-weight:600; margin-bottom:0 !important; line-height:1.3; white-space:normal; word-break:break-word; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
   .s6-nbox li.is-detr { background:#fef2f2; border-left-color:#dc2626; color:#7f1d1d; font-weight:800; }
   .s6-nbox li.is-pass { background:#fffbeb; border-left-color:#f59e0b; color:#78350f; font-weight:700; }
   .s6-nbox.fix li:not(.is-detr):not(.is-pass) { border-left-color:#64748b; }
   .s6-act { margin-top:auto; padding-top:6px; border-top:1px dashed #cbd5e1; display:flex; align-items:flex-start; gap:7px; font-size:10px; font-weight:800; color:#0f172a; line-height:1.38; white-space:normal; word-break:break-word; flex-shrink:0; }
   .s6-act .co-lbl { flex-shrink:0; margin-top:1px; margin-right:0; }
-  .s6-cs-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(84px, 1fr)); gap:5px; flex-shrink:0; }
-  .s6-cs-card { background:#f8fafc; border:1px solid #e2e8f0; border-left:3px solid #10b981; border-radius:7px; padding:4px 6px; min-width:0; display:flex; flex-direction:column; gap:1px; }
+  .s6-cs-wrap { display:flex; flex-direction:column; gap:4px; flex-shrink:0; }
+  .s6-cs-lbl { font-size:8.6px; font-weight:900; color:#475569; text-transform:uppercase; letter-spacing:.35px; display:flex; align-items:center; justify-content:space-between; }
+  .s6-cs-row { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:5px; flex-shrink:0; }
+  .s6-cs-row.cols-3 { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+  .s6-cs-card { background:#f8fafc; border:1px solid #e2e8f0; border-left:3.5px solid #10b981; border-radius:8px; padding:5px 7px; min-width:0; display:flex; flex-direction:column; gap:1.5px; }
   .s6-cs-card.warn { background:#fef2f2; border-color:#fecaca; border-left-color:#dc2626; }
   .s6-cs-card.is-mach { background:#eef2ff; border-color:#c7d2fe; border-left-color:#6366f1; }
-  .s6-cs-top { display:flex; align-items:center; justify-content:space-between; gap:4px; min-width:0; }
-  .s6-cs-name { font-size:9px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .s6-cs-score { font-size:9.2px; font-weight:900; color:#15803d; flex-shrink:0; }
-  .s6-cs-card.warn .s6-cs-score { color:#b91c1c; }
-  .s6-cs-card.is-mach .s6-cs-score { color:#4338ca; }
-  .s6-cs-sub { font-size:8.2px; font-weight:700; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .s6-cs-top { display:flex; align-items:center; justify-content:space-between; gap:5px; min-width:0; }
+  .s6-cs-name { font-size:9.8px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .s6-cs-score { font-size:10.5px; font-weight:900; color:#15803d; background:#dcfce7; padding:1px 5.5px; border-radius:99px; flex-shrink:0; }
+  .s6-cs-card.warn .s6-cs-score { color:#b91c1c; background:#fee2e2; }
+  .s6-cs-card.is-mach .s6-cs-score { color:#4338ca; background:#e0e7ff; }
+  .s6-cs-sub { font-size:8.4px; font-weight:700; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .s6-cs-empty { font-size:9.2px; font-weight:700; color:#64748b; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:7px; padding:5px 8px; }
+  .ne-cs-tbl { width:100%; border-collapse:collapse; font-size:11px; margin-top:6px; }
+  .ne-cs-tbl th { text-align:center; font-size:9.5px; color:#475569; padding:4px 3px; border-bottom:1px solid #cbd5e1; background:#f1f5f9; }
+  .ne-cs-tbl th:first-child { text-align:left; padding-left:5px; }
+  .ne-cs-tbl td { padding:3px 2px; border-bottom:1px solid #e2e8f0; }
+  .ne-cs-tbl input { width:100%; padding:4px 5px; font-size:11px; border:1px solid #cbd5e1; border-radius:5px; font-weight:700; }
+  .ne-cs-tbl input.num { text-align:center; }
+  .ne-mini-btn { padding:4px 8px; border-radius:6px; border:none; font-size:10.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:4px; }
 
   /* SALES MOM STRIP (GRAPARI & PER CSR — SLIDE 8 & 9) */
   .s-mom-strip { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:6px; padding:6px 10px; border-radius:9px; background:#0f172a; color:#f8fafc; border-left:3.5px solid #e50914; flex-shrink:0; }
@@ -1421,14 +1432,94 @@ function renderSlide5(stage, ctx) {
   });
 }
 
+function normalizeTnpsCsRows(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .map(item => {
+      const name = String(item && (item.name || item.nama) || "").trim();
+      if (!name) return null;
+      const promoter = Math.max(0, Number(item.promoter || 0));
+      const passive = Math.max(0, Number(item.passive || 0));
+      const detractor = Math.max(0, Number(item.detractor || 0));
+      const sumPpd = promoter + passive + detractor;
+      const total = sumPpd > 0 ? sumPpd : Math.max(0, Number(item.total || 0));
+      const hasExplicitScore = item.tnpsScore !== "" && item.tnpsScore != null && !isNaN(Number(item.tnpsScore));
+      const tnpsScore = sumPpd > 0
+        ? Number((((promoter - detractor) / sumPpd) * 100).toFixed(1))
+        : (hasExplicitScore ? Number(Number(item.tnpsScore).toFixed(1)) : 0);
+      const nik = String(item.nik || "").trim();
+      const isMachine = Boolean(item.isMachine) || /MYGRAPARI|^T\d/i.test(name) || /^T\d/i.test(nik);
+      return { nik, name, isMachine, total, promoter, passive, detractor, tnpsScore };
+    })
+    .filter(x => x && (x.total > 0 || x.tnpsScore > 0))
+    .sort((a, b) => {
+      if (a.isMachine !== b.isMachine) return a.isMachine ? 1 : -1;
+      if (b.total !== a.total) return b.total - a.total;
+      if (b.tnpsScore !== a.tnpsScore) return b.tnpsScore - a.tnpsScore;
+      return a.name.localeCompare(b.name);
+    });
+}
+
+function aggregateYearlyManualTnpsByCs(tahun) {
+  const map = {};
+  (deckRecords || []).forEach(rec => {
+    if (!rec || Number(rec.tahun) !== Number(tahun)) return;
+    const arr = rec.deck && rec.deck.notes && rec.deck.notes.tnpsMobileByCs;
+    if (!Array.isArray(arr) || !arr.length) return;
+    normalizeTnpsCsRows(arr).forEach(c => {
+      const k = c.name.toUpperCase();
+      if (!map[k]) {
+        map[k] = { nik: c.nik, name: c.name, isMachine: c.isMachine, total: 0, promoter: 0, passive: 0, detractor: 0, scoreSum: 0, scoreCnt: 0 };
+      }
+      map[k].total += c.total;
+      map[k].promoter += c.promoter;
+      map[k].passive += c.passive;
+      map[k].detractor += c.detractor;
+      if (c.total === 0 && c.tnpsScore > 0) { map[k].scoreSum += c.tnpsScore; map[k].scoreCnt++; }
+    });
+  });
+  return normalizeTnpsCsRows(Object.values(map).map(it => ({
+    ...it,
+    tnpsScore: (it.promoter + it.passive + it.detractor) > 0
+      ? Number((((it.promoter - it.detractor) / (it.promoter + it.passive + it.detractor)) * 100).toFixed(1))
+      : (it.scoreCnt > 0 ? Number((it.scoreSum / it.scoreCnt).toFixed(1)) : 0)
+  })));
+}
+
 function getSlide6TnpsContext(ctx) {
   const n = (ctx && ctx.curDeck && ctx.curDeck.notes) || {};
   const mFilter = ctx && ctx.isYearly ? 0 : (ctx && ctx.bulan);
-  const mobStat = summarizeTnpsForPeriod(tnpsLiveData.mobile, ctx.tahun, mFilter, 3);
+  const rawMobStat = summarizeTnpsForPeriod(tnpsLiveData.mobile, ctx.tahun, mFilter, 3);
   const fixStat = summarizeTnpsForPeriod(tnpsLiveData.fix, ctx.tahun, mFilter, 3);
-  const useLiveMob = isDefaultTnpsPlaceholder(n.tnpsMobileNotes, "mobile") && mobStat.highlights.length > 0;
+
+  const manualByCs = ctx && ctx.isYearly
+    ? aggregateYearlyManualTnpsByCs(ctx.tahun)
+    : normalizeTnpsCsRows(n.tnpsMobileByCs);
+  const liveByCs = normalizeTnpsCsRows(rawMobStat.byCs);
+  const effectiveByCs = manualByCs.length ? manualByCs : liveByCs;
+  const csSource = manualByCs.length ? "manual" : (liveByCs.length ? "live" : "empty");
+
+  const mobStat = Object.assign({}, rawMobStat, { byCs: effectiveByCs, csSource });
+  if (mobStat.total === 0 && effectiveByCs.length) {
+    const sumP = effectiveByCs.reduce((a, c) => a + c.promoter, 0);
+    const sumA = effectiveByCs.reduce((a, c) => a + c.passive, 0);
+    const sumD = effectiveByCs.reduce((a, c) => a + c.detractor, 0);
+    const sumT = effectiveByCs.reduce((a, c) => a + c.total, 0);
+    if (sumT > 0) {
+      mobStat.total = sumT;
+      mobStat.promoter = sumP;
+      mobStat.passive = sumA;
+      mobStat.detractor = sumD;
+      mobStat.pctProm = Math.round((sumP / sumT) * 100);
+      mobStat.pctPass = Math.round((sumA / sumT) * 100);
+      mobStat.pctDetr = Math.round((sumD / sumT) * 100);
+      mobStat.tnpsScore = Number((((sumP - sumD) / sumT) * 100).toFixed(2));
+    }
+  }
+
+  const useLiveMob = isDefaultTnpsPlaceholder(n.tnpsMobileNotes, "mobile") && rawMobStat.highlights.length > 0;
   const useLiveFix = isDefaultTnpsPlaceholder(n.tnpsFixNotes, "fix") && fixStat.highlights.length > 0;
-  const mobNotes = useLiveMob ? mobStat.highlights : (n.tnpsMobileNotes || []).filter(Boolean).slice(0, 3);
+  const mobNotes = useLiveMob ? rawMobStat.highlights : (n.tnpsMobileNotes || []).filter(Boolean).slice(0, 3);
   const fixNotes = useLiveFix ? fixStat.highlights : (n.tnpsFixNotes || []).filter(Boolean).slice(0, 3);
   return { mobStat, fixStat, mobNotes, fixNotes, useLiveMob, useLiveFix };
 }
@@ -1452,21 +1543,34 @@ function renderTnpsStatStrip(stat, sheetLabel, isYearly) {
 }
 
 function renderTnpsCsBreakdown(stat) {
-  if (!stat || !Array.isArray(stat.byCs) || !stat.byCs.length) return "";
-  const cards = stat.byCs.slice(0, 6).map(c => {
+  const list = (stat && Array.isArray(stat.byCs)) ? stat.byCs.slice(0, 6) : [];
+  if (!list.length) {
+    return `<div class="s6-cs-empty"><i class="fas fa-user-check" style="color:#e50914"></i> Nilai tNPS Mobile per petugas belum terisi — klik <b>Edit Catatan → Slide 6</b> untuk tarik dari Sheet / input manual.</div>`;
+  }
+  const colsCls = list.length >= 5 ? "cols-3" : "";
+  const cards = list.map(c => {
     const scoreTxt = Number.isInteger(c.tnpsScore) ? String(c.tnpsScore) : c.tnpsScore.toFixed(1);
     const cls = c.tnpsScore < 97 ? "warn" : (c.isMachine ? "is-mach" : "");
-    const pdTxt = c.passive > 0 ? `${c.promoter}P/${c.passive}A/${c.detractor}D` : `${c.promoter}P/${c.detractor}D`;
-    const tip = `${c.name} (${c.nik}) — tNPS ${scoreTxt}% • ${c.total} respon (${c.promoter} Promoter, ${c.passive} Passive, ${c.detractor} Detractor)`;
+    const hasPpd = (c.promoter + c.passive + c.detractor) > 0;
+    const subTxt = hasPpd
+      ? `${c.total} resp • ${c.promoter}P / ${c.passive}Pa / ${c.detractor}D`
+      : (c.total > 0 ? `${c.total} respon` : "Nilai manual");
+    const tip = `${c.name}${c.nik ? " (" + c.nik + ")" : ""} — tNPS ${scoreTxt}% • ${subTxt}`;
     return `<div class="s6-cs-card ${cls}" title="${escHtmlSafe(tip)}">
       <div class="s6-cs-top">
         <span class="s6-cs-name">${escHtmlSafe(c.name)}</span>
         <span class="s6-cs-score">${scoreTxt}%</span>
       </div>
-      <div class="s6-cs-sub">${c.total} resp • ${pdTxt}</div>
+      <div class="s6-cs-sub">${subTxt}</div>
     </div>`;
   }).join("");
-  return `<div class="s6-cs-row">${cards}</div>`;
+  return `<div class="s6-cs-wrap">
+    <div class="s6-cs-lbl">
+      <span><i class="fas fa-users" style="color:#e50914"></i> Performa tNPS Mobile per Petugas</span>
+      <span>${list.length} Petugas</span>
+    </div>
+    <div class="s6-cs-row ${colsCls}">${cards}</div>
+  </div>`;
 }
 
 function renderSlide6(stage, ctx) {
@@ -1484,11 +1588,11 @@ function renderSlide6(stage, ctx) {
   };
   const emptyMsg = ctx.isYearly ? "Belum ada catatan respon pelanggan tahun ini." : "Belum ada catatan respon pelanggan bulan ini.";
   const hasCsMob = !!(t6.mobStat && Array.isArray(t6.mobStat.byCs) && t6.mobStat.byCs.length);
-  const mobShowNotes = hasCsMob ? t6.mobNotes.slice(0, 2) : t6.mobNotes;
+  const mobShowNotes = hasCsMob ? t6.mobNotes.slice(0, t6.mobStat.byCs.length > 3 ? 1 : 2) : t6.mobNotes.slice(0, 2);
   stage.innerHTML = `<div class="ppt-shell">
     ${railHtml("service", ctx)}
     <div class="ppt-body">
-      <div class="ppt-hd"><h1>SERVICE PERFORMANCE — TNPS MOBILE &amp; FIXED</h1><span class="sub-tag">${ctx.isYearly ? `Tren 12 Bulan ${ctx.tahun} • Akumulasi Respon Pelanggan` : "Tren 3 Bulan • Promoter/Detractor &amp; Pilihan Catatan"}</span></div>
+      <div class="ppt-hd"><h1>SERVICE PERFORMANCE — TNPS MOBILE &amp; FIXED</h1><span class="sub-tag">${ctx.isYearly ? `Tren 12 Bulan ${ctx.tahun} • Akumulasi Respon Pelanggan` : "Tren 3 Bulan • tNPS per Petugas (Mobile) &amp; VoC"}</span></div>
       <div class="s-cols-2">
         ${keys.map(k => {
           const m = KPI_DECK_ITEMS.find(x => x.key === k);
@@ -1499,8 +1603,8 @@ function renderSlide6(stage, ctx) {
       <div class="s6-notes">
         <div class="s6-nbox">
           <div class="s6-nhd">
-            <h4><i class="fas fa-comment-dots"></i> VOICE OF CUSTOMER — TNPS MOBILE</h4>
-            ${t6.mobStat.commentCount > 0 ? `<span style="font-size:9px;font-weight:800;color:#64748b;">Top ${mobShowNotes.length} dari ${t6.mobStat.commentCount} catatan</span>` : ""}
+            <h4><i class="fas fa-user-check"></i> TNPS MOBILE — PER PETUGAS &amp; VOC</h4>
+            ${t6.mobStat.commentCount > 0 ? `<span style="font-size:9px;font-weight:800;color:#64748b;">${t6.mobStat.commentCount} catatan</span>` : ""}
           </div>
           ${renderTnpsStatStrip(t6.mobStat, "DATA_TNPS", ctx.isYearly)}
           ${renderTnpsCsBreakdown(t6.mobStat)}
@@ -3246,6 +3350,19 @@ function renderNoteEditorFields() {
       <div><label>Action Plan Service Performance (Slide 5)</label><textarea id="ne_f2" rows="4" oninput="liveApplyNote()">${escHtmlSafe(n.serviceAction || "")}</textarea></div>`;
   } else if (sNum === 6) {
     const t6 = getSlide6TnpsContext(ctx);
+    const csRows = Array.isArray(n.tnpsMobileByCs) && n.tnpsMobileByCs.length
+      ? n.tnpsMobileByCs
+      : (t6.mobStat.byCs || []);
+    const csRowsHtml = csRows.length
+      ? csRows.map((c, idx) => `<tr>
+          <td><input type="text" value="${escHtmlSafe(c.name || c.nama || "")}" placeholder="Nama CS / MyGraPARI" oninput="updateTnpsCsRow(${idx}, 'name', this.value)"></td>
+          <td style="width:42px"><input class="num" type="number" min="0" value="${c.promoter ?? 0}" oninput="updateTnpsCsRow(${idx}, 'promoter', this.value)"></td>
+          <td style="width:42px"><input class="num" type="number" min="0" value="${c.passive ?? 0}" oninput="updateTnpsCsRow(${idx}, 'passive', this.value)"></td>
+          <td style="width:42px"><input class="num" type="number" min="0" value="${c.detractor ?? 0}" oninput="updateTnpsCsRow(${idx}, 'detractor', this.value)"></td>
+          <td style="width:54px"><input class="num" id="ne_cs_sc_${idx}" type="number" step="0.1" value="${c.tnpsScore ?? 0}" oninput="updateTnpsCsRow(${idx}, 'tnpsScore', this.value)"></td>
+          <td style="width:26px;text-align:center"><button type="button" class="ne-mini-btn" style="background:#fee2e2;color:#b91c1c;padding:3px 6px;" onclick="removeTnpsCsRow(${idx})"><i class="fas fa-xmark"></i></button></td>
+        </tr>`).join("")
+      : `<tr><td colspan="6" style="text-align:center;color:#64748b;padding:7px;">Belum ada data per petugas. Klik <b>Tarik dari Sheet</b> atau <b>Isi Daftar CS</b>.</td></tr>`;
     box.innerHTML = `
       <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:9px 11px;font-size:11px;color:#0f172a;">
         <div style="font-weight:900;margin-bottom:4px;"><i class="fas fa-database" style="color:#e50914"></i> Info Sheet TNPS (${ctx.isYearly ? `Full Year ${ctx.tahun}` : `${endM.labelTitle} ${ctx.tahun}`})</div>
@@ -3253,10 +3370,24 @@ function renderNoteEditorFields() {
           <b>Mobile (DATA_TNPS):</b> ${t6.mobStat.total} respon • <span style="color:#15803d;font-weight:800;">Promoter ${t6.mobStat.promoter}</span> • <span style="color:#b45309;font-weight:800;">Passive ${t6.mobStat.passive}</span> • <span style="color:#b91c1c;font-weight:800;">Detractor ${t6.mobStat.detractor}</span><br>
           <b>Fix (DATA_TNPS_FIX):</b> ${t6.fixStat.total} respon • <span style="color:#15803d;font-weight:800;">Promoter ${t6.fixStat.promoter}</span> • <span style="color:#b45309;font-weight:800;">Passive ${t6.fixStat.passive}</span> • <span style="color:#b91c1c;font-weight:800;">Detractor ${t6.fixStat.detractor}</span>
         </div>
-        <button type="button" class="bg-up-btn" style="width:100%;margin-top:7px;background:#059669;" onclick="pullCuratedTnpsToDrawer()"><i class="fas fa-cloud-arrow-down"></i> Tarik Top 3 Catatan Pilihan dari Sheet TNPS</button>
+        <button type="button" class="bg-up-btn" style="width:100%;margin-top:7px;background:#059669;" onclick="pullCuratedTnpsToDrawer()"><i class="fas fa-cloud-arrow-down"></i> Tarik Data Per Petugas &amp; Catatan dari Sheet TNPS</button>
       </div>
-      <div><label>TNPS Mobile — Pilihan Respon (max 3 tampil, 1 baris = 1 poin)</label><textarea id="ne_f1" rows="4" oninput="liveApplyNote()">${escHtmlSafe((t6.mobNotes || []).join("\n"))}</textarea></div>
-      <div><label>TNPS Fix — Pilihan Respon (max 2–3 tampil, 1 baris = 1 poin)</label><textarea id="ne_f2" rows="3" oninput="liveApplyNote()">${escHtmlSafe((t6.fixNotes || []).join("\n"))}</textarea></div>
+      <div style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+          <label style="margin:0;color:#0f172a;"><i class="fas fa-users" style="color:#e50914"></i> tNPS Mobile per Petugas (Slide 6)</label>
+          <div style="display:flex;gap:5px;">
+            <button type="button" class="ne-mini-btn" style="background:#e0f2fe;color:#0369a1;" onclick="fillDefaultTnpsCsRows()"><i class="fas fa-wand-magic-sparkles"></i> Isi Daftar CS</button>
+            <button type="button" class="ne-mini-btn" style="background:#e2e8f0;color:#0f172a;" onclick="addTnpsCsRow()"><i class="fas fa-plus"></i> Petugas</button>
+          </div>
+        </div>
+        <div style="font-size:10px;color:#64748b;margin-top:2px;">Isi <b>P / Pa / D</b> maka <b>tNPS %</b> terhitung otomatis (atau ketik langsung angka %).</div>
+        <table class="ne-cs-tbl">
+          <thead><tr><th>Nama Petugas</th><th>P</th><th>Pa</th><th>D</th><th>tNPS %</th><th></th></tr></thead>
+          <tbody>${csRowsHtml}</tbody>
+        </table>
+      </div>
+      <div><label>TNPS Mobile — Pilihan Respon (1 baris = 1 poin)</label><textarea id="ne_f1" rows="3" oninput="liveApplyNote()">${escHtmlSafe((t6.mobNotes || []).join("\n"))}</textarea></div>
+      <div><label>TNPS Fix — Pilihan Respon (1 baris = 1 poin)</label><textarea id="ne_f2" rows="2" oninput="liveApplyNote()">${escHtmlSafe((t6.fixNotes || []).join("\n"))}</textarea></div>
       <div><label>Action Plan TNPS</label><textarea id="ne_f3" rows="2" oninput="liveApplyNote()">${escHtmlSafe(n.tnpsAction || "")}</textarea></div>`;
   } else if (sNum === 8) {
     box.innerHTML = `
@@ -3413,8 +3544,103 @@ function onBgPresetChange() {
   applySlideTheme(document.getElementById("slideStage"), getPeriodCtx());
 }
 
+function ensureEditableTnpsCsRows() {
+  const ctx = getPeriodCtx();
+  const rec = getOrCreateDeckEntry(ctx);
+  if (!rec.deck.notes) rec.deck.notes = {};
+  if (!Array.isArray(rec.deck.notes.tnpsMobileByCs)) {
+    const t6 = getSlide6TnpsContext(ctx);
+    rec.deck.notes.tnpsMobileByCs = (t6.mobStat.byCs || []).map(c => ({
+      nik: c.nik || "",
+      name: c.name || "",
+      isMachine: !!c.isMachine,
+      promoter: Number(c.promoter || 0),
+      passive: Number(c.passive || 0),
+      detractor: Number(c.detractor || 0),
+      total: Number(c.total || 0),
+      tnpsScore: Number(c.tnpsScore || 0)
+    }));
+  }
+  return rec.deck.notes.tnpsMobileByCs;
+}
+
+function updateTnpsCsRow(idx, field, rawVal) {
+  const rows = ensureEditableTnpsCsRows();
+  if (!rows[idx]) return;
+  const row = rows[idx];
+  if (field === "name") {
+    row.name = String(rawVal || "");
+    row.isMachine = /MYGRAPARI|^T\d/i.test(row.name);
+  } else if (field === "tnpsScore") {
+    row.tnpsScore = rawVal === "" ? 0 : Number(rawVal);
+  } else {
+    row[field] = Math.max(0, Number(rawVal || 0));
+    const sum = Number(row.promoter || 0) + Number(row.passive || 0) + Number(row.detractor || 0);
+    row.total = sum;
+    if (sum > 0) {
+      row.tnpsScore = Number((((Number(row.promoter || 0) - Number(row.detractor || 0)) / sum) * 100).toFixed(1));
+      const scEl = document.getElementById("ne_cs_sc_" + idx);
+      if (scEl) scEl.value = row.tnpsScore;
+    }
+  }
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(() => renderSlide(), 140);
+}
+
+function addTnpsCsRow() {
+  const rows = ensureEditableTnpsCsRows();
+  rows.push({ nik: "", name: "", isMachine: false, promoter: 0, passive: 0, detractor: 0, total: 0, tnpsScore: 100 });
+  renderNoteEditorFields();
+  renderSlide();
+}
+
+function removeTnpsCsRow(idx) {
+  const rows = ensureEditableTnpsCsRows();
+  rows.splice(idx, 1);
+  renderNoteEditorFields();
+  renderSlide();
+}
+
+function fillDefaultTnpsCsRows() {
+  const ctx = getPeriodCtx();
+  const rec = getOrCreateDeckEntry(ctx);
+  if (!rec.deck.notes) rec.deck.notes = {};
+  const existing = Array.isArray(rec.deck.notes.tnpsMobileByCs) ? rec.deck.notes.tnpsMobileByCs : [];
+  const existKeys = new Set(existing.map(x => String(x.name || "").trim().toUpperCase()));
+  const defaults = [];
+  try {
+    const cached = JSON.parse(sessionStorage.getItem("gp_master_cs_cache_v1") || "null");
+    if (cached && Array.isArray(cached.list) && cached.list.length) {
+      cached.list
+        .filter(x => x && x.aktif !== false && ["CSR", "TL", "MACHINE"].includes(String(x.group || "").toUpperCase()))
+        .forEach(x => {
+          const titleNm = String(x.nama || "").trim().toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase());
+          if (titleNm) defaults.push({ nik: x.nikAgent || "", name: titleNm, isMachine: String(x.group || "").toUpperCase() === "MACHINE" });
+        });
+    }
+  } catch (e) {}
+  if (!defaults.length && typeof TNPS_CS_DIRECTORY === "object" && TNPS_CS_DIRECTORY) {
+    Object.keys(TNPS_CS_DIRECTORY).forEach(nik => {
+      const it = TNPS_CS_DIRECTORY[nik];
+      if (it && it.name && !/ratih/i.test(it.name)) defaults.push({ nik, name: it.name, isMachine: !!it.isMachine });
+    });
+  }
+  defaults.forEach(d => {
+    const k = d.name.trim().toUpperCase();
+    if (!existKeys.has(k)) {
+      existing.push({ nik: d.nik, name: d.name, isMachine: d.isMachine, promoter: 0, passive: 0, detractor: 0, total: 0, tnpsScore: 100 });
+      existKeys.add(k);
+    }
+  });
+  rec.deck.notes.tnpsMobileByCs = existing;
+  renderNoteEditorFields();
+  renderSlide();
+  showToast("Daftar petugas CS & MyGraPARI siap diisi angkanya! Jangan lupa klik Simpan ke Sheet.");
+}
+
 async function pullCuratedTnpsToDrawer() {
   showToast("Menarik data terbaru dari Sheet DATA_TNPS & DATA_TNPS_FIX...");
+  if (typeof gpLoadMasterCs === "function") await gpLoadMasterCs().catch(() => null);
   const fresh = await fetchTnpsAllData();
   if (fresh) tnpsLiveData = fresh;
   const ctx = getPeriodCtx();
@@ -3422,13 +3648,28 @@ async function pullCuratedTnpsToDrawer() {
   const tnpsBulan = ctx.isYearly ? 0 : ctx.bulan;
   const mobStat = summarizeTnpsForPeriod(tnpsLiveData.mobile, ctx.tahun, tnpsBulan, 3);
   const fixStat = summarizeTnpsForPeriod(tnpsLiveData.fix, ctx.tahun, tnpsBulan, 3);
+  if (mobStat.byCs && mobStat.byCs.length) {
+    rec.deck.notes.tnpsMobileByCs = mobStat.byCs.map(c => ({
+      nik: c.nik || "",
+      name: c.name || "",
+      isMachine: !!c.isMachine,
+      promoter: Number(c.promoter || 0),
+      passive: Number(c.passive || 0),
+      detractor: Number(c.detractor || 0),
+      total: Number(c.total || 0),
+      tnpsScore: Number(c.tnpsScore || 0)
+    }));
+  }
   if (mobStat.highlights.length) rec.deck.notes.tnpsMobileNotes = mobStat.highlights;
   if (fixStat.highlights.length) rec.deck.notes.tnpsFixNotes = fixStat.highlights;
   renderNoteEditorFields();
   renderSlide();
-  showToast(`Ditarik! Mobile: ${mobStat.total} respon (${mobStat.highlights.length} dipilih) • Fix: ${fixStat.total} respon.`);
+  if (mobStat.total > 0 || fixStat.total > 0) {
+    showToast(`Ditarik! Mobile: ${mobStat.total} respon (${(mobStat.byCs || []).length} petugas) • Fix: ${fixStat.total} respon.`);
+  } else {
+    showToast("Sheet TNPS belum terhubung atau 0 respon di periode ini. Anda bisa klik 'Isi Daftar CS' untuk input manual per petugas.", "warn");
+  }
 }
-
 function runAutoAnalyzeCurrentSlide() {
   const sNum = Number(document.getElementById("neSlide").value);
   const ctx = getPeriodCtx();
@@ -3504,6 +3745,7 @@ async function bootAll() {
     if (sw) new ResizeObserver(() => fitStage()).observe(sw);
   }
   try {
+    if (typeof gpLoadMasterCs === "function") await gpLoadMasterCs().catch(() => null);
     const [resDeck, resInter, resBest, resRekap, resTnps] = await Promise.all([
       apiGet({ action: "ambilKpiDeck" }).catch(() => ({ success: false })),
       apiGet({ action: "ambilInteraksi" }).catch(() => ({ success: false })),
