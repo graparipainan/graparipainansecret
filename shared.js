@@ -936,11 +936,21 @@ function getTnpsApiUrl() {
 
 async function fetchTnpsAllData() {
   await gpEnsureAuthenticated();
-  const url = getTnpsApiUrl();
-  if (!url) return { mobile: [], fix: [] };
+  const tnpsUrl = getTnpsApiUrl();
   const fetchOne = async action => {
+    // 1. Prioritas utama: lewat BESTCS_API yang sudah terautentikasi sesi login portal
+    if (isApiConfigured()) {
+      try {
+        const resMain = await apiGet({ action });
+        if (resMain && resMain.success && Array.isArray(resMain.data)) {
+          return resMain.data;
+        }
+      } catch (e) {}
+    }
+    // 2. Fallback: langsung ke TNPS_API_URL
+    if (!tnpsUrl) return [];
     try {
-      const res = await fetch(url + "?action=" + encodeURIComponent(action), { method: "GET", redirect: "follow" });
+      const res = await fetch(tnpsUrl + "?action=" + encodeURIComponent(action), { method: "GET", redirect: "follow" });
       const txt = await res.text();
       const j = JSON.parse(txt);
       return (j && j.success && Array.isArray(j.data)) ? j.data : [];
@@ -1039,6 +1049,18 @@ function resolveTnpsCsInfo(rawNik) {
   const nik = String(rawNik || "").trim().toUpperCase();
   if (!nik || nik === "-" || nik === "TANPA_LACCI" || nik === "N/A" || nik === "NULL") return null;
   if (TNPS_CS_DIRECTORY[nik]) return { nik, ...TNPS_CS_DIRECTORY[nik] };
+  try {
+    if (typeof sessionStorage !== "undefined") {
+      const cached = JSON.parse(sessionStorage.getItem("gp_master_cs_cache_v1") || "null");
+      if (cached && Array.isArray(cached.list)) {
+        const hit = cached.list.find(c => String(c.nikAgent || c.nikRoster || "").trim().toUpperCase() === nik);
+        if (hit && hit.nama) {
+          const titleName = String(hit.nama).trim().toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase());
+          return { nik, name: titleName, isMachine: String(hit.group || "").toUpperCase() === "MACHINE" || /^T\d/i.test(nik) };
+        }
+      }
+    }
+  } catch (e) {}
   try {
     if (typeof localStorage !== "undefined") {
       const cfg = JSON.parse(localStorage.getItem("grapari_master_config_v1") || "null");
