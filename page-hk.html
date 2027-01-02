@@ -25,7 +25,15 @@
   .btn-blue { background:#2563eb; color:#fff; }
   .btn-dark { background:#0f172a; color:#fff; }
   .btn-soft { background:#e2e8f0; color:#0f172a; }
+  .btn-amber { background:#fef3c7; color:#92400e; border:1px solid #fcd34d; }
   .btn-red { background:#fee2e2; color:#b91c1c; padding:6px 9px; font-size:11.5px; }
+  .btn-sm { padding:6px 10px; font-size:11.5px; }
+  .pull-controls { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .chk-wrap { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:#334155; background:#f8fafc; border:1px solid #cbd5e1; padding:7px 10px; border-radius:8px; cursor:pointer; user-select:none; }
+  .chk-wrap input { accent-color:#2563eb; width:14px; height:14px; cursor:pointer; }
+  .serving-panel { margin-top:14px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:13px; }
+  .serving-hd { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .serving-actions { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
   .shift-preview { margin-top:14px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:12px; display:none; }
   .shift-preview.show { display:block; }
   .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
@@ -33,14 +41,24 @@
   .b-tl { background:#fef3c7; color:#b45309; }
   .b-sup { background:#e2e8f0; color:#475569; }
   .b-ok { background:#dcfce7; color:#166534; }
+  .b-no { background:#fee2e2; color:#b91c1c; }
   .b-warn { background:#fef9c3; color:#854d0e; }
+  .b-info { background:#e0f2fe; color:#0369a1; }
+  .hint-gap { display:block; font-size:10.5px; color:#b45309; font-weight:700; margin-top:2px; }
   table { width:100%; border-collapse:collapse; font-size:12.5px; }
   th, td { padding:8px 9px; border-bottom:1px solid #e2e8f0; text-align:right; vertical-align:middle; }
   th:first-child, td:first-child { text-align:left; }
   th { background:#f8fafc; font-size:11px; color:#475569; text-transform:uppercase; white-space:nowrap; }
   .tbl-inp { width:100%; padding:6px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; font-weight:600; background:#fff; }
+  .tbl-inp.num { text-align:right; max-width:96px; }
   .tbl-inp.mono { font-family:ui-monospace,monospace; }
   .cs-table th, .cs-table td { text-align:left; }
+  .serving-table th:nth-child(2), .serving-table td:nth-child(2),
+  .serving-table th:nth-child(5), .serving-table td:nth-child(5),
+  .serving-table th:nth-child(6), .serving-table td:nth-child(6),
+  .serving-table th:nth-child(7), .serving-table td:nth-child(7) { text-align:center; }
+  .row-click { cursor:pointer; transition:background .12s; }
+  .row-click:hover { background:#f8fafc; }
 </style>
 </head>
 <body>
@@ -49,27 +67,71 @@
 <div class="card">
   <div class="card-hd">
     <div>
-      <h3>1. Master HK &amp; Target Productivity Bulanan</h3>
-      <div class="sub-note">Klik <b>Tarik HK dari Shifting</b> untuk otomatis mengisi Hari Kerja aktual (sudah potong OFF, Cuti &amp; Tanggal Merah) dari tab <code>SHIFTING_GRAPARI</code>.</div>
+      <h3>1. Master HK, Target Productivity &amp; Serving PPT Slide 3</h3>
+      <div class="sub-note">Bisa tarik otomatis dari <code>SHIFTING_GRAPARI</code> &amp; Sheet Bulanan, atau ubah manual <b>HK CS</b> &amp; <b>Serving</b> di bawah agar langsung tampil di <b>PPT Slide 3</b>.</div>
     </div>
-    <button class="btn btn-blue" id="btnPullShift" onclick="pullHkFromShifting()">
-      <i class="fas fa-calendar-days"></i> Tarik HK dari Shifting
-    </button>
+    <div class="pull-controls">
+      <label class="chk-wrap" title="Jika dicentang, nilai Serving yang sudah diedit manual tidak akan tertimpa saat klik Tarik Otomatis">
+        <input type="checkbox" id="chkKeepManualServing" checked>
+        <span>Lindungi Serving manual</span>
+      </label>
+      <button class="btn btn-blue" id="btnPullShift" onclick="pullHkFromShifting()">
+        <i class="fas fa-wand-magic-sparkles"></i> Tarik HK &amp; Serving Otomatis
+      </button>
+    </div>
   </div>
   <div class="grid">
     <div class="fld"><label>Tahun</label><select id="selTahun" onchange="onPeriodSelect()"></select></div>
     <div class="fld"><label>Bulan</label><select id="selBulan" onchange="onPeriodSelect()"></select></div>
-    <div class="fld"><label>Realisasi Caplan CSR</label><input type="number" id="inpCaplan" value="3" oninput="calc()"></div>
-    <div class="fld"><label>Customer Visit GraPARI</label><input type="number" id="inpVisit" value="1000" oninput="calc()"></div>
-    <div class="fld"><label>Hari Kerja GraPARI</label><input type="number" id="inpHk" value="25" oninput="calc()"></div>
-    <div class="fld"><label>Threshold Sales Fix (%)</label><input type="number" id="inpFixThr" value="85" oninput="calc()"></div>
+    <div class="fld"><label>Realisasi Caplan CSR</label><input type="number" id="inpCaplan" value="3" oninput="onTargetFieldInput()"></div>
+    <div class="fld"><label>Customer Visit GraPARI</label><input type="number" id="inpVisit" value="1000" oninput="onTargetFieldInput()"></div>
+    <div class="fld"><label>Hari Kerja GraPARI</label><input type="number" id="inpHk" value="25" oninput="onTargetFieldInput()"></div>
+    <div class="fld"><label>Threshold Sales Fix (%)</label><input type="number" id="inpFixThr" value="85" oninput="onTargetFieldInput()"></div>
   </div>
   <div class="res-box">
     <div>
       <div style="font-size:12px;font-weight:700;color:#9f1239">Rumus: (Visit GraPARI ÷ Hari Kerja ÷ Caplan CSR) × 105%</div>
       <div class="res-val" id="lblTargetProd">0.00</div>
     </div>
-    <button class="btn btn-grn" id="btnSave" onclick="saveHk()"><i class="fas fa-save"></i> Simpan Target Bulan Ini</button>
+    <button class="btn btn-grn" id="btnSave" onclick="saveHk()"><i class="fas fa-save"></i> Simpan Target HK &amp; Serving PPT</button>
+  </div>
+
+  <div class="serving-panel">
+    <div class="serving-hd">
+      <div>
+        <div style="font-size:13px;font-weight:800;color:#0f172a;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span><i class="fas fa-users-line" style="color:#2563eb"></i> Input Manual HK &amp; Serving per CS (Tampil di PPT Slide 3)</span>
+          <span class="badge b-info" id="lblServingSource">Memuat...</span>
+        </div>
+        <div class="sub-note">Edit langsung angka <b>HK CS</b> atau <b>Serving</b> jika perlu menyelamatkan nilai produktivitas sebelum presentasi. Data KPI, Sales &amp; Notes slide lain tetap aman.</div>
+      </div>
+      <div class="serving-actions">
+        <button class="btn btn-amber btn-sm" type="button" onclick="syncVisitFromServing()">
+          <i class="fas fa-equals"></i> Samakan Visit = Total Serving
+        </button>
+        <button class="btn btn-soft btn-sm" type="button" onclick="addServingRow()">
+          <i class="fas fa-plus"></i> Tambah Baris CS
+        </button>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="serving-table">
+        <thead>
+          <tr>
+            <th style="min-width:185px">Nama CS</th>
+            <th>Target AVG</th>
+            <th style="width:110px">HK CS (Manual)</th>
+            <th style="width:125px">Serving (Manual)</th>
+            <th>Productivity</th>
+            <th style="min-width:135px">Status PPT</th>
+            <th style="width:45px"></th>
+          </tr>
+        </thead>
+        <tbody id="tbodyServingManual">
+          <tr><td colspan="7" style="text-align:center;color:#64748b">Memuat data Serving...</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <div class="shift-preview" id="shiftPreviewBox">
@@ -89,10 +151,20 @@
 </div>
 
 <div class="card" style="overflow-x:auto">
-  <h3 style="margin-bottom:10px">2. Riwayat Target HK Tersimpan (Tab <code>BEST_CS_HK</code>)</h3>
+  <h3 style="margin-bottom:10px">2. Riwayat Target HK &amp; Serving Tersimpan (Klik baris untuk edit)</h3>
   <table>
-    <thead><tr><th>Periode</th><th>Caplan CSR</th><th>Visit GraPARI</th><th>Hari Kerja</th><th>Target Prod.</th><th>Sales Fix Thr.</th></tr></thead>
-    <tbody id="tbodyHk"><tr><td colspan="6" style="text-align:center;color:#64748b">Memuat...</td></tr></tbody>
+    <thead>
+      <tr>
+        <th>Periode</th>
+        <th>Caplan CSR</th>
+        <th>Visit GraPARI</th>
+        <th>Hari Kerja</th>
+        <th>Target Prod.</th>
+        <th>Total Serving PPT</th>
+        <th>Sales Fix Thr.</th>
+      </tr>
+    </thead>
+    <tbody id="tbodyHk"><tr><td colspan="7" style="text-align:center;color:#64748b">Memuat...</td></tr></tbody>
   </table>
 </div>
 
@@ -132,120 +204,524 @@
 <script src="shared.js"></script>
 <script>
 let HK_LIST = [];
+let BEST_CS_RECORDS = [];
+let DECK_RECORDS = [];
 let MASTER_CS_ROWS = [];
+let SERVING_ROWS = [];
+let SERVING_SOURCE_LABEL = "Belum tersimpan";
 
 function escSafe(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
 }
 
-function init() {
-  const now = new Date(), ySel = document.getElementById("selTahun"), mSel = document.getElementById("selBulan");
-  for (let y = now.getFullYear() + 1; y >= 2025; y--) ySel.innerHTML += `<option value="${y}" ${y === now.getFullYear() ? "selected" : ""}>${y}</option>`;
-  for (let m = 1; m <= 12; m++) mSel.innerHTML += `<option value="${m}" ${m === (now.getMonth() + 1) ? "selected" : ""}>${BULAN_ID[m]}</option>`;
-  calc();
-  loadHk();
-  loadMasterCsTable();
+function normNameKey(s) {
+  return String(s || "").trim().toUpperCase().replace(/\s+/g, " ");
 }
 
-function calc() {
+function getTargetProd() {
   const cap = Number(document.getElementById("inpCaplan").value) || 0;
   const vis = Number(document.getElementById("inpVisit").value) || 0;
   const hk = Number(document.getElementById("inpHk").value) || 0;
-  document.getElementById("lblTargetProd").textContent = ((cap > 0 && hk > 0) ? (vis / hk / cap) * 1.05 : 0).toFixed(2) + " cust/hari";
+  return (cap > 0 && hk > 0) ? (vis / hk / cap) * 1.05 : 0;
+}
+
+function init() {
+  const now = new Date();
+  const ySel = document.getElementById("selTahun");
+  const mSel = document.getElementById("selBulan");
+  for (let y = now.getFullYear() + 1; y >= 2025; y--) {
+    ySel.innerHTML += `<option value="${y}" ${y === now.getFullYear() ? "selected" : ""}>${y}</option>`;
+  }
+  for (let m = 1; m <= 12; m++) {
+    mSel.innerHTML += `<option value="${m}" ${m === (now.getMonth() + 1) ? "selected" : ""}>${BULAN_ID[m]}</option>`;
+  }
+  calc();
+  loadAllInitialData();
+}
+
+async function loadAllInitialData() {
+  await Promise.all([loadHk(), loadMasterCsTable()]);
+  onPeriodSelect();
+}
+
+function calc() {
+  document.getElementById("lblTargetProd").textContent = getTargetProd().toFixed(2) + " cust/hari";
+}
+
+function onTargetFieldInput() {
+  calc();
+  recalcServingMetrics();
+}
+
+function getDefaultCsRows(defaultHk) {
+  const activeCs = MASTER_CS_ROWS
+    .filter(c => c.aktif !== false && (c.group === "CSR" || c.group === "TL"))
+    .sort((a, b) => Number(a.rosterOrder || 99) - Number(b.rosterOrder || 99));
+  if (activeCs.length) {
+    return activeCs.map(c => ({ nama: c.nama, hk: defaultHk, serving: "" }));
+  }
+  const def = typeof makeDefaultDeckMonth === "function" ? makeDefaultDeckMonth() : { prodRows: [] };
+  return (def.prodRows || []).map(r => ({ nama: r.nama, hk: Number(r.hk || defaultHk), serving: r.serving ?? "" }));
+}
+
+function loadServingRowsForPeriod(y, m) {
+  const key = makePeriodeKey(y, m);
+  const hkTot = Number(document.getElementById("inpHk").value) || 25;
+  const deckRec = DECK_RECORDS.find(r => r.periodeKey === key);
+  const deckRows = deckRec && deckRec.deck && Array.isArray(deckRec.deck.prodRows) ? deckRec.deck.prodRows : [];
+  const hasDeckRows = deckRows.some(r => String(r.nama || "").trim() && (Number(r.serving || 0) > 0 || Number(r.hk || 0) > 0));
+
+  if (hasDeckRows) {
+    SERVING_ROWS = deckRows.map(r => ({
+      nama: String(r.nama || ""),
+      hk: r.hk === "" || r.hk == null ? hkTot : Number(r.hk),
+      serving: r.serving === "" || r.serving == null ? "" : Number(r.serving)
+    }));
+    SERVING_SOURCE_LABEL = "Tersimpan di PPT (KPI_DECK)";
+  } else {
+    const bcsRows = BEST_CS_RECORDS.filter(r => r.periodeKey === key);
+    if (bcsRows.length) {
+      SERVING_ROWS = bcsRows.map(r => ({
+        nama: String(r.namaCs || ""),
+        hk: Number((r.input && r.input.hkCs) || hkTot),
+        serving: Number((r.input && r.input.custServed) || 0)
+      }));
+      SERVING_SOURCE_LABEL = "Diambil dari Best CS (Belum disimpan ke PPT)";
+    } else {
+      SERVING_ROWS = getDefaultCsRows(hkTot);
+      SERVING_SOURCE_LABEL = "Template Master CS (Siap diisi / ditarik)";
+    }
+  }
+  renderServingTable();
 }
 
 function onPeriodSelect() {
   const y = Number(document.getElementById("selTahun").value);
   const m = Number(document.getElementById("selBulan").value);
   const found = HK_LIST.find(x => x.tahun === y && x.bulan === m);
+  const key = makePeriodeKey(y, m);
+  const deckRec = DECK_RECORDS.find(r => r.periodeKey === key);
   if (found) {
     document.getElementById("inpCaplan").value = found.caplanCsr || 3;
     document.getElementById("inpVisit").value = found.visitGrapari || 0;
     document.getElementById("inpHk").value = found.hkGrapari || 25;
     document.getElementById("inpFixThr").value = Math.round((found.fixThreshold || 0.85) * 100);
-    calc();
+  } else if (deckRec && deckRec.deck) {
+    if (Number(deckRec.deck.visitTotal) > 0) document.getElementById("inpVisit").value = Math.round(Number(deckRec.deck.visitTotal));
+    if (Number(deckRec.deck.prodTotalHk) > 0) document.getElementById("inpHk").value = Number(deckRec.deck.prodTotalHk);
   }
+  calc();
+  loadServingRowsForPeriod(y, m);
   document.getElementById("shiftPreviewBox").classList.remove("show");
+}
+
+function jumpToHkPeriod(tahun, bulan) {
+  document.getElementById("selTahun").value = String(tahun);
+  document.getElementById("selBulan").value = String(bulan);
+  onPeriodSelect();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function formatRowStatusHtml(avg, hk, serv, prod) {
+  const ok = prod >= avg && serv > 0;
+  if (ok) return '<span class="badge b-ok">&#10003; Capai</span>';
+  const minServ = (avg > 0 && hk > 0) ? Math.ceil(avg * hk) : 0;
+  const gap = Math.max(0, minServ - serv);
+  return `<span class="badge b-no">&#10005; Kurang</span>${minServ > 0 ? `<span class="hint-gap">Min ${minServ.toLocaleString("id-ID")} (+${gap.toLocaleString("id-ID")})</span>` : ""}`;
+}
+
+function renderServingTable() {
+  const tb = document.getElementById("tbodyServingManual");
+  const badge = document.getElementById("lblServingSource");
+  if (badge) badge.textContent = SERVING_SOURCE_LABEL;
+
+  if (!SERVING_ROWS.length) {
+    tb.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b">Belum ada baris CS. Klik <b>Tambah Baris CS</b> atau <b>Tarik HK &amp; Serving Otomatis</b>.</td></tr>';
+    return;
+  }
+
+  const rowsHtml = SERVING_ROWS.map((r, i) => `<tr>
+    <td><input class="tbl-inp" type="text" value="${escSafe(r.nama)}" oninput="updateServingField(${i}, 'nama', this.value)"></td>
+    <td id="servAvg_${i}" style="font-weight:700;color:#475569">0.00</td>
+    <td><input class="tbl-inp num" type="number" min="0" step="1" value="${r.hk === '' || r.hk == null ? '' : r.hk}" oninput="updateServingField(${i}, 'hk', this.value)"></td>
+    <td><input class="tbl-inp num" type="number" min="0" step="1" value="${r.serving === '' || r.serving == null ? '' : r.serving}" oninput="updateServingField(${i}, 'serving', this.value)"></td>
+    <td id="servProd_${i}" style="font-weight:800">0.00</td>
+    <td id="servStatus_${i}"></td>
+    <td><button class="btn btn-red" type="button" title="Hapus baris" onclick="removeServingRow(${i})"><i class="fas fa-xmark"></i></button></td>
+  </tr>`).join("");
+
+  tb.innerHTML = rowsHtml + `
+    <tr style="background:#fef9c3;font-weight:800;">
+      <td>TOTAL GRAPARI (PPT SLIDE 3)</td>
+      <td id="servTotAvg" style="text-align:center">0.00</td>
+      <td id="servTotHk">0 HK</td>
+      <td id="servTotSum">0</td>
+      <td id="servTotProd" style="text-align:center">0.00</td>
+      <td id="servTotStatus" colspan="2" style="text-align:center;font-size:11px;color:#854d0e">Auto-hitung</td>
+    </tr>`;
+  recalcServingMetrics();
+}
+
+function recalcServingMetrics() {
+  const badge = document.getElementById("lblServingSource");
+  if (badge) badge.textContent = SERVING_SOURCE_LABEL;
+  if (!SERVING_ROWS.length) return;
+
+  const avg = getTargetProd();
+  const hkTot = Number(document.getElementById("inpHk").value) || 25;
+  const caplan = Math.max(1, Number(document.getElementById("inpCaplan").value) || 3);
+  let sumServ = 0;
+
+  SERVING_ROWS.forEach((r, i) => {
+    const hk = Number(r.hk || 0);
+    const serv = Number(r.serving || 0);
+    sumServ += serv;
+    const prod = hk > 0 ? serv / hk : 0;
+    const ok = prod >= avg && serv > 0;
+
+    const avgEl = document.getElementById("servAvg_" + i);
+    const prodEl = document.getElementById("servProd_" + i);
+    const stEl = document.getElementById("servStatus_" + i);
+    if (avgEl) avgEl.textContent = avg.toFixed(2);
+    if (prodEl) {
+      prodEl.textContent = prod.toFixed(2);
+      prodEl.style.color = ok ? "#059669" : "#0f172a";
+    }
+    if (stEl) stEl.innerHTML = formatRowStatusHtml(avg, hk, serv, prod);
+  });
+
+  const nonTlCount = SERVING_ROWS.filter(x => String(x.nama || "").trim() && !/yon|sepryanda/i.test(x.nama)).length;
+  const denomCsr = nonTlCount > 0 ? nonTlCount : caplan;
+  const totProd = hkTot > 0 ? (sumServ / (hkTot * denomCsr)) : 0;
+
+  const totAvgEl = document.getElementById("servTotAvg");
+  const totHkEl = document.getElementById("servTotHk");
+  const totSumEl = document.getElementById("servTotSum");
+  const totProdEl = document.getElementById("servTotProd");
+  const totStEl = document.getElementById("servTotStatus");
+  if (totAvgEl) totAvgEl.textContent = avg.toFixed(2);
+  if (totHkEl) totHkEl.textContent = hkTot + " HK";
+  if (totSumEl) totSumEl.textContent = sumServ.toLocaleString("id-ID");
+  if (totProdEl) totProdEl.textContent = totProd.toFixed(2);
+  if (totStEl) totStEl.innerHTML = (totProd >= avg && sumServ > 0) ? "&#10003; Total Capai" : "Auto-hitung";
+}
+
+function updateServingField(idx, field, rawVal) {
+  if (!SERVING_ROWS[idx]) return;
+  if (field === "nama") {
+    SERVING_ROWS[idx].nama = rawVal;
+  } else {
+    SERVING_ROWS[idx][field] = rawVal === "" ? "" : Number(rawVal);
+  }
+  SERVING_SOURCE_LABEL = "Diubah Manual (Belum disimpan)";
+  recalcServingMetrics();
+}
+
+function addServingRow() {
+  const hkTot = Number(document.getElementById("inpHk").value) || 25;
+  SERVING_ROWS.push({ nama: "", hk: hkTot, serving: "" });
+  SERVING_SOURCE_LABEL = "Diubah Manual (Belum disimpan)";
+  renderServingTable();
+}
+
+function removeServingRow(idx) {
+  SERVING_ROWS.splice(idx, 1);
+  SERVING_SOURCE_LABEL = "Diubah Manual (Belum disimpan)";
+  renderServingTable();
+}
+
+function syncVisitFromServing() {
+  const total = SERVING_ROWS.reduce((acc, r) => acc + (Number(r.serving) || 0), 0);
+  if (total <= 0) {
+    showToast("Total Serving masih 0. Isi dulu Serving per CS.", "warn");
+    return;
+  }
+  document.getElementById("inpVisit").value = Math.round(total);
+  onTargetFieldInput();
+  showToast("Customer Visit disamakan dengan Total Serving (" + Math.round(total).toLocaleString("id-ID") + ").");
+}
+
+function renderHkHistoryTable() {
+  const tb = document.getElementById("tbodyHk");
+  if (!HK_LIST.length) {
+    tb.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b">Belum ada data HK tersimpan.</td></tr>';
+    return;
+  }
+  const deckByKey = {};
+  DECK_RECORDS.forEach(r => { deckByKey[r.periodeKey] = r.deck; });
+
+  tb.innerHTML = HK_LIST.map(x => {
+    const key = x.periodeKey || makePeriodeKey(x.tahun, x.bulan);
+    const dk = deckByKey[key];
+    const rows = dk && Array.isArray(dk.prodRows) ? dk.prodRows : [];
+    const totalServ = rows.reduce((acc, r) => acc + (Number(r.serving) || 0), 0);
+    const servCell = totalServ > 0
+      ? `<b style="color:#2563eb">${totalServ.toLocaleString("id-ID")}</b>`
+      : '<span style="color:#94a3b8">—</span>';
+    return `<tr class="row-click" onclick="jumpToHkPeriod(${x.tahun}, ${x.bulan})" title="Klik untuk membuka &amp; edit periode ini">
+      <td><b>${BULAN_ID[x.bulan]} ${x.tahun}</b></td>
+      <td>${x.caplanCsr}</td>
+      <td>${Number(x.visitGrapari || 0).toLocaleString("id-ID")}</td>
+      <td>${x.hkGrapari}</td>
+      <td><b style="color:#e11d48">${Number(x.targetProd || 0).toFixed(2)}</b></td>
+      <td>${servCell}</td>
+      <td>${Math.round((x.fixThreshold || 0.85) * 100)}%</td>
+    </tr>`;
+  }).join("");
 }
 
 async function loadHk() {
   try {
-    const res = await apiGet({ action: "ambilSemua" });
-    if (!res.success) throw new Error(res.error);
-    HK_LIST = (res.hkList || []).sort((a, b) => (b.tahun * 100 + b.bulan) - (a.tahun * 100 + a.bulan));
-    document.getElementById("tbodyHk").innerHTML = !HK_LIST.length
-      ? '<tr><td colspan="6" style="text-align:center;color:#64748b">Belum ada data HK tersimpan.</td></tr>'
-      : HK_LIST.map(x => `<tr><td><b>${BULAN_ID[x.bulan]} ${x.tahun}</b></td><td>${x.caplanCsr}</td><td>${x.visitGrapari.toLocaleString("id-ID")}</td><td>${x.hkGrapari}</td><td><b style="color:#e11d48">${x.targetProd.toFixed(2)}</b></td><td>${Math.round((x.fixThreshold || 0.85) * 100)}%</td></tr>`).join("");
-    onPeriodSelect();
-  } catch (e) { showToast(e.message, "error"); }
+    const [resAll, resDeck] = await Promise.all([
+      apiGet({ action: "ambilSemua" }),
+      apiGet({ action: "ambilKpiDeck" }).catch(() => ({ success: false, records: [] }))
+    ]);
+    if (!resAll.success) throw new Error(resAll.error || "Gagal memuat data HK");
+    HK_LIST = (resAll.hkList || []).sort((a, b) => (b.tahun * 100 + b.bulan) - (a.tahun * 100 + a.bulan));
+    BEST_CS_RECORDS = resAll.records || [];
+    DECK_RECORDS = (resDeck && resDeck.success && Array.isArray(resDeck.records)) ? resDeck.records : [];
+    renderHkHistoryTable();
+  } catch (e) {
+    showToast(e.message, "error");
+  }
 }
 
 async function pullHkFromShifting() {
   const tahun = Number(document.getElementById("selTahun").value);
   const bulan = Number(document.getElementById("selBulan").value);
+  const keepManualServing = document.getElementById("chkKeepManualServing").checked;
   const btn = document.getElementById("btnPullShift");
   btn.disabled = true;
-  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menarik dari Shifting...';
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menarik HK &amp; Serving...';
   try {
-    const res = await apiGet({ action: "tarikHkShifting", tahun, bulan });
-    if (!res.success) throw new Error(res.error || "Gagal tarik HK dari Shifting");
-    const box = document.getElementById("shiftPreviewBox");
-    if (!res.found) {
-      box.classList.remove("show");
-      if (res.visitSuggest > 0) {
-        document.getElementById("inpVisit").value = Math.round(res.visitSuggest);
-        calc();
-      }
-      showToast(res.message || `Jadwal Shifting ${BULAN_ID[bulan]} ${tahun} belum tersimpan.`, "warn");
-      return;
-    }
-    if (res.hkGrapari > 0) document.getElementById("inpHk").value = res.hkGrapari;
-    if (res.caplanCsr > 0) document.getElementById("inpCaplan").value = res.caplanCsr;
-    if (res.visitSuggest > 0) document.getElementById("inpVisit").value = Math.round(res.visitSuggest);
-    calc();
+    const [shiftSettled, monthlySettled] = await Promise.allSettled([
+      apiGet({ action: "tarikHkShifting", tahun, bulan }),
+      apiGet({ action: "tarikBulananOtomatis", tahun, bulan })
+    ]);
 
-    document.getElementById("shiftPreviewTitle").textContent =
-      `Rincian HK Aktual per CS — ${BULAN_ID[bulan]} ${tahun} (${res.hkGrapari} HK GraPARI · ${res.holidayCount || 0} Tgl Merah)`;
-    document.getElementById("shiftPreviewBadge").textContent =
-      res.visitSuggest > 0 ? `Visit: ${Number(res.visitSuggest).toLocaleString("id-ID")} (${res.visitSource})` : "Dari SHIFTING_GRAPARI";
-    document.getElementById("tbodyShiftHk").innerHTML = (res.perCs || []).map(c => {
-      const cls = c.group === "CSR" ? "b-csr" : c.group === "TL" ? "b-tl" : "b-sup";
-      return `<tr>
-        <td><b>${escSafe(c.namaCs)}</b></td>
-        <td style="text-align:center"><span class="badge ${cls}">${escSafe(c.group)}</span></td>
-        <td><b style="color:#059669;font-size:13.5px">${c.hk}</b> hari</td>
-        <td>${c.cuti > 0 ? `<span class="badge b-warn">${c.cuti}</span>` : "0"}</td>
-        <td>${c.off}</td>
-        <td>${c.totalHari}</td>
-      </tr>`;
-    }).join("");
-    box.classList.add("show");
-    showToast(`HK ${BULAN_ID[bulan]} ${tahun} berhasil ditarik dari Shifting (${res.hkGrapari} HK GraPARI, ${res.caplanCsr} CSR)! Review lalu klik Simpan.`);
+    const resShift = (shiftSettled.status === "fulfilled" && shiftSettled.value && shiftSettled.value.success)
+      ? shiftSettled.value : null;
+    const resMonth = (monthlySettled.status === "fulfilled" && monthlySettled.value && monthlySettled.value.success)
+      ? monthlySettled.value : null;
+
+    if (!resShift && !resMonth) {
+      throw new Error("Gagal menarik data dari Shifting maupun Sheet Bulanan.");
+    }
+
+    const box = document.getElementById("shiftPreviewBox");
+    if (resShift && resShift.found) {
+      if (resShift.hkGrapari > 0) document.getElementById("inpHk").value = resShift.hkGrapari;
+      if (resShift.caplanCsr > 0) document.getElementById("inpCaplan").value = resShift.caplanCsr;
+      if (resShift.visitSuggest > 0) document.getElementById("inpVisit").value = Math.round(resShift.visitSuggest);
+
+      document.getElementById("shiftPreviewTitle").textContent =
+        `Rincian HK Aktual per CS — ${BULAN_ID[bulan]} ${tahun} (${resShift.hkGrapari} HK GraPARI · ${resShift.holidayCount || 0} Tgl Merah)`;
+      document.getElementById("shiftPreviewBadge").textContent =
+        resShift.visitSuggest > 0 ? `Visit: ${Number(resShift.visitSuggest).toLocaleString("id-ID")} (${resShift.visitSource})` : "Dari SHIFTING_GRAPARI";
+      document.getElementById("tbodyShiftHk").innerHTML = (resShift.perCs || []).map(c => {
+        const cls = c.group === "CSR" ? "b-csr" : c.group === "TL" ? "b-tl" : "b-sup";
+        return `<tr>
+          <td><b>${escSafe(c.namaCs)}</b></td>
+          <td style="text-align:center"><span class="badge ${cls}">${escSafe(c.group)}</span></td>
+          <td><b style="color:#059669;font-size:13.5px">${c.hk}</b> hari</td>
+          <td>${c.cuti > 0 ? `<span class="badge b-warn">${c.cuti}</span>` : "0"}</td>
+          <td>${c.off}</td>
+          <td>${c.totalHari}</td>
+        </tr>`;
+      }).join("");
+      box.classList.add("show");
+    } else {
+      box.classList.remove("show");
+      if (resShift && resShift.visitSuggest > 0) {
+        document.getElementById("inpVisit").value = Math.round(resShift.visitSuggest);
+      }
+    }
+
+    const gInfo = (resMonth && resMonth.grapariInfo) || {};
+    const rhInfo = (resMonth && resMonth.rekapHarian) || null;
+    if (!resShift || !resShift.visitSuggest) {
+      if (Number(gInfo.visitTotal) > 0) document.getElementById("inpVisit").value = Math.round(Number(gInfo.visitTotal));
+      else if (rhInfo && Number(rhInfo.visit) > 0) document.getElementById("inpVisit").value = Math.round(Number(rhInfo.visit));
+    }
+
+    const manualServingByKey = {};
+    if (keepManualServing) {
+      SERVING_ROWS.forEach(r => {
+        const k = normNameKey(r.nama);
+        if (k && r.serving !== "" && Number(r.serving) > 0) {
+          manualServingByKey[k] = Number(r.serving);
+        }
+      });
+    }
+
+    const hkDefault = Number(document.getElementById("inpHk").value) || 25;
+    const shiftHkByKey = {};
+    const shiftPerCs = (resShift && resShift.found && Array.isArray(resShift.perCs))
+      ? resShift.perCs
+      : ((resMonth && resMonth.shiftingHk && Array.isArray(resMonth.shiftingHk.perCs)) ? resMonth.shiftingHk.perCs : []);
+    shiftPerCs.forEach(p => {
+      if (p.group === "CSR" || p.group === "TL") {
+        shiftHkByKey[normNameKey(p.namaCs)] = { nama: p.namaCs, hk: Number(p.hk || 0) };
+      }
+    });
+
+    const dpRaw = (resMonth && resMonth.dataPainan && resMonth.dataPainan.byCs) || {};
+    const dpByKey = {};
+    Object.keys(dpRaw).forEach(nm => { dpByKey[normNameKey(nm)] = { nama: nm, serving: Number(dpRaw[nm] || 0) }; });
+
+    const csRows = (resMonth && Array.isArray(resMonth.csRows)) ? resMonth.csRows : [];
+    const mergedMap = new Map();
+
+    csRows.forEach(c => {
+      const k = normNameKey(c.namaCs);
+      if (!k) return;
+      const sh = shiftHkByKey[k];
+      const dp = dpByKey[k];
+      const pulledServ = Number(c.custServed || (dp ? dp.serving : 0) || 0);
+      mergedMap.set(k, {
+        nama: c.namaCs,
+        hk: Number((sh && sh.hk > 0) ? sh.hk : (c.hkCs || hkDefault)),
+        serving: (keepManualServing && manualServingByKey[k] != null) ? manualServingByKey[k] : pulledServ
+      });
+    });
+
+    Object.keys(shiftHkByKey).forEach(k => {
+      const sh = shiftHkByKey[k];
+      const dp = dpByKey[k];
+      if (!mergedMap.has(k)) {
+        const pulledServ = Number((dp ? dp.serving : 0) || 0);
+        mergedMap.set(k, {
+          nama: sh.nama,
+          hk: sh.hk > 0 ? sh.hk : hkDefault,
+          serving: (keepManualServing && manualServingByKey[k] != null) ? manualServingByKey[k] : pulledServ
+        });
+      } else if (sh.hk > 0) {
+        mergedMap.get(k).hk = sh.hk;
+      }
+    });
+
+    Object.keys(dpByKey).forEach(k => {
+      const dp = dpByKey[k];
+      if (mergedMap.has(k)) {
+        const item = mergedMap.get(k);
+        if (!item.serving && dp.serving > 0 && !(keepManualServing && manualServingByKey[k] != null)) {
+          item.serving = dp.serving;
+        }
+      }
+    });
+
+    const nextRows = Array.from(mergedMap.values());
+    if (nextRows.length) {
+      SERVING_ROWS = nextRows;
+      SERVING_SOURCE_LABEL = keepManualServing && Object.keys(manualServingByKey).length
+        ? "Tarik Otomatis + Serving Manual Dilindungi (Belum disimpan)"
+        : "Hasil Tarik Otomatis dari Sheet (Belum disimpan)";
+    }
+
+    calc();
+    renderServingTable();
+
+    const parts = [];
+    if (resShift && resShift.found) parts.push(`${resShift.hkGrapari} HK Shifting`);
+    if (nextRows.some(r => Number(r.serving) > 0)) parts.push(`${nextRows.length} CS Serving`);
+    if (parts.length) {
+      showToast(`Data ${BULAN_ID[bulan]} ${tahun} berhasil ditarik (${parts.join(" · ")})! Silakan koreksi manual bila perlu lalu klik Simpan.`);
+    } else {
+      showToast(`Data Shifting/Sheet ${BULAN_ID[bulan]} ${tahun} belum tersedia. Anda tetap bisa isi HK & Serving secara manual lalu klik Simpan.`, "warn");
+    }
   } catch (e) {
     showToast(e.message, "error");
   } finally {
     btn.disabled = false;
-    btn.innerHTML = '<i class="fas fa-calendar-days"></i> Tarik HK dari Shifting';
+    btn.innerHTML = '<i class="fas fa-wand-magic-sparkles"></i> Tarik HK &amp; Serving Otomatis';
   }
 }
 
+function buildMergedDeckForSave(tahun, bulan) {
+  const key = makePeriodeKey(tahun, bulan);
+  const existingRec = DECK_RECORDS.find(r => r.periodeKey === key);
+  const base = typeof makeDefaultDeckMonth === "function" ? makeDefaultDeckMonth() : {};
+  const raw = existingRec && existingRec.deck ? JSON.parse(JSON.stringify(existingRec.deck)) : {};
+  const deck = Object.assign({}, base, raw);
+
+  if (base.kpi) {
+    deck.kpi = Object.assign({}, base.kpi);
+    if (raw.kpi) {
+      Object.keys(base.kpi).forEach(k => {
+        deck.kpi[k] = Object.assign({}, base.kpi[k], raw.kpi[k] || {});
+      });
+    }
+  }
+  if (base.salesHalo) deck.salesHalo = Object.assign({}, base.salesHalo, raw.salesHalo || {});
+  if (base.salesFmc) deck.salesFmc = Object.assign({}, base.salesFmc, raw.salesFmc || {});
+  if (base.notes) deck.notes = Object.assign({}, base.notes, raw.notes || {});
+
+  const vis = Number(document.getElementById("inpVisit").value) || 0;
+  const hkTot = Number(document.getElementById("inpHk").value) || 25;
+  const avg = Number(getTargetProd().toFixed(2));
+
+  if (vis > 0) deck.visitTotal = Math.round(vis);
+  deck.prodAvgTarget = avg;
+  deck.prodTotalHk = hkTot;
+
+  const cleanedRows = SERVING_ROWS
+    .filter(r => String(r.nama || "").trim())
+    .map(r => ({
+      nama: String(r.nama || "").trim(),
+      hk: Number(r.hk || 0),
+      serving: r.serving === "" || r.serving == null ? 0 : Number(r.serving)
+    }));
+
+  if (cleanedRows.length) {
+    deck.prodRows = cleanedRows;
+  }
+  return deck;
+}
+
 async function saveHk() {
-  const btn = document.getElementById("btnSave"); btn.disabled = true;
+  const btn = document.getElementById("btnSave");
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan HK &amp; Serving PPT...';
   try {
-    const res = await apiPost({
+    const tahun = Number(document.getElementById("selTahun").value);
+    const bulan = Number(document.getElementById("selBulan").value);
+    const caplanCsr = Number(document.getElementById("inpCaplan").value);
+    const visitGrapari = Number(document.getElementById("inpVisit").value);
+    const hkGrapari = Number(document.getElementById("inpHk").value);
+    const fixThreshold = (Number(document.getElementById("inpFixThr").value) || 85) / 100;
+
+    const resHk = await apiPost({
       action: "simpanHk",
-      tahun: Number(document.getElementById("selTahun").value),
-      bulan: Number(document.getElementById("selBulan").value),
-      caplanCsr: Number(document.getElementById("inpCaplan").value),
-      visitGrapari: Number(document.getElementById("inpVisit").value),
-      hkGrapari: Number(document.getElementById("inpHk").value),
-      fixThreshold: (Number(document.getElementById("inpFixThr").value) || 85) / 100
+      tahun,
+      bulan,
+      caplanCsr,
+      visitGrapari,
+      hkGrapari,
+      fixThreshold
     });
-    if (!res.success) throw new Error(res.error);
-    showToast("Target HK tersimpan (" + res.targetProd.toFixed(2) + ")!");
-    loadHk();
-  } catch (e) { showToast(e.message, "error"); }
-  finally { btn.disabled = false; }
+    if (!resHk.success) throw new Error(resHk.error || "Gagal simpan Target HK");
+
+    const mergedDeck = buildMergedDeckForSave(tahun, bulan);
+    const resDeck = await apiPost({
+      action: "simpanKpiDeck",
+      tahun,
+      bulan,
+      deck: mergedDeck
+    });
+    if (!resDeck.success) {
+      throw new Error("Target HK tersimpan, tetapi gagal sinkron Serving PPT: " + (resDeck.error || "error"));
+    }
+
+    const totServ = (mergedDeck.prodRows || []).reduce((a, r) => a + (Number(r.serving) || 0), 0);
+    showToast(`Tersimpan! Target Prod ${Number(resHk.targetProd || 0).toFixed(2)} & Total Serving PPT ${totServ.toLocaleString("id-ID")} siap tampil di Slide 3.`);
+    await loadHk();
+    onPeriodSelect();
+  } catch (e) {
+    showToast(e.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-save"></i> Simpan Target HK &amp; Serving PPT';
+  }
 }
 
 async function loadMasterCsTable() {
